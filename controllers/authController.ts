@@ -104,7 +104,7 @@ export const register = async (
       AUTH.INTERNAL_SERVER_ERROR,
       req.body,
       {},
-      _statuscode.ERROR,
+      _statuscode.SERVER_ERROR,
       "UserModule"
     );
   }
@@ -176,7 +176,7 @@ export const login = async (
       AUTH.INTERNAL_SERVER_ERROR,
       req.body,
       {},
-      _statuscode.ERROR,
+      _statuscode.SERVER_ERROR,
       "UserModule"
     );
   }
@@ -282,7 +282,7 @@ export const forgotPassword = async (
       AUTH.PASSWORD_RESET_EMAIL_SENT,
       {},
       {},
-      _statuscode.OK,
+      _statuscode.SUCCESS,
       "AuthModule"
     );
   } catch (err: any) {
@@ -291,7 +291,7 @@ export const forgotPassword = async (
       AUTH.INTERNAL_SERVER_ERROR,
       req.body,
       {},
-      _statuscode.INTERNAL_SERVER_ERROR,
+      _statuscode.SERVER_ERROR,
       "AuthModule"
     );
   }
@@ -345,7 +345,7 @@ export const resetPassword = async (
       AUTH.PASSWORD_RESET_SUCCESS,
       {},
       {},
-      _statuscode.OK,
+      _statuscode.SUCCESS,
       "AuthModule"
     );
   } catch (err: any) {
@@ -354,7 +354,7 @@ export const resetPassword = async (
       AUTH.INTERNAL_SERVER_ERROR,
       req.body,
       {},
-      _statuscode.INTERNAL_SERVER_ERROR,
+      _statuscode.SERVER_ERROR,
       "AuthModule"
     );
   }

@@ -1,5 +1,10 @@
 import { Request, Response } from "express";
-import { _success, _error } from "../utils/responseHandler";
+import {
+  _success,
+  _error,
+  handleSuccess,
+  handleError,
+} from "../utils/responseHandler";
 import { Role } from "../models/roles";
 import { User } from "../models/users";
 import {
@@ -12,6 +17,7 @@ import {
 import { RolePermission } from "../models/RolePermission";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode } from "../utils/helper";
+import { AUTH } from "../utils/constant";
 
 export const createRole = async (
   req: Request<{}, {}, CreateRoleRequest>,
@@ -39,9 +45,24 @@ export const createRole = async (
       createdAt: newRole.createdAt,
     };
 
-    return _success(res, "Role created successfully", 201, response);
+    handleSuccess(
+      res,
+      "ROLE_CREATED_SUCESS",
+      response,
+      {},
+      _statuscode.SUCCESS,
+      "Create Role"
+    );
+    return;
   } catch (err: any) {
-    return _error(res, err.message);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Create Role"
+    );
   }
 };
 
@@ -70,14 +91,23 @@ export const getRoles = async (
       createdAt: role.createdAt,
     }));
 
-    return _success(
+    return handleSuccess(
       res,
-      "Roles fetched successfully",
+      "ROLE_FETCH_SUCCESS",
+      getPaginationData({ count: total, rows: response }, page, limit),
+      {},
       _statuscode.SUCCESS,
-      getPaginationData({ count: total, rows: response }, page, limit)
+      "List Roles"
     );
   } catch (err: any) {
-    return _error(res, err.message);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Role"
+    );
   }
 };
 
@@ -89,6 +119,8 @@ export const updateRole = async (
     const { id } = req.params;
     const { name, description, status } = req.body;
 
+    console.log(" hhjhn ", id);
+
     const role = await Role.findByIdAndUpdate(
       id,
       { name, description, status },
@@ -96,7 +128,14 @@ export const updateRole = async (
     );
 
     if (!role) {
-      return _error(res, "Role not found", 404);
+      return handleError(
+        res,
+        "Role Not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "List Role"
+      );
     }
 
     const response: RoleResponse = {
@@ -107,14 +146,23 @@ export const updateRole = async (
       createdAt: role.createdAt,
     };
 
-    return _success(
+    handleSuccess(
       res,
-      "Role updated successfully",
+      "ROLE_UPDATE_SUCCESs",
+      response,
+      {},
       _statuscode.SUCCESS,
-      response
+      "Update Role"
     );
   } catch (err: any) {
-    return _error(res, err.message);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Role"
+    );
   }
 };
 
@@ -128,7 +176,14 @@ export const deleteRole = async (
     // Check if role is assigned to any user
     const usersWithRole = await User.exists({ role: id });
     if (usersWithRole) {
-      return _error(res, "Cannot delete role assigned to users", 400);
+      return handleError(
+        res,
+        "Cannot delete role assigned to users",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Delete Role"
+      );
     }
 
     const role = await Role.findByIdAndUpdate(
@@ -138,16 +193,35 @@ export const deleteRole = async (
     );
 
     if (!role) {
-      return _error(res, "Role not found", 404);
+      return handleError(
+        res,
+        "Role not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Delete Role"
+      );
     }
 
     // Also remove any role-permission associations
     await RolePermission.updateMany({ roleId: id }, { deletedAt: new Date() });
 
-    return _success(res, "Role deleted successfully", 200, {
-      id: role.id,
-    });
+    handleSuccess(
+      res,
+      "ROLE_DELETE_SUCCESS",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Delete Role"
+    );
   } catch (err: any) {
-    return _error(res, err.message);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Role"
+    );
   }
 };
