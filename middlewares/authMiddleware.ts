@@ -4,7 +4,7 @@ import { _error } from "../utils/responseHandler";
 import { User } from "../models/users";
 import { _statuscode } from "../utils/helper";
 import { Permission } from "../models/permissions";
-import { RolePermission } from "models/RolePermission";
+import { RolePermission } from "../models/RolePermission";
 import { MIDDLEWARE } from "../utils/constant";
 
 // Extend Express Request interface to include `user`
