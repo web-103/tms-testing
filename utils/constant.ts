@@ -1,6 +1,5 @@
 export const CONSTANT = {
-  passwordRegex: /^(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_]).{8,}$/,
-  emailRegex: /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/,
+  SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY: "24h",
 };
 
 export const USER = {
