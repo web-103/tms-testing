@@ -1,0 +1,16 @@
+{
+  "EMAIL_ALREADY_EXIST": {
+    "page": "Register",
+    "context": "When user tries to register with an already registered email",
+    "message_type": "error",
+    "message_english": "Email already exists",
+    "message": "An account with this email already exists"
+  },
+  "SUCCESS_USER_REGISTER": {
+    "page": "Register",
+    "context": "User successfully registered",
+    "message_type": "success",
+    "message_english": "Registration successful",
+    "message": "You have successfully registered. Please check your email to verify your account."
+  }
+}
