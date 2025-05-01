@@ -7,33 +7,29 @@ export interface IProject extends Document {
   endDate: Date;
   tags: string[];
   createdBy: string;
-  modules: Types.ObjectId[];
-  suites: Types.ObjectId[];
-  created_at: Date;
-  updated_at: Date;
-  deleted_at?: Date;
+  deletedAt?: Date;
 }
 
 const ProjectSchema: Schema = new Schema(
   {
     name: {
       type: String,
-      required: [true, "Project name is required"],
+      required: true,
       trim: true,
-      maxlength: [100, "Project name cannot exceed 100 characters"],
+      maxlength: 100,
     },
     description: {
       type: String,
       trim: true,
-      maxlength: [500, "Description cannot exceed 500 characters"],
+      maxlength: 500,
     },
     startDate: {
       type: Date,
-      required: [true, "Start date is required"],
+      required: true,
     },
     endDate: {
       type: Date,
-      required: [true, "End date is required"],
+      required: true,
       validate: {
         validator: function (this: IProject, value: Date) {
           return value > this.startDate;
@@ -41,6 +37,7 @@ const ProjectSchema: Schema = new Schema(
         message: "End date must be after start date",
       },
     },
+    isArchive:{},
     createdBy: {
       type: String,
       trim: true,
@@ -49,29 +46,7 @@ const ProjectSchema: Schema = new Schema(
       type: [String],
       default: [],
     },
-    modules: [
-      {
-        type: Schema.Types.ObjectId,
-        ref: "Module",
-        default: [],
-      },
-    ],
-    suites: [
-      {
-        type: Schema.Types.ObjectId,
-        ref: "Suite",
-        default: [],
-      },
-    ],
-    created_at: {
-      type: Date,
-      default: null,
-    },
-    updated_at: {
-      type: Date,
-      default: null,
-    },
-    deleted_at: {
+    deletedAt: {
       type: Date,
       default: null,
     },
@@ -80,11 +55,6 @@ const ProjectSchema: Schema = new Schema(
     timestamps: true,
   }
 );
-
-// Indexes for frequently queried fields
-ProjectSchema.index({ name: "text", tags: "text" });
-ProjectSchema.index({ startDate: 1 });
-ProjectSchema.index({ endDate: 1 });
 
 export const Project: Model<IProject> = mongoose.model<IProject>(
   "Project",

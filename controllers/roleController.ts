@@ -13,7 +13,7 @@ import {
   RoleResponse,
   EntityStatus,
   PaginationParams,
-} from "../types/role";
+} from "../types/roles";
 import { RolePermission } from "../models/RolePermission";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode } from "../utils/helper";

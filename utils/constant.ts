@@ -71,3 +71,9 @@ export const JOIVALIDATION = {
   VALIDATION_ERROR: "Validation failed",
   INTERNAL_SERVER_ERROR: "Internal server error",
 };
+
+export const PROJECT = {
+  PROJECT_ALREADY_EXISTS: "A project with that name already exists.",
+  PROJECT_CREATION_SUCCESS: "Project created successfully.",
+  PROJECT_CREATION_FAILED: "Failed to create project.",
+};
