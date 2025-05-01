@@ -8,7 +8,7 @@ import {
   RoleResponse,
   EntityStatus,
   PaginationParams,
-} from "../types/role";
+} from "../types/roles";
 import { RolePermission } from "../models/RolePermission";
 
 export const createRole = async (

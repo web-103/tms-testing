@@ -8,7 +8,7 @@ import {
   PaginationParams,
   PermissionResponse,
   UpdatePermissionRequest,
-} from "../types/role";
+} from "../types/roles";
 
 export const createPermission = async (
   req: Request<{}, {}, CreatePermissionRequest>,
