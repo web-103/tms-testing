@@ -9,9 +9,7 @@ export interface IProject extends Document {
   createdBy: string;
   modules: Types.ObjectId[];
   suites: Types.ObjectId[];
-  created_at: Date;
-  updated_at: Date;
-  deleted_at?: Date;
+  deletedAt?: Date;
 }
 
 const ProjectSchema: Schema = new Schema(
@@ -63,15 +61,7 @@ const ProjectSchema: Schema = new Schema(
         default: [],
       },
     ],
-    created_at: {
-      type: Date,
-      default: null,
-    },
-    updated_at: {
-      type: Date,
-      default: null,
-    },
-    deleted_at: {
+    deletedAt: {
       type: Date,
       default: null,
     },
