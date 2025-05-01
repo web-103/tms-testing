@@ -79,8 +79,6 @@ export const authenticate = () => {
         roleId: user.roleId._id.toString(),
       };
 
-      console.log("req.user", req.user);
-
       next();
     } catch (err) {
       console.error("Authentication error:", err);

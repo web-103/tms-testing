@@ -1,16 +1,21 @@
 {
-  "EMAIL_ALREADY_EXIST": {
-    "page": "Register",
-    "context": "When user tries to register with an already registered email",
-    "message_type": "error",
-    "message_english": "Email already exists",
-    "message": "An account with this email already exists"
-  },
-  "SUCCESS_USER_REGISTER": {
-    "page": "Register",
-    "context": "User successfully registered",
-    "message_type": "success",
-    "message_english": "Registration successful",
-    "message": "You have successfully registered. Please check your email to verify your account."
-  }
+	"EMAIL_ALREADY_EXIST": {
+		"page": "Register",
+		"context": "When user tries to register with an already registered email",
+		"message_type": "error",
+		"message_english": "Email already exists",
+		"message": "An account with this email already exists"
+	},
+	"SUCCESS_USER_REGISTER": {
+		"page": "Register",
+		"context": "User successfully registered",
+		"message_type": "success",
+		"message_english": "Registration successful",
+		"message": "You have successfully registered. Please check your email to verify your account."
+	},
+	"User registered successfully.": "User registered successfully.",
+	"Email verified successfully.": "Email verified successfully.",
+	"User login successful.": "User login successful.",
+	"Password reset link has been sent to your email.": "Password reset link has been sent to your email.",
+	"Password reset successfully.": "Password reset successfully."
 }
