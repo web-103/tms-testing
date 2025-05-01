@@ -1,44 +1,97 @@
-// src/services/emailService.ts
-import nodemailer from 'nodemailer';
-import { getTemplate } from '../utils/emailTemplates';
-import i18n from 'i18n';
+// External dependencies
+import * as ejs from "ejs";
+import * as path from "path";
 
-interface EmailOptions {
-    firstName?: string;
-    confirmationLink?: string;
+interface EmailResponse {
+  status: number;
+  message: string;
+}
+
+interface UserData {
+  email: string;
+  // Add other properties of userData as needed
+  userName?: string;
+  CompanyName?: string;
+  RejectionReason?: string;
+  SuspensionReason?: string;
+  SupportEmail?: string;
+  vendorName?: string;
 }
 
 export const sendEmail = async (
-    to: string,
-    subject: string,
-    template: string,
-    variables: Record<string, string> = {}
-) => {
-    try {
-        const transporter = nodemailer.createTransport({
-            host: process.env.EMAIL_HOST,
-            port: parseInt(process.env.EMAIL_PORT || '587'),
-            secure: process.env.EMAIL_SECURE === 'true',
-            auth: {
-                user: process.env.EMAIL_USER,
-                pass: process.env.EMAIL_PASSWORD,
-            },
-        });
+  mailContent: string,
+  userData: any,
+  subject: string
+): Promise<EmailResponse> => {
+  try {
+    let content = await formatEmail(mailContent, userData);
 
-        const html = Object.entries(variables).reduce((acc, [key, value]) => {
-            return acc.replace(new RegExp(`{{${key}}}`, 'g'), value);
-        }, template);
+    const htmlContent = await ejs.renderFile(
+      path.resolve(__dirname, "../views/emails/general_email.ejs"),
+      { content: content }
+    );
 
-        await transporter.sendMail({
-            from: `"${process.env.EMAIL_FROM_NAME}" <${process.env.EMAIL_FROM_ADDRESS}>`,
-            to,
-            subject,
-            html,
-        });
+    return new Promise((resolve, reject) => {
+      (global as any).transporter.sendMail(
+        {
+          to: userData.email,
+          from: process.env.MAIL_USERNAME,
+          subject: subject,
+          html: htmlContent,
+        },
+        (error, info) => {
+          if (error) {
+            console.error("Email sending error:", error);
+            resolve({
+              status: 0,
+              message: error.message || "Failed to  email",
+            });
+          } else {
+            resolve({
+              status: 1,
+              message: info.messageId,
+            });
+            console.log(`Email sent to: ${userData.email}`);
+          }
+        }
+      );
+    });
+  } catch (err) {
+    const errorMessage = (err as Error).message || "Unexpected error occurred";
 
-        console.log(`Verification email sent to ${to}`);
-    } catch (error) {
-        console.error('Error sending verification email:', error);
-        throw new Error('Failed to send verification email');
+    console.error("Error during email sending:", err);
+    return {
+      status: 0,
+      message: errorMessage,
+    };
+  }
+};
+
+export const formatEmail = async (
+  emailContent: string,
+  data: Record<string, any>
+): Promise<string> => {
+  const rex = /{{([^}]+)}}/g;
+  let key;
+  if ("object" in data) {
+    data = data.object;
+  }
+  let tempEmailContent = emailContent;
+
+  while ((key = rex.exec(emailContent))) {
+    let tempVar = "";
+    if (Array.isArray(data[key[1]])) {
+      tempVar = data[key[1]]
+        .map((each: any) => JSON.stringify(each))
+        .join("<br>");
+    } else {
+      tempVar = data[key[1].trim()];
     }
+    tempEmailContent = tempEmailContent.replace(
+      key[0],
+      data[key[1].trim()] ? tempVar : ""
+    );
+  }
+
+  return tempEmailContent;
 };

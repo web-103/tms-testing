@@ -4,10 +4,11 @@ import cors from "cors";
 import bodyParser from "body-parser";
 import i18n from "i18n";
 import path from "path";
+import nodemailer from "nodemailer";
 import http from "http";
+
+import apiRouter from "./routes";
 import { connectDB } from "./config/database";
-import { User } from "./models/users";
-import apiRouter from './routes';
 
 const app = express(); // Create an instance of the Express application
 app.use(cors());
@@ -44,8 +45,21 @@ app.use(i18n.init); // Initialize i18n middleware
 
 // Set the views folder for email templates
 app.set("views", path.join(__dirname, "views")); // Set views directory
+
 // Set the template engine for view files (EJS)
 app.set("view engine", "ejs");
+
+// Configure SMTP settings for Nodemailer
+const transporter = nodemailer.createTransport({
+  service: "gmail", // Use Gmail as the email service
+  auth: {
+    user: process.env.EMAIL_USER, // Email username from environment variables
+    pass: process.env.EMAIL_PASSWORD, // Email password from environment variables
+  },
+});
+
+// Make transporter available globally
+(global as any).transporter = transporter;
 
 app.use("/api", apiRouter);
 

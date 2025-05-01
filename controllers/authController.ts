@@ -21,6 +21,7 @@ import {
 } from "../utils/helper";
 import { sendEmail } from "../services/emailService";
 import { AUTH, CONSTANT } from "../utils/constant";
+import { mails, mailsSubject } from "../services/emailTemplate";
 
 export const register = async (
   req: Request<{}, {}, RegisterRequest>,
@@ -31,14 +32,6 @@ export const register = async (
   try {
     if (!email) {
       return _error(res, AUTH.EMAIL_REQUIRED, 400, {});
-    }
-
-    if (!CONSTANT.passwordRegex.test(password)) {
-      return _error(res, AUTH.PASSWORD_INVALID, 400, {});
-    }
-
-    if (!CONSTANT.emailRegex.test(email)) {
-      return _error(res, AUTH.EMAIL_INVALID, 400, {});
     }
 
     const existing = await User.findOne({ email });
@@ -68,31 +61,21 @@ export const register = async (
       throw new Error("Invalid token expiry date");
     }
 
-    const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
+    const confirmationLink = `${process.env.BACKEND_URL}/verify-email/${confirmEmailToken}`;
 
     newUser.confirmationEmailToken = confirmEmailToken;
     newUser.confirmationEmailTokenExpiry = tokenExpiry;
 
     await newUser.save();
 
-    // sendEmail(
-    //   newUser.email,
-    //   AUTH.VERIFICATION_EMAIL_SUBJECT,
-    //   '<p>Hello {{firstName}},</p><p>Please verify your email: <a href="{{confirmationLink}}">Click here</a></p>',
-    //   {
-    //     firstName: newUser.firstName,
-    //     confirmationLink,
-    //   }
-    // );
-
     sendEmail(
-      newUser.email,
-      "Verify Your Email Address",
-      '<p>Hello {{firstName}},</p><p>Please verify your email: <a href="{{confirmationLink}}">Click here</a></p>',
+      mails.VERIFY_EMAIL,
       {
-        firstName: newUser.firstName,
-        confirmationLink,
-      }
+        firstname: firstName,
+        verify_link: confirmationLink,
+        email,
+      },
+      mailsSubject.VERIFY_MAIL
     );
 
     const userResponse: UserResponse = {
@@ -104,9 +87,6 @@ export const register = async (
       confirmationEmailTokenExpiry: newUser.confirmationEmailTokenExpiry,
       resetPasswordToken: newUser.resetPasswordToken,
       resetPasswordTokenExpiry: newUser.resetPasswordTokenExpiry,
-      createdAt: newUser.created_at,
-      updatedAt: newUser.updated_at,
-      deletedAt: newUser.deleted_at,
     };
 
     return handleSuccess(
@@ -114,23 +94,23 @@ export const register = async (
       AUTH.SUCCESS_USER_REGISTER,
       userResponse,
       {},
-      201,
+      _statuscode.SUCCESS,
       "UserModule"
     );
   } catch (err: any) {
+    console.log("ihujhkjhjuhjh ", err);
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
       req.body,
       {},
-      500,
+      _statuscode.ERROR,
       "UserModule"
     );
   }
 };
 
 export const Test = async (req: any, res: any) => {
-  console.log("req=======> ", req.user);
   console.log("✅ Access granted to /test-route");
   return res.status(200).json({
     message: "You have access to /test-route",
@@ -144,28 +124,30 @@ export const login = async (
   const { email, password } = req.body;
 
   try {
-    if (!email) {
-      return _error(res, AUTH.EMAIL_REQUIRED, 400, {});
-    }
-
-    if (!password) {
-      return _error(res, AUTH.PASSWORD_REQUIRED, 400, {});
-    }
-
     const user = await User.findOne({ email }).populate("roleId");
 
     if (!user) {
-      return _error(res, AUTH.INVALID_EMAIL_OR_PASSWORD, 401, {});
+      return _error(
+        res,
+        AUTH.INVALID_EMAIL_OR_PASSWORD,
+        _statuscode.BAD_REQUEST,
+        {}
+      );
     }
 
     const isPasswordValid = await verifyPassword(password, user.password);
 
     if (!isPasswordValid) {
-      return _error(res, AUTH.INVALID_EMAIL_OR_PASSWORD, 401, {});
+      return _error(
+        res,
+        AUTH.INVALID_EMAIL_OR_PASSWORD,
+        _statuscode.BAD_REQUEST,
+        {}
+      );
     }
 
     if (!user.isVerified) {
-      return _error(res, AUTH.USER_NOT_VERIFIED, 403, {});
+      return _error(res, AUTH.USER_NOT_VERIFIED, _statuscode.BAD_REQUEST, {});
     }
     const token = generateToken(user);
 
@@ -185,7 +167,7 @@ export const login = async (
       AUTH.SUCCESS_USER_LOGIN,
       response,
       {},
-      200,
+      _statuscode.SUCCESS,
       "UserModule"
     );
   } catch (err: any) {
@@ -194,7 +176,7 @@ export const login = async (
       AUTH.INTERNAL_SERVER_ERROR,
       req.body,
       {},
-      500,
+      _statuscode.ERROR,
       "UserModule"
     );
   }
@@ -208,7 +190,7 @@ export const verifyEmail = async (
 
   try {
     if (!token) {
-      return _error(res, AUTH.TOKEN_REQUIRED, 400, {});
+      return _error(res, AUTH.TOKEN_REQUIRED, _statuscode.BAD_REQUEST, {});
     }
 
     // Find user by verification token
@@ -217,7 +199,7 @@ export const verifyEmail = async (
     }).select("+confirmationEmailToken +confirmationEmailTokenExpiry");
 
     if (!user) {
-      return _error(res, AUTH.INVALID_TOKEN, 404, {});
+      return _error(res, AUTH.INVALID_TOKEN, _statuscode.BAD_REQUEST, {});
     }
 
     // Check if token is expired
@@ -225,7 +207,7 @@ export const verifyEmail = async (
       !user.confirmationEmailTokenExpiry ||
       user.confirmationEmailTokenExpiry < new Date()
     ) {
-      return _error(res, AUTH.TOKEN_EXPIRED, 400, {});
+      return _error(res, AUTH.TOKEN_EXPIRED, _statuscode.BAD_REQUEST, {});
     }
 
     // Update user verification status
@@ -239,12 +221,9 @@ export const verifyEmail = async (
     return handleSuccess(
       res,
       AUTH.EMAIL_VERIFIED,
-      {
-        message: AUTH.EMAIL_VERIFIED_SUCCESS,
-        success: true,
-      },
       {},
-      200,
+      {},
+      _statuscode.SUCCESS,
       "UserModule"
     );
   } catch (err: any) {
@@ -254,7 +233,7 @@ export const verifyEmail = async (
       AUTH.INTERNAL_SERVER_ERROR,
       req.params,
       {},
-      500,
+      _statuscode.SERVER_ERROR,
       "UserModule"
     );
   }
@@ -267,14 +246,10 @@ export const forgotPassword = async (
   const { email } = req.body;
 
   try {
-    if (!email) {
-      return _error(res, AUTH.EMAIL_REQUIRED, _statuscode.BAD_REQUEST, {});
-    }
-
     const user = await User.findOne({ email, deletedAt: null, isActive: true });
 
     if (!user) {
-      return _error(res, AUTH.USER_NOT_FOUND, _statuscode.NOT_FOUND, {});
+      return _error(res, AUTH.USER_NOT_FOUND, _statuscode.BAD_REQUEST, {});
     }
 
     // Generate reset token and expiry
@@ -290,48 +265,22 @@ export const forgotPassword = async (
     await user.save();
 
     // Send reset email
-    const resetLink = `${process.env.BACKEND_URL}/auth/reset-password/${resetToken}`;
+    const resetLink = `${process.env.BACKEND_URL}/reset-password/${resetToken}`;
 
     sendEmail(
-      user.email,
-      "Reset Your Password",
-      `
-            <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-              <p>Hello ${user.firstName},</p>
-              <p>Click below to reset your password:</p>
-              <p>
-                <a href="${resetLink}" 
-                   style="display: inline-block; padding: 8px 16px; background: #2563eb; 
-                          color: white; text-decoration: none; border-radius: 4px;">
-                  Reset Password
-                </a>
-              </p>
-              <p><small>Link expires in 24 hours. Ignore if you didn't request this.</small></p>
-            </div>
-            `,
+      mails.FORGOT_PASSWORD,
       {
-        firstName: user.firstName,
-        resetLink,
-      }
+        firstname: user.firstName,
+        tokenMail: resetLink,
+        email,
+      },
+      mailsSubject.FORGOT_PASSWORD
     );
-
-    // sendEmail(
-    //     user.email,
-    //     i18n.__('FORGOT_PASSWORD_SUBJECT'),
-    //     i18n.__('FORGOT_PASSWORD_TEMPLATE'),
-    //     {
-    //         firstName: user.firstName,
-    //         resetLink
-    //     }
-    // );
 
     return handleSuccess(
       res,
       AUTH.PASSWORD_RESET_EMAIL_SENT,
-      {
-        message: AUTH.PASSWORD_RESET_EMAIL_SENT,
-        success: true,
-      },
+      {},
       {},
       _statuscode.OK,
       "AuthModule"
@@ -384,10 +333,6 @@ export const resetPassword = async (
       return _error(res, AUTH.TOKEN_EXPIRED, _statuscode.BAD_REQUEST, {});
     }
 
-    if (!CONSTANT.passwordRegex.test(newPassword)) {
-      return _error(res, AUTH.PASSWORD_INVALID, _statuscode.BAD_REQUEST, {});
-    }
-
     // Hash and update password
     user.password = await hashPassword(newPassword);
     user.resetPasswordToken = undefined;
@@ -398,10 +343,7 @@ export const resetPassword = async (
     return handleSuccess(
       res,
       AUTH.PASSWORD_RESET_SUCCESS,
-      {
-        message: AUTH.PASSWORD_RESET_SUCCESS,
-        success: true,
-      },
+      {},
       {},
       _statuscode.OK,
       "AuthModule"
@@ -451,10 +393,6 @@ export const changePassword = async (
         _statuscode.BAD_REQUEST,
         {}
       );
-    }
-
-    if (!CONSTANT.passwordRegex.test(newPassword)) {
-      return _error(res, AUTH.PASSWORD_INVALID, _statuscode.BAD_REQUEST, {});
     }
 
     user.password = await hashPassword(newPassword);

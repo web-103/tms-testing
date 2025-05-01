@@ -49,7 +49,6 @@ export const createUser = async (req: Request, res: Response) => {
       isVerified: newUser.isVerified,
       isActive: newUser.isActive,
       roleId: newUser.roleId,
-      created_at: newUser.created_at,
     };
 
     return _success(
@@ -89,7 +88,6 @@ export const updateUser = async (req: Request, res: Response) => {
     if (lastName) userToUpdate.lastName = lastName;
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
 
-    userToUpdate.updated_at = new Date();
     await userToUpdate.save();
 
     const userResponse = {
@@ -100,7 +98,6 @@ export const updateUser = async (req: Request, res: Response) => {
       isVerified: userToUpdate.isVerified,
       isActive: userToUpdate.isActive,
       roleId: userToUpdate.roleId,
-      updated_at: userToUpdate.updated_at,
     };
 
     return _success(
@@ -191,8 +188,6 @@ export const getUser = async (req: Request, res: Response) => {
       isVerified: user.isVerified,
       isActive: user.isActive,
       roleId: user.roleId,
-      created_at: user.created_at,
-      updated_at: user.updated_at,
     };
 
     return _success(
@@ -247,8 +242,6 @@ export const getAllUsers = async (req: Request, res: Response) => {
       isVerified: user.isVerified,
       isActive: user.isActive,
       roleId: user.roleId,
-      created_at: user.created_at,
-      updated_at: user.updated_at,
     }));
 
     return _success(res, USER.USERS_FETCHED_SUCCESSFULLY, _statuscode.OK, {
