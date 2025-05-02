@@ -21,7 +21,97 @@ import {
 } from "../utils/helper";
 import { sendEmail } from "../services/emailService";
 import { AUTH, CONSTANT } from "../utils/constant";
+import mongoose from "mongoose";
 import { mails, mailsSubject } from "../services/emailTemplate";
+
+// export const register = async (
+//   req: Request<{}, {}, RegisterRequest>,
+//   res: Response<UserResponse | ErrorResponse>
+// ) => {
+//   const { firstName, lastName, email, password, roleId } = req.body;
+
+//   try {
+
+//     const existing = await User.findOne({ email });
+//     if (existing) {
+//       return _error(res, AUTH.EMAIL_ALREADY_EXIST, 409, {});
+//     }
+
+//     // Hash the password
+//     const hashedPassword = await hashPassword(password);
+
+//     const newUser = await User.create({
+//       firstName,
+//       lastName,
+//       email,
+//       password: hashedPassword,
+//       isVerified: false,
+//       roleId,
+//     });
+
+//     const confirmEmailToken = generateRandomToken();
+//     const verificationTokenExpiryHours = parseInt(CONSTANT.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || '24h', 10)
+
+//     const tokenExpiry = new Date();
+//     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
+
+//     const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
+
+//     newUser.confirmationEmailToken = confirmEmailToken;
+//     newUser.confirmationEmailTokenExpiry = tokenExpiry;
+
+//     await newUser.save();
+
+//     // sendEmail(
+//     //   newUser.email,
+//     //   AUTH.VERIFICATION_EMAIL_SUBJECT,
+//     //   '<p>Hello {{firstName}},</p><p>Please verify your email: <a href="{{confirmationLink}}">Click here</a></p>',
+//     //   {
+//     //     firstName: newUser.firstName,
+//     //     confirmationLink,
+//     //   }
+//     // );
+
+//     sendEmail(
+//       newUser.email,
+//       "Verify Your Email Address",
+//       '<p>Hello {{firstName}},</p><p>Please verify your email: <a href="{{confirmationLink}}">Click here</a></p>',
+//       {
+//         firstName: newUser.firstName,
+//         confirmationLink,
+//       }
+//     );
+
+//     const userResponse: UserResponse = {
+//       id: newUser.id,
+//       firstName: newUser.firstName,
+//       lastName: newUser.lastName,
+//       email: newUser.email,
+//       confirmationEmailToken: newUser.confirmationEmailToken,
+//       confirmationEmailTokenExpiry: newUser.confirmationEmailTokenExpiry,
+//       resetPasswordToken: newUser.resetPasswordToken,
+//       resetPasswordTokenExpiry: newUser.resetPasswordTokenExpiry,
+//     };
+
+//     return handleSuccess(
+//       res,
+//       AUTH.SUCCESS_USER_REGISTER,
+//       userResponse,
+//       {},
+//       201,
+//       "UserModule"
+//     );
+//   } catch (err: any) {
+//     return handleError(
+//       res,
+//       AUTH.INTERNAL_SERVER_ERROR,
+//       req.body,
+//       {},
+//       500,
+//       "UserModule"
+//     );
+//   }
+// };
 
 export const register = async (
   req: Request<{}, {}, RegisterRequest>,
@@ -30,10 +120,6 @@ export const register = async (
   const { firstName, lastName, email, password, roleId } = req.body;
 
   try {
-    if (!email) {
-      return _error(res, AUTH.EMAIL_REQUIRED, 400, {});
-    }
-
     const existing = await User.findOne({ email });
     if (existing) {
       return _error(res, AUTH.EMAIL_ALREADY_EXIST, 409, {});
@@ -42,31 +128,25 @@ export const register = async (
     // Hash the password
     const hashedPassword = await hashPassword(password);
 
+    const confirmEmailToken = generateRandomToken();
+    const verificationTokenExpiryHours = parseInt(
+      CONSTANT.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      10
+    );
+    const tokenExpiry = new Date();
+    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
+
     const newUser = await User.create({
       firstName,
       lastName,
       email,
       password: hashedPassword,
-      isVerified: false,
-      roleId,
+      roleId: new mongoose.Types.ObjectId(roleId),
+      confirmationEmailToken: confirmEmailToken,
+      confirmationEmailTokenExpiry: tokenExpiry,
     });
 
-    const confirmEmailToken = generateRandomToken();
-    const verificationTokenExpiryHours = 24; // TODO: Change and made dynamic
-
-    const tokenExpiry = new Date();
-    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
-
-    if (isNaN(tokenExpiry.getTime())) {
-      throw new Error("Invalid token expiry date");
-    }
-
-    const confirmationLink = `${process.env.BACKEND_URL}/verify-email/${confirmEmailToken}`;
-
-    newUser.confirmationEmailToken = confirmEmailToken;
-    newUser.confirmationEmailTokenExpiry = tokenExpiry;
-
-    await newUser.save();
+    const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
 
     sendEmail(
       mails.VERIFY_EMAIL,
@@ -149,6 +229,8 @@ export const login = async (
     if (!user.isVerified) {
       return _error(res, AUTH.USER_NOT_VERIFIED, _statuscode.BAD_REQUEST, {});
     }
+    console.log('tjhis si the user', user);
+    
     const token = generateToken(user);
 
     const response: LoginResponse = {
@@ -333,6 +415,10 @@ export const resetPassword = async (
       return _error(res, AUTH.TOKEN_EXPIRED, _statuscode.BAD_REQUEST, {});
     }
 
+    // if (!CONSTANT.passwordRegex.test(newPassword)) {
+    //   return _error(res, AUTH.PASSWORD_INVALID, _statuscode.BAD_REQUEST, {});
+    // }
+
     // Hash and update password
     user.password = await hashPassword(newPassword);
     user.resetPasswordToken = undefined;
@@ -394,6 +480,10 @@ export const changePassword = async (
         {}
       );
     }
+
+    // if (!CONSTANT.passwordRegex.test(newPassword)) {
+    //   return _error(res, AUTH.PASSWORD_INVALID, _statuscode.BAD_REQUEST, {});
+    // }
 
     user.password = await hashPassword(newPassword);
     await user.save();

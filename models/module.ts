@@ -4,7 +4,9 @@ export interface IModule extends Document {
   name: string;
   description?: string;
   projectId: string;
+  testSuiteId: string;
   createdBy: string;
+  deletedAt: Date;
 }
 
 const ModuleSchema: Schema = new Schema(

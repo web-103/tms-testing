@@ -1,5 +1,15 @@
 export const CONSTANT = {
   SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY: "24h",
+  MODULE :{ 
+    MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
+    MOUDLE_FETCH_FAILED: "Failed to fetch Modules.",
+    MODULE_NOT_FOUND: "Module not found.",
+    MODULE_DELETE_SUCCESS: "Module deleted successfully.",
+    MODULE_DELETE_FAILED: "Failed to delete Module.",
+    MODULE_ALREADY_EXISTS: "A module with that name already exists.",
+    MODULE_CREATION_SUCCESS: "Module created successfully.",
+    MODULE_UPDATE_SUCCESS: "Module updated successfully.",
+  }
 };
 
 export const _statuscode = {

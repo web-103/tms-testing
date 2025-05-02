@@ -12,7 +12,7 @@ export interface IProject extends Document {
 }
 
 const ProjectSchema: Schema = new Schema(
-  {
+  { 
     name: {
       type: String,
       required: true,
