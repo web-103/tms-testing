@@ -8,8 +8,10 @@ import {
   RoleResponse,
   EntityStatus,
   PaginationParams,
-} from "../types/role";
+} from "../types/roles";
 import { RolePermission } from "../models/RolePermission";
+import { getPagination, getPaginationData } from "../utils/pagination";
+import { _statuscode } from "../utils/helper";
 
 export const createRole = async (
   req: Request<{}, {}, CreateRoleRequest>,
@@ -48,7 +50,9 @@ export const getRoles = async (
   res: Response
 ) => {
   try {
-    const { offset = 0, limit = 10 } = req.query;
+    const { page, size } = req.query;
+
+    const { limit, offset } = getPagination(page, size);
 
     const [roles, total] = await Promise.all([
       Role.find({ deletedAt: null })
@@ -66,10 +70,12 @@ export const getRoles = async (
       createdAt: role.createdAt,
     }));
 
-    return _success(res, "Roles fetched successfully", 200, {
-      rows: response,
-      totalCount: total,
-    });
+    return _success(
+      res,
+      "Roles fetched successfully",
+      _statuscode.SUCCESS,
+      getPaginationData({ count: total, rows: response }, page, limit)
+    );
   } catch (err: any) {
     return _error(res, err.message);
   }
@@ -101,7 +107,12 @@ export const updateRole = async (
       createdAt: role.createdAt,
     };
 
-    return _success(res, "Role updated successfully", 200, response);
+    return _success(
+      res,
+      "Role updated successfully",
+      _statuscode.SUCCESS,
+      response
+    );
   } catch (err: any) {
     return _error(res, err.message);
   }

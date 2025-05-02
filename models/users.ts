@@ -12,6 +12,7 @@ export interface IUser extends Document {
   confirmationEmailTokenExpiry?: Date | null;
   resetPasswordToken?: string | null;
   resetPasswordTokenExpiry?: Date | null;
+  deleted_at: Date | null;
 }
 
 const UserSchema: Schema = new Schema(
@@ -37,7 +38,7 @@ const UserSchema: Schema = new Schema(
     roleId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Role",
-      required: true,
+      required: false,
     },
     confirmationEmailToken: { type: String, select: false },
     confirmationEmailTokenExpiry: { type: Date, select: false },

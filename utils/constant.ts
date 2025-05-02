@@ -2,6 +2,13 @@ export const CONSTANT = {
   SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY: "24h",
 };
 
+export const _statuscode = {
+  SUCCESS: 200,
+  CREATED: 201,
+  ERROR: 500,
+  BAD_REQUEST: 400,
+};
+
 export const USER = {
   USER_ALREADY_EXISTS: "A user with this email already exists.",
   USER_CREATION_SUCCESS: "User created successfully.",
@@ -63,4 +70,19 @@ export const MIDDLEWARE = {
 export const JOIVALIDATION = {
   VALIDATION_ERROR: "Validation failed",
   INTERNAL_SERVER_ERROR: "Internal server error",
+};
+
+export const PROJECT = {
+  PROJECT_ALREADY_EXISTS: "A project with that name already exists.",
+  PROJECT_CREATION_SUCCESS: "Project created successfully.",
+  PROJECT_CREATION_FAILED: "Failed to create project.",
+  PROJECT_FETCH_SUCCESS: "Projects fetched successfully.",
+  PROJECT_FETCH_FAILED: "Failed to fetch projects.",
+  PROJECT_FETCH_BY_ID_SUCCESS: "Project fetched successfully.",
+  PROJECT_FETCH_BY_ID_FAILED: "Failed to fetch project.",
+  PROJECT_UPDATE_SUCCESS: "Project updated successfully.",
+  PROJECT_UPDATE_FAILED: "Failed to update project.",
+  PROJECT_DELETE_SUCCESS: "Project deleted successfully.",
+  PROJECT_DELETE_FAILED: "Failed to delete project.",
+  PROJECT_NOT_FOUND: "Project not found.",
 };

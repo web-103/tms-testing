@@ -97,4 +97,6 @@ export interface RolePermissionResponse {
 export interface PaginationParams {
   offset?: number;
   limit?: number;
+  page?: number;
+  size?: number;
 }

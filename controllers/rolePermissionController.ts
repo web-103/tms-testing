@@ -7,8 +7,8 @@ import {
   AssignPermissionRequest,
   UpdateRolePermissionRequest,
   RolePermissionResponse,
-} from "../types/role";
-import { EntityStatus } from "types/role";
+} from "../types/roles";
+import { EntityStatus } from "types/roles";
 
 export const assignPermissionToRole = async (
   req: Request<{}, {}, AssignPermissionRequest>,
