@@ -125,25 +125,25 @@ export const authorize = () => {
 
       console.log("permission==>", permission);
 
-      if (!permission) {
-        return _error(
-          res,
-          MIDDLEWARE.PERMISSION_NOT_FOUND,
-          _statuscode.FORBIDDEN,
-          {}
-        );
-      }
+      // if (!permission) {
+      //   return _error(
+      //     res,
+      //     MIDDLEWARE.PERMISSION_NOT_FOUND,
+      //     _statuscode.FORBIDDEN,
+      //     {}
+      //   );
+      // }
 
-      const rolePermission = await RolePermission.findOne({
-        roleId: req.user.roleId,
-        permissionId: permission._id,
-        status: "Active",
-        deletedAt: null,
-      });
+      // const rolePermission = await RolePermission.findOne({
+      //   roleId: req.user.roleId,
+      //   permissionId: permission._id,
+      //   status: "Active",
+      //   deletedAt: null,
+      // });
 
-      if (!rolePermission) {
-        return _error(res, MIDDLEWARE.FORBIDDEN, _statuscode.FORBIDDEN, {});
-      }
+      // if (!rolePermission) {
+      //   return _error(res, MIDDLEWARE.FORBIDDEN, _statuscode.FORBIDDEN, {});
+      // }
 
       next();
     } catch (err) {
