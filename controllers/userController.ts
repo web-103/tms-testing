@@ -1,10 +1,16 @@
 import { Request, Response } from "express";
 import { User } from "../models/users";
-import { _error, _success } from "../utils/responseHandler";
-import { _statuscode } from "../utils/helper";
+import {
+  _error,
+  _success,
+  handleError,
+  handleSuccess,
+} from "../utils/responseHandler";
+import { _getError, _statuscode } from "../utils/helper";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { USER } from "../utils/constant";
+import { AUTH, USER } from "../utils/constant";
+import { getPagination, getPaginationData } from "../utils/pagination";
 
 /**
  * Create a new user with:
@@ -19,7 +25,14 @@ export const createUser = async (req: Request, res: Response) => {
     // Check if user already exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return _error(res, USER.USER_ALREADY_EXISTS, _statuscode.BAD_REQUEST, {});
+      return handleError(
+        res,
+        "User Already exists",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create User Admin"
+      );
     }
 
     // Generate random 12-character password
@@ -52,18 +65,23 @@ export const createUser = async (req: Request, res: Response) => {
       // created_at: newUser.created_at,
     };
 
-    return _success(
+    return handleSuccess(
       res,
-      USER.USER_CREATION_SUCCESS,
-      _statuscode.CREATED,
-      userResponse
+      "USER_CREATED_SUCCESS",
+      userResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Create User admin"
     );
   } catch (error) {
-    return _error(
+    console.log("huh ljlij il ", error);
+    return handleError(
       res,
-      USER.USER_CREATION_FAILED,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
       _statuscode.INTERNAL_SERVER_ERROR,
-      {}
+      "Create User Admin"
     );
   }
 };
@@ -77,11 +95,17 @@ export const updateUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { firstName, lastName, isActive, roleId } = req.body;
-    const requestingUser = req.user;
 
     const userToUpdate = await User.findById(id);
     if (!userToUpdate) {
-      return _error(res, USER.USER_NOT_FOUND, _statuscode.NOT_FOUND, {});
+      return handleError(
+        res,
+        "User not Found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "AuthModule"
+      );
     }
 
     // Update allowed fields
@@ -103,19 +127,23 @@ export const updateUser = async (req: Request, res: Response) => {
       // updated_at: userToUpdate.updated_at,
     };
 
-    return _success(
+    return handleSuccess(
       res,
-      USER.USER_UPDATED_SUCCESSFULLY,
-      _statuscode.OK,
-      userResponse
+      "USER_UPDATE_SUCCESS",
+      userResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Update User"
     );
   } catch (error) {
     console.error("Error updating user:", error);
-    return _error(
+    return handleError(
       res,
-      USER.USER_UPDATE_FAILED,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
       _statuscode.INTERNAL_SERVER_ERROR,
-      {}
+      "AuthModule"
     );
   }
 };
@@ -149,16 +177,23 @@ export const deleteUser = async (req: Request, res: Response) => {
     user.isActive = false;
     await user.save();
 
-    return _success(res, USER.USER_DELETED_SUCCESSFULLY, _statuscode.OK, {
-      // deleted_at: user.deleted_at,
-    });
+    handleSuccess(
+      res,
+      "USER_DELETE_SUCCESS",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "User Delete"
+    );
   } catch (error) {
     console.error("Error deleting user:", error);
-    return _error(
+    return handleError(
       res,
-      USER.USER_DELETION_FAILED,
-      _statuscode.INTERNAL_SERVER_ERROR,
-      {}
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "AuthModule"
     );
   }
 };
@@ -179,7 +214,14 @@ export const getUser = async (req: Request, res: Response) => {
     }).select("-password -confirmationEmailToken -resetPasswordToken");
 
     if (!user) {
-      return _error(res, USER.USER_NOT_FOUND, _statuscode.NOT_FOUND, {});
+      return handleError(
+        res,
+        "User Not Found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "AuthModule"
+      );
     }
 
     // Prepare response
@@ -195,19 +237,23 @@ export const getUser = async (req: Request, res: Response) => {
       // updated_at: user.updated_at,
     };
 
-    return _success(
+    handleSuccess(
       res,
-      USER.USER_FETCHED_SUCCESSFULLY,
-      _statuscode.OK,
-      userResponse
+      "USER_FETCH_SUCCESS",
+      userResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Get User"
     );
   } catch (error) {
     console.error("Error fetching user:", error);
-    return _error(
+    return handleError(
       res,
-      USER.USER_FETCH_FAILED,
-      _statuscode.INTERNAL_SERVER_ERROR,
-      {}
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "AuthModule"
     );
   }
 };
@@ -220,9 +266,8 @@ export const getUser = async (req: Request, res: Response) => {
 export const getAllUsers = async (req: Request, res: Response) => {
   try {
     // Pagination parameters
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    const { page, size } = req.query;
+    const { limit, offset } = getPagination(+page, +size);
 
     // Filter (excluding deleted users)
     const filter = { deleted_at: null };
@@ -230,13 +275,12 @@ export const getAllUsers = async (req: Request, res: Response) => {
     // Get users (excluding sensitive fields)
     const users = await User.find(filter)
       .select("-password -confirmationEmailToken -resetPasswordToken")
-      .skip(skip)
+      .skip(offset)
       .limit(limit)
       .sort({ created_at: -1 });
 
     // Get total count for pagination info
     const totalUsers = await User.countDocuments(filter);
-    const totalPages = Math.ceil(totalUsers / limit);
 
     // Prepare response
     const usersResponse = users.map((user) => ({
@@ -251,24 +295,27 @@ export const getAllUsers = async (req: Request, res: Response) => {
       // updated_at: user.updated_at,
     }));
 
-    return _success(res, USER.USERS_FETCHED_SUCCESSFULLY, _statuscode.OK, {
-      users: usersResponse,
-      pagination: {
-        total: totalUsers,
-        totalPages,
-        currentPage: page,
-        perPage: limit,
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1,
-      },
-    });
+    handleSuccess(
+      res,
+      "USER_FETCH_SUCCESS",
+      getPaginationData(
+        { count: totalUsers, rows: usersResponse },
+        +page,
+        limit
+      ),
+      {},
+      _statuscode.SUCCESS,
+      "Get Users list"
+    );
   } catch (error) {
     console.error("Error fetching users:", error);
-    return _error(
+    return handleError(
       res,
-      USER.USERS_FETCH_FAILED,
-      _statuscode.INTERNAL_SERVER_ERROR,
-      {}
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "AuthModule"
     );
   }
 };

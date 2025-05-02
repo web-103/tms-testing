@@ -1,6 +1,7 @@
 export const CONSTANT = {
   SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY: "24h",
-  MODULE :{ 
+  INTERNAL_SERVER_ERROR: "Internal server error.",
+  MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
     MOUDLE_FETCH_FAILED: "Failed to fetch Modules.",
     MODULE_NOT_FOUND: "Module not found.",
@@ -9,7 +10,7 @@ export const CONSTANT = {
     MODULE_ALREADY_EXISTS: "A module with that name already exists.",
     MODULE_CREATION_SUCCESS: "Module created successfully.",
     MODULE_UPDATE_SUCCESS: "Module updated successfully.",
-  }
+  },
 };
 
 export const _statuscode = {

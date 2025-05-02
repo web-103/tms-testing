@@ -1,5 +1,10 @@
 import { Request, Response } from "express";
-import { _success, _error, handleSuccess } from "../utils/responseHandler";
+import {
+  _success,
+  _error,
+  handleSuccess,
+  handleError,
+} from "../utils/responseHandler";
 import { Module, IModule } from "../models/module";
 import { Project } from "../models/projects";
 import { PaginationParams } from "../types/projects";
@@ -18,7 +23,14 @@ export const createModule = async (
     const isModuleExist = await Project.findOne({ _id: projectId });
 
     if (!isModuleExist) {
-      return _error(res, CONSTANT.MODULE.MODULE_NOT_FOUND, 404);
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        CONSTANT.MODULE.MODULE_NOT_FOUND
+      );
     }
 
     const userId = req.user?.id;
@@ -26,7 +38,14 @@ export const createModule = async (
     const existingModule = await Module.findOne({ name, deletedAt: null });
 
     if (existingModule) {
-      return _error(res, CONSTANT.MODULE.MODULE_ALREADY_EXISTS, 400);
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        CONSTANT.MODULE.MODULE_ALREADY_EXISTS
+      );
     }
 
     const newModule = await Module.create({
@@ -44,14 +63,23 @@ export const createModule = async (
       createdBy: newModule.createdBy,
     };
 
-    return _success(
+    return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
-      201,
-      response
+      response,
+      {},
+      _statuscode.SUCCESS,
+      "Create New Module"
     );
   } catch (err: any) {
-    return _error(res, err.message);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Create New Module"
+    );
   }
 };
 
@@ -63,7 +91,7 @@ export const listModule = async (
     const { page, size } = req.query;
     const { limit, offset } = getPagination(page, size);
 
-    const [modules, total] = await Promise.all([
+    const [modules, totalModule] = await Promise.all([
       Module.find({ deletedAt: null })
         .skip(offset)
         .limit(limit)
@@ -71,7 +99,7 @@ export const listModule = async (
       Module.countDocuments({ deletedAt: null }),
     ]);
 
-    const data = modules.map((module) => ({
+    const moduleResponse = modules.map((module) => ({
       id: module.id,
       name: module.name,
       description: module.description,
@@ -82,17 +110,23 @@ export const listModule = async (
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
-      getPaginationData({ count: total, rows: data }, page, limit),
+      getPaginationData(
+        { count: totalModule, rows: moduleResponse },
+        +page,
+        +limit
+      ),
       {},
       _statuscode.SUCCESS,
-      "Module"
+      "Get Module List"
     );
   } catch (err) {
-    return _error(
+    return handleError(
       res,
-      CONSTANT.MODULE.MOUDLE_FETCH_FAILED,
-      _statuscode.SERVER_ERROR,
-      {}
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Get Module List"
     );
   }
 };
@@ -112,13 +146,27 @@ export const updateModule = async (
     });
 
     if (!moduleToUpdate) {
-      return _error(res, CONSTANT.MODULE.MODULE_NOT_FOUND, 404);
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND
+      );
     }
 
     if (name && name !== moduleToUpdate.name) {
       const existingModule = await Module.findOne({ name });
       if (existingModule && existingModule.id !== id) {
-        return _error(res, CONSTANT.MODULE.MODULE_ALREADY_EXISTS, 400);
+        return handleError(
+          res,
+          CONSTANT.MODULE.MODULE_ALREADY_EXISTS,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          CONSTANT.MODULE.MODULE_ALREADY_EXISTS
+        );
       }
     }
 
@@ -142,10 +190,19 @@ export const updateModule = async (
       response,
       {},
       _statuscode.SUCCESS,
-      "Module"
+      "Update Module"
     );
   } catch (err: any) {
-    return _error(res, err.message);
+    console.error("Error Updating Module", err);
+
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Update Module"
+    );
   }
 };
 
@@ -157,11 +214,13 @@ export const deleteModule = async (
     const { id } = req.params;
     const module = await Module.findOne({ _id: id, deletedAt: null });
     if (!module) {
-      return _error(
+      return handleError(
         res,
         CONSTANT.MODULE.MODULE_NOT_FOUND,
+        req.body,
+        {},
         _statuscode.NOT_FOUND,
-        {}
+        CONSTANT.MODULE.MODULE_NOT_FOUND
       );
     }
 
@@ -170,21 +229,70 @@ export const deleteModule = async (
 
     return handleSuccess(
       res,
-      CONSTANT.MODULE.MODULE_DELETE_SUCCESS,
+      CONSTANT.MODULE.MODULE_UPDATE_SUCCESS,
       { id: module.id },
       {},
       _statuscode.SUCCESS,
-      "ProjectModule"
+      "Delete Module"
     );
   } catch (err) {
-    console.error("deleteProject error:", err);
-    return _error(
+    console.error("Error Deleting Module", err);
+    return handleError(
       res,
-      CONSTANT.MODULE.MODULE_DELETE_FAILED,
-      _statuscode.SERVER_ERROR,
-      {}
+      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Delete Module"
     );
   }
 };
 
-export const getModule = async () => {};
+export const getModule = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const module = await Module.findOne({
+      _id: id,
+      deleted_at: null,
+    });
+
+    if (!module) {
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND
+      );
+    }
+
+    const moduleResponse = {
+      id: module.id,
+      name: module.name,
+      description: module.description,
+      projectId: module.projectId,
+      createdBy: module.createdBy,
+    };
+
+    handleSuccess(
+      res,
+      CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
+      moduleResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Get Module By Id"
+    );
+  } catch (error) {
+    console.error("Error fetching user:", error);
+    return handleError(
+      res,
+      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Get Module By Id"
+    );
+  }
+};
