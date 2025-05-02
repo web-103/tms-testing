@@ -10,7 +10,7 @@ import { Project } from "../models/projects";
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode } from "../utils/helper";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, PROJECT } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 
 export const createModule = async (
@@ -25,17 +25,20 @@ export const createModule = async (
     if (!isModuleExist) {
       return handleError(
         res,
-        CONSTANT.MODULE.MODULE_NOT_FOUND,
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
-        CONSTANT.MODULE.MODULE_NOT_FOUND
+        PROJECT.PROJECT_NOT_FOUND,
       );
     }
 
     const userId = req.user?.id;
 
-    const existingModule = await Module.findOne({ name, deletedAt: null });
+    const existingModule = await Module.findOne({
+      name,
+      deletedAt: null,
+    }).populate("projectId");
 
     if (existingModule) {
       return handleError(
@@ -48,12 +51,14 @@ export const createModule = async (
       );
     }
 
-    const newModule = await Module.create({
-      name,
-      description,
-      projectId,
-      createdBy: userId,
-    });
+    const newModule = await (
+      await Module.create({
+        name,
+        description,
+        projectId,
+        createdBy: userId,
+      })
+    ).populate("projectId");
 
     const response = {
       id: newModule.id,
@@ -72,6 +77,7 @@ export const createModule = async (
       "Create New Module"
     );
   } catch (err: any) {
+    console.error('Error Creating New Module',err);
     return handleError(
       res,
       `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_SUCCESS}`,
@@ -93,6 +99,7 @@ export const listModule = async (
 
     const [modules, totalModule] = await Promise.all([
       Module.find({ deletedAt: null })
+        .populate("projectId")
         .skip(offset)
         .limit(limit)
         .sort({ createdAt: -1 }),
@@ -120,6 +127,7 @@ export const listModule = async (
       "Get Module List"
     );
   } catch (err) {
+    console.error("Error Listing Module Deatils", err);
     return handleError(
       res,
       `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
@@ -143,7 +151,7 @@ export const updateModule = async (
       _id: id,
       createdBy: req.user.id,
       deletedAt: null,
-    });
+    }).populate('projectId');
 
     if (!moduleToUpdate) {
       return handleError(
@@ -254,8 +262,8 @@ export const getModule = async (req: Request, res: Response) => {
 
     const module = await Module.findOne({
       _id: id,
-      deleted_at: null,
-    });
+      deletedAt: null,
+    }).populate('projectId');
 
     if (!module) {
       return handleError(
@@ -285,7 +293,7 @@ export const getModule = async (req: Request, res: Response) => {
       "Get Module By Id"
     );
   } catch (error) {
-    console.error("Error fetching user:", error);
+    console.error("Error fetching Module By Id:", error);
     return handleError(
       res,
       `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
