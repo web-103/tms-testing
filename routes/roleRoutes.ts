@@ -9,7 +9,7 @@ import { authenticate } from "../middlewares/authMiddleware";
 
 const router = Router();
 
-router.post("/", authenticate(), createRole);
+router.post("/", createRole);
 
 router.get("/", authenticate(), getRoles);
 

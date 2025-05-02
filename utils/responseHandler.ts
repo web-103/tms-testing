@@ -83,7 +83,7 @@ export const handleSuccess = async (
   data: any,
   apiLogsObject: any,
   statusCode,
-  moduleName: string
+  moduleName?: string
 ) => {
   const successMessage = (i18n.__(successKey) as any).message;
   apiLogsObject.responseType = "success";
