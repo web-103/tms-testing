@@ -8,6 +8,7 @@ export interface IProject extends Document {
   tags: string[];
   createdBy: string;
   deletedAt?: Date;
+  isArchive?: Boolean;
 }
 
 const ProjectSchema: Schema = new Schema(
@@ -37,7 +38,10 @@ const ProjectSchema: Schema = new Schema(
         message: "End date must be after start date",
       },
     },
-    isArchive:{},
+    isArchive: {
+      type: Boolean,
+      default: false,
+    },
     createdBy: {
       type: String,
       trim: true,

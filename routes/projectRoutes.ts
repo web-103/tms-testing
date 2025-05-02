@@ -1,9 +1,48 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../middlewares/authMiddleware";
-import { createProject } from "./../controllers/projectController";
+import {
+  createProject,
+  updateProject,
+  getProjectById,
+  getProjects,
+  deleteProject,
+} from "./../controllers/projectController";
+import {
+  createProjectSchema,
+  updateProjectSchema,
+  getProjectByIdSchema,
+} from "../validators/index";
+import { validateRequest } from "../middlewares/validationMiddleware";
 
 const router = Router();
 
-router.post("/create-project", authenticate(), createProject);
+// POST_/api/projects/create-project
+router.post(
+  "/create-project",
+  authenticate(),
+  validateRequest(createProjectSchema),
+  createProject
+);
+
+// PUT_/api/projects/update-project
+router.put(
+  "/update-project/:id",
+  authenticate(),
+  validateRequest(updateProjectSchema),
+  updateProject
+);
+
+// DELETE_/api/projects/delete-project
+router.delete("/delete-project/:id", authenticate(), deleteProject);
+
+// GET_/api/projects
+router.get(
+  "/:id",
+  authenticate(),
+  validateRequest(getProjectByIdSchema),
+  getProjectById
+);
+
+router.get("/", authenticate(), getProjects);
 
 export default router;
