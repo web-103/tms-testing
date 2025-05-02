@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { _error, handleSuccess } from "../utils/responseHandler";
+import { _error, handleError, handleSuccess } from "../utils/responseHandler";
 import { Project } from "../models/projects";
 import {
   CreateProjectRequest,
@@ -9,7 +9,7 @@ import {
 } from "../types/projects";
 import { ErrorResponse } from "../types/auth";
 import { PROJECT } from "../utils/constant";
-import { _statuscode } from "../utils/helper";
+import { _getError, _statuscode } from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
 
 export const createProject = async (
@@ -31,11 +31,13 @@ export const createProject = async (
       deletedAt: null,
     });
     if (existing) {
-      return _error(
+      return handleError(
         res,
-        PROJECT.PROJECT_ALREADY_EXISTS,
+        "Project already exists",
+        req.body,
+        {},
         _statuscode.BAD_REQUEST,
-        {}
+        "Create Project"
       );
     }
 
@@ -72,11 +74,13 @@ export const createProject = async (
     );
   } catch (err) {
     console.error("createProject error:", err);
-    return _error(
+    return handleError(
       res,
-      PROJECT.PROJECT_CREATION_FAILED,
+      _getError(err),
+      req.body,
+      {},
       _statuscode.SERVER_ERROR,
-      {}
+      "Create Project"
     );
   }
 };
@@ -127,11 +131,13 @@ export const getProjects = async (
     );
   } catch (err) {
     console.error("getProjects error:", err);
-    return _error(
+    return handleError(
       res,
-      PROJECT.PROJECT_FETCH_FAILED,
+      _getError(err),
+      req.body,
+      {},
       _statuscode.SERVER_ERROR,
-      {}
+      "GEt Project List"
     );
   }
 };
@@ -145,7 +151,14 @@ export const getProjectById = async (
     const { id } = req.params;
     const proj = await Project.findOne({ _id: id, deletedAt: null });
     if (!proj) {
-      return _error(res, PROJECT.PROJECT_NOT_FOUND, _statuscode.NOT_FOUND, {});
+      return handleError(
+        res,
+        "Project not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Get Project by Id"
+      );
     }
 
     const projectResponse: ProjectResponse = {
@@ -162,18 +175,20 @@ export const getProjectById = async (
     return handleSuccess(
       res,
       PROJECT.PROJECT_FETCH_BY_ID_SUCCESS,
-      { projectResponse },
+      projectResponse,
       {},
       _statuscode.SUCCESS,
       "ProjectModule"
     );
   } catch (err) {
     console.error("getProjectById error:", err);
-    return _error(
+    return handleError(
       res,
-      PROJECT.PROJECT_FETCH_BY_ID_FAILED,
+      _getError(err),
+      req.body,
+      {},
       _statuscode.SERVER_ERROR,
-      {}
+      "AuthModule"
     );
   }
 };
@@ -189,7 +204,14 @@ export const updateProject = async (
 
     const proj = await Project.findOne({ _id: id, deletedAt: null });
     if (!proj) {
-      return _error(res, PROJECT.PROJECT_NOT_FOUND, _statuscode.NOT_FOUND, {});
+      return handleError(
+        res,
+        "Project not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Update Project"
+      );
     }
 
     // Check for duplicate name
@@ -199,11 +221,13 @@ export const updateProject = async (
         deletedAt: null,
       });
       if (existing) {
-        return _error(
+        return handleError(
           res,
-          PROJECT.PROJECT_ALREADY_EXISTS,
+          "Project already exists",
+          req.body,
+          {},
           _statuscode.BAD_REQUEST,
-          {}
+          "Update Project"
         );
       }
     }
@@ -231,18 +255,20 @@ export const updateProject = async (
     return handleSuccess(
       res,
       PROJECT.PROJECT_UPDATE_SUCCESS,
-      { projectResponse },
+      projectResponse,
       {},
       _statuscode.SUCCESS,
-      "ProjectModule"
+      "Update Project"
     );
   } catch (err) {
     console.error("updateProject error:", err);
-    return _error(
+    return handleError(
       res,
-      PROJECT.PROJECT_UPDATE_FAILED,
+      _getError(err),
+      req.body,
+      {},
       _statuscode.SERVER_ERROR,
-      {}
+      "Update Project"
     );
   }
 };
@@ -256,7 +282,14 @@ export const deleteProject = async (
     const { id } = req.params;
     const proj = await Project.findOne({ _id: id, deletedAt: null });
     if (!proj) {
-      return _error(res, PROJECT.PROJECT_NOT_FOUND, _statuscode.NOT_FOUND, {});
+      return handleError(
+        res,
+        "Project not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Delete Project"
+      );
     }
 
     proj.deletedAt = new Date();
@@ -272,11 +305,13 @@ export const deleteProject = async (
     );
   } catch (err) {
     console.error("deleteProject error:", err);
-    return _error(
+    return handleError(
       res,
-      PROJECT.PROJECT_DELETE_FAILED,
+      _getError(err),
+      req.body,
+      {},
       _statuscode.SERVER_ERROR,
-      {}
+      "Delete Project"
     );
   }
 };
