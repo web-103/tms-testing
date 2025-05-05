@@ -12,6 +12,17 @@ import {
   getProjectByIdSchema,
 } from "./projectValidators";
 
+import {
+  createModuleSchema,
+  updateModuleSchema,
+  getModuleByIdSchema,
+} from "./moduleValidators";
+
+import {
+  createTestSuitsSchema,
+  updateTestSuitsSchema,
+  getTestSuitsByIdSchema,
+} from "./testSuitsValidator";
 /**
  * Exporting All the Validation Schemas
  */
@@ -24,4 +35,10 @@ export {
   createProjectSchema,
   updateProjectSchema,
   getProjectByIdSchema,
+  createModuleSchema,
+  updateModuleSchema,
+  getModuleByIdSchema,
+  createTestSuitsSchema,
+  updateTestSuitsSchema,
+  getTestSuitsByIdSchema,
 };
