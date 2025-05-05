@@ -5,8 +5,8 @@ import {
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
-import { Module, IModule } from "../models/module";
-import { Project } from "../models/projects";
+import { Module, IModule } from "../models111/module";
+import { Project } from "../models111/projects";
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode } from "../utils/helper";
@@ -29,7 +29,7 @@ export const createModule = async (
         req.body,
         {},
         _statuscode.BAD_REQUEST,
-        PROJECT.PROJECT_NOT_FOUND,
+        PROJECT.PROJECT_NOT_FOUND
       );
     }
 
@@ -77,7 +77,7 @@ export const createModule = async (
       "Create New Module"
     );
   } catch (err: any) {
-    console.error('Error Creating New Module',err);
+    console.error("Error Creating New Module", err);
     return handleError(
       res,
       `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_SUCCESS}`,
@@ -151,7 +151,7 @@ export const updateModule = async (
       _id: id,
       createdBy: req.user.id,
       deletedAt: null,
-    }).populate('projectId');
+    }).populate("projectId");
 
     if (!moduleToUpdate) {
       return handleError(
@@ -263,7 +263,7 @@ export const getModule = async (req: Request, res: Response) => {
     const module = await Module.findOne({
       _id: id,
       deletedAt: null,
-    }).populate('projectId');
+    }).populate("projectId");
 
     if (!module) {
       return handleError(

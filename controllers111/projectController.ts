@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { _error, handleError, handleSuccess } from "../utils/responseHandler";
-import { Project } from "../models/projects";
+import { Project } from "../models111/projects";
 import {
   CreateProjectRequest,
   UpdateProjectRequest,

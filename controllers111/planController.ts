@@ -8,7 +8,7 @@ import {
   PlanResponse,
   UpdatePlanRequest,
 } from "../types/plan";
-import { Plan } from "../models/plan";
+import { Plan } from "../models111/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
 
 export const createPlan = async (

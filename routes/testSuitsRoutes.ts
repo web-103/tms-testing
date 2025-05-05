@@ -4,8 +4,8 @@ import {
   listTestSuite,
   updateTestSuite,
   getTestSuiteById,
-  deleteTestSuite
-} from "../controllers/testSuitsController";
+  deleteTestSuite,
+} from "../controllers111/testSuitsController";
 import { authenticate } from "../middlewares/authMiddleware";
 import {
   createTestSuitsSchema,
@@ -37,7 +37,6 @@ router.get(
   validateRequest(getTestSuitsByIdSchema),
   getTestSuiteById
 );
-
 
 router.delete("/:id", authenticate(), deleteTestSuite);
 

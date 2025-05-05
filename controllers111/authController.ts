@@ -9,7 +9,7 @@ import {
   ResetPasswordRequest,
   ChangePasswordRequest,
 } from "../types/auth";
-import { User } from "../models/users";
+import { User } from "../models111/users";
 import { _error, handleError, handleSuccess } from "../utils/responseHandler";
 import {
   _statuscode,

@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { _error } from "../utils/responseHandler";
-import { User } from "../models/users";
+import { User } from "../models111/users";
 import { _statuscode } from "../utils/helper";
-import { Permission } from "../models/permissions";
-import { RolePermission } from "../models/RolePermission";
+import { Permission } from "../models111/permissions";
+import { RolePermission } from "../models111/RolePermission";
 import { MIDDLEWARE } from "../utils/constant";
 
 // Extend Express Request interface to include `user`

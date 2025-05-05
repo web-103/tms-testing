@@ -6,7 +6,7 @@ import {
   getPlanById,
   updatePlan,
   deletePlan,
-} from "./../controllers/planController";
+} from "../controllers111/planController";
 import { createPlanSchema, updatePlanSchema } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 

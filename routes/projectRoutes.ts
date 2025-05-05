@@ -6,7 +6,7 @@ import {
   getProjectById,
   getProjects,
   deleteProject,
-} from "./../controllers/projectController";
+} from "../controllers111/projectController";
 import {
   createProjectSchema,
   updateProjectSchema,
