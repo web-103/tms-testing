@@ -40,9 +40,13 @@ sequelize
     console.log("Unable to connect to the database:", err);
   });
 
+import userInit from "./users";
+const UserModel = userInit(sequelize);
+
 const DB: any = {
   sequelize, // connection instance (RAW queries)
   Sequelize, //  library
+  UserModel,
 };
 
 export default DB;

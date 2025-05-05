@@ -6,8 +6,7 @@ import {
   forgotPassword,
   resetPassword,
   changePassword,
-  Test,
-} from "../controllers111/authController";
+} from "../controller/authController";
 import {
   registerUserSchema,
   loginUserSchema,
@@ -21,8 +20,6 @@ import { authenticate, authorize } from "../middlewares/authMiddleware";
 const router = Router();
 
 router.post("/register", validateRequest(registerUserSchema), register);
-
-router.post("/test-route", authenticate(), authorize(), Test);
 
 router.post("/login", validateRequest(loginUserSchema), login);
 router.get("/verify-email/:token", verifyEmail);
