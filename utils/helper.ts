@@ -20,6 +20,7 @@ export const _statuscode: Record<string, number> = {
   SERVER_ERROR: 500,
   EXPIRED_STATUS_CODE: 410,
   NO_CONTENT: 204,
+  NOT_FOUND: 404
 };
 
 export const _getError = (error: any): string => {

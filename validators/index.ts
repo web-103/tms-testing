@@ -12,6 +12,8 @@ import {
   getProjectByIdSchema,
 } from "./projectValidators";
 
+import { createPlanSchema, updatePlanSchema } from "./planValidators";
+
 /**
  * Exporting All the Validation Schemas
  */
@@ -24,4 +26,6 @@ export {
   createProjectSchema,
   updateProjectSchema,
   getProjectByIdSchema,
+  createPlanSchema,
+  updatePlanSchema,
 };
