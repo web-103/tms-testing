@@ -1,4 +1,4 @@
-import { ProjectModel } from "../interfaces/module";
+import { ProjectModel } from "../interfaces/project";
 import { DataTypes, Sequelize } from "sequelize";
 
 export default function (sequelize: Sequelize): typeof ProjectModel {
@@ -17,14 +17,25 @@ export default function (sequelize: Sequelize): typeof ProjectModel {
         type: DataTypes.TEXT,
         allowNull: true,
       },
-      projectId: {
-        type: DataTypes.BIGINT,
+      startDate: {
+        type: DataTypes.DATE,
         allowNull: false,
-        field: "project_id",
-        references: {
-          model: "projects",
-          key: "id",
-        },
+        field: "start_date",
+      },
+      endDate: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        field: "end_date",
+      },
+      tags: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      isArchive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: false,
+        field: "is_archived",
       },
       createdBy: {
         type: DataTypes.BIGINT,
@@ -55,8 +66,7 @@ export default function (sequelize: Sequelize): typeof ProjectModel {
     },
     {
       sequelize,
-      tableName: "modules",
-      modelName: "ProjectModel",
+      tableName: "project",
       timestamps: false,
     }
   );

@@ -2,7 +2,9 @@
 
 import { Sequelize, Model } from "sequelize";
 import * as dbConfig from "../config/db.config"; // Adjust the path if necessary
+
 import ModuleModel from "./module";
+import ProjectModel from "./project";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -43,6 +45,7 @@ sequelize
 
 const DB: any = {
   Modules: ModuleModel(sequelize),
+  Project: ProjectModel(sequelize),
   sequelize, // connection instance (RAW queries)
   Sequelize, //  library
 };

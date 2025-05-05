@@ -83,4 +83,4 @@ server.listen(app.get("port"), () => {
   ); // Log the server's running status
 });
 
-// connectDB();
+connectDB();

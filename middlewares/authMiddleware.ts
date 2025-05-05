@@ -44,6 +44,7 @@ export const authenticate = () => {
       let decoded: any;
       try {
         decoded = jwt.verify(token, process.env.JWT_SECRET as string);
+        console.log("decoded  ", decoded);
       } catch (err: any) {
         if (err.name === "TokenExpiredError") {
           return _error(
@@ -74,7 +75,7 @@ export const authenticate = () => {
 
       // Attach user info to request object
       req.user = {
-        id: user._id.toString(),
+        id: "5",
         email: user.email,
         roleId: user.roleId._id.toString(),
       };

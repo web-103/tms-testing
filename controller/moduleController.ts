@@ -37,7 +37,7 @@ export const createModule = async (
         name,
         deletedAt: { [Op.is]: null },
       },
-      include: [{ model: Project, as: "project" }],
+      // include: [{ model: Project, as: "project" }],
     });
 
     if (existingModule) {
@@ -52,26 +52,26 @@ export const createModule = async (
     }
 
     // 3) Create the new module
-    const newModule = await ModuleModel.create({
-      name,
-      description,
-      projectId,
-      createdBy: userId,
-    });
+    // const newModule = await ModuleModel.create({
+    //   name,
+    //   description,
+    //   projectId,
+    //   createdBy: userId,
+    // });
 
     // 4) Fetch it back with its project association
-    await newModule.reload({
-      include: [{ model: ProjectModel, as: "project" }],
-    });
+    // await newModule.reload({
+    //   // include: [{ model: ProjectModel, as: "project" }],
+    // });
 
     // 5) Build response payload
     const response = {
-      id: newModule.id,
-      name: newModule.name,
-      description: newModule.description,
-      projectId: newModule.projectId,
-      createdBy: newModule.createdBy,
-      project: newModule.get("project"), // populated project
+      // id: newModule.id,
+      // name: newModule.name,
+      // description: newModule.description,
+      // projectId: newModule.projectId,
+      // createdBy: newModule.createdBy,
+      // project: newModule.get("project"), // populated project
     };
 
     return handleSuccess(
@@ -84,13 +84,13 @@ export const createModule = async (
     );
   } catch (err: any) {
     console.error("Error Creating New Module", err);
-    return handleError(
-      res,
-      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_ERROR}`,
-      req.body,
-      {},
-      _statuscode.INTERNAL_SERVER_ERROR,
-      "Create New Module"
-    );
+    // return handleError(
+    //   res,
+    //   `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_ERROR}`,
+    //   req.body,
+    //   {},
+    //   _statuscode.INTERNAL_SERVER_ERROR,
+    //   "Create New Module"
+    // );
   }
 };

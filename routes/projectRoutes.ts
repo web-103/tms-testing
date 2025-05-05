@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../middlewares/authMiddleware";
 import {
-  createProject,
   updateProject,
   getProjectById,
   getProjects,
@@ -13,6 +12,7 @@ import {
   getProjectByIdSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
+import { createProject } from "../controller/projectController";
 
 const router = Router();
 
