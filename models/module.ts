@@ -6,6 +6,8 @@ export interface IModule extends Document {
   projectId: string;
   testSuiteId: string;
   createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
   deletedAt: Date;
 }
 
