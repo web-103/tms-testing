@@ -20,7 +20,10 @@ export const createTestSuite = async (
   try {
     const { name, description, moduleId } = req.body;
 
-    const isModuleExist = await Module.findOne({ _id: moduleId, deletedAt: null });
+    const isModuleExist = await Module.findOne({
+      _id: moduleId,
+      deletedAt: null,
+    });
 
     if (!isModuleExist) {
       return handleError(
@@ -127,7 +130,7 @@ export const listTestSuite = async (
         .populate({
           path: "moduleId",
           populate: {
-            path: "projectId", 
+            path: "projectId",
           },
         })
         .skip(offset)
@@ -135,7 +138,6 @@ export const listTestSuite = async (
         .sort(sort),
       TestSuits.countDocuments(filter),
     ]);
-    
 
     const testSuitsResponse = modules.map((testsuite) => ({
       id: testsuite.id,
@@ -143,6 +145,8 @@ export const listTestSuite = async (
       description: testsuite.description,
       moduleId: testsuite.moduleId,
       createdBy: testsuite.createdBy,
+      createdAt: testsuite.createdAt,
+      updatedAt: testsuite.updatedAt,
     }));
 
     return handleSuccess(
@@ -182,7 +186,7 @@ export const updateTestSuite = async (
       _id: id,
       createdBy: req.user.id,
       deletedAt: null,
-    }).populate('moduleId');
+    }).populate("moduleId");
 
     if (!testsuitsToUpdate) {
       return handleError(
@@ -199,7 +203,7 @@ export const updateTestSuite = async (
       const module = await Module.findOne({
         _id: moduleId,
         deletedAt: null,
-      })
+      });
 
       if (!module) {
         return handleError(
@@ -212,13 +216,15 @@ export const updateTestSuite = async (
         );
       }
 
-      testsuitsToUpdate.moduleId = moduleId; 
+      testsuitsToUpdate.moduleId = moduleId;
     }
-    await testsuitsToUpdate.populate('moduleId');
+    await testsuitsToUpdate.populate("moduleId");
 
     // 3. Validate name uniqueness if changed
     if (name && name !== testsuitsToUpdate.name) {
-      const existingTestSuits = await TestSuits.findOne({ name }).populate("moduleId");
+      const existingTestSuits = await TestSuits.findOne({ name }).populate(
+        "moduleId"
+      );
 
       if (existingTestSuits && existingTestSuits.id !== id) {
         return handleError(
@@ -271,7 +277,6 @@ export const updateTestSuite = async (
     );
   }
 };
-
 
 export const deleteTestSuite = async (
   req: Request<{ id: string }>,

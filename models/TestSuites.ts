@@ -5,6 +5,8 @@ export interface ITestSuits extends Document {
   description?: string;
   moduleId: string;
   createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
   deletedAt: Date;
 }
 
