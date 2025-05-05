@@ -7,7 +7,7 @@ import {
   resetPassword,
   changePassword,
   Test,
-} from "./../controllers/authController";
+} from "../controllers111/authController";
 import {
   registerUserSchema,
   loginUserSchema,

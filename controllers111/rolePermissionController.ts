@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 import { _success, _error } from "../utils/responseHandler";
-import { RolePermission } from "../models/RolePermission";
-import { Role } from "../models/roles";
-import { Permission } from "../models/permissions";
+import { RolePermission } from "../models111/RolePermission";
+import { Role } from "../models111/roles";
+import { Permission } from "../models111/permissions";
 import {
   AssignPermissionRequest,
   UpdateRolePermissionRequest,

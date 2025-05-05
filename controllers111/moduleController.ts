@@ -5,8 +5,8 @@ import {
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
-import { Module, IModule } from "../models/module";
-import { Project } from "../models/projects";
+import { Module, IModule } from "../models111/module";
+import { Project } from "../models111/projects";
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode } from "../utils/helper";

@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { _success, _error } from "../utils/responseHandler";
-import { Permission } from "../models/permissions";
-import { RolePermission } from "../models/RolePermission";
+import { Permission } from "../models111/permissions";
+import { RolePermission } from "../models111/RolePermission";
 import {
   CreatePermissionRequest,
   EntityStatus,
