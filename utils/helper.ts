@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { IUser } from "../models111/users";
+import { Op } from "sequelize";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -76,4 +77,18 @@ export const verifyPassword = async (
     console.error("Error verifying password:", error);
     return false;
   }
+};
+
+export const createSearchCondition = <T>(
+  search: string,
+  searchFields: any
+): { [key: string]: any } => {
+  const searchLower = search.toLowerCase();
+  return {
+    [Op.or]: searchFields.map((field) => ({
+      [field]: {
+        [Op.like]: `%${searchLower}%`,
+      },
+    })),
+  };
 };

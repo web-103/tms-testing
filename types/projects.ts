@@ -53,4 +53,6 @@ export interface PaginationParams {
   isArchive?: boolean;
   tags?: string | string[];
   search?: string;
+  sortby?: string;
+  sortorder?: string;
 }

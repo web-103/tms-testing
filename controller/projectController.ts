@@ -4,7 +4,12 @@ import { _error, handleError, handleSuccess } from "../utils/responseHandler";
 import models from "../models/index";
 import { PROJECT } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
-import { _getError, _statuscode } from "../utils/helper";
+import {
+  _getError,
+  _statuscode,
+  createSearchCondition,
+  SortOrder,
+} from "../utils/helper";
 import {
   CreateProjectRequest,
   PaginationParams,
@@ -69,8 +74,57 @@ export const listProjects = async (
   res: Response
 ) => {
   try {
-    const { page, size, isArchive, tags, search } = req.query;
+    const { page, size, isArchive, tags, search, sortby, sortorder } =
+      req.query;
     const { limit, offset } = getPagination(page, size);
+
+    let whereCondition = {};
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+        "tags",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const projects = await models.Project.findAndCountAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt"],
+      },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    handleSuccess(
+      res,
+      "Project Fetched successfully",
+      getPaginationData({ ...projects }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "Project listing"
+    );
   } catch (error) {
     console.error("list project error:", error);
     return handleError(
