@@ -1,0 +1,40 @@
+stages:
+    - code_check
+    - build_deploy
+
+cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+        - node_modules/
+
+sonarqube-check:
+    stage: code_check
+    image:
+        name: sonarsource/sonar-scanner-cli:latest
+        entrypoint: ['']
+    variables:
+        SONAR_USER_HOME: '${CI_PROJECT_DIR}/.sonar' # Defines the location of the analysis task cache
+        GIT_DEPTH: '0' # Tells git to fetch all the branches of the project, required by the analysis task
+    cache:
+        key: '${CI_JOB_NAME}'
+        paths:
+            - .sonar/cache
+    script:
+        - sonar-scanner
+    allow_failure: true
+    only:
+        - dev
+    environment:
+        name: $CI_COMMIT_REF_NAME
+
+dev-job:
+    stage: build_deploy
+    only:
+        - dev
+    script:
+        - pwd && cd /var/www/html/tas-one-backend
+        - git pull origin dev
+        - npm i 
+        - npm build
+    environment:
+        name: $CI_COMMIT_REF_NAME
