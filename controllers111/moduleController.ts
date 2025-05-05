@@ -5,8 +5,8 @@ import {
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
-import { Module, IModule } from "../models/module";
-import { Project } from "../models/projects";
+import { Module, IModule } from "../models111/module";
+import { Project } from "../models111/projects";
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode } from "../utils/helper";
@@ -20,7 +20,7 @@ export const createModule = async (
   try {
     const { name, description, projectId } = req.body;
 
-    const isModuleExist = await Project.findOne({ _id: projectId });
+    const isModuleExist = await Project.findOne({ _id: projectId , deletedAt: null});
 
     if (!isModuleExist) {
       return handleError(
@@ -29,7 +29,7 @@ export const createModule = async (
         req.body,
         {},
         _statuscode.BAD_REQUEST,
-        PROJECT.PROJECT_NOT_FOUND,
+        PROJECT.PROJECT_NOT_FOUND
       );
     }
 
@@ -77,7 +77,7 @@ export const createModule = async (
       "Create New Module"
     );
   } catch (err: any) {
-    console.error('Error Creating New Module',err);
+    console.error("Error Creating New Module", err);
     return handleError(
       res,
       `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_SUCCESS}`,
@@ -112,6 +112,8 @@ export const listModule = async (
       description: module.description,
       projectId: module.projectId,
       createdBy: module.createdBy,
+      createdAt: module.createdAt,
+      updatedAt: module.updatedAt,
     }));
 
     return handleSuccess(
@@ -151,7 +153,7 @@ export const updateModule = async (
       _id: id,
       createdBy: req.user.id,
       deletedAt: null,
-    }).populate('projectId');
+    }).populate("projectId");
 
     if (!moduleToUpdate) {
       return handleError(
@@ -164,9 +166,32 @@ export const updateModule = async (
       );
     }
 
+    if (projectId && projectId !== moduleToUpdate.projectId.toString()) {
+      const module = await Project.findOne({
+        _id: projectId,
+        deletedAt: null,
+      });
+
+      if (!module) {
+        return handleError(
+          res,
+          PROJECT.PROJECT_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.NOT_FOUND,
+          PROJECT.PROJECT_NOT_FOUND
+        );
+      }
+
+      moduleToUpdate.projectId = projectId;
+    }
+
+    await moduleToUpdate.populate("projectId");
+
     if (name && name !== moduleToUpdate.name) {
-      const existingModule = await Module.findOne({ name });
-      if (existingModule && existingModule.id !== id) {
+      const existingTestSuits = await Module.findOne({ name });
+
+      if (existingTestSuits && existingTestSuits.id !== id) {
         return handleError(
           res,
           CONSTANT.MODULE.MODULE_ALREADY_EXISTS,
@@ -176,11 +201,11 @@ export const updateModule = async (
           CONSTANT.MODULE.MODULE_ALREADY_EXISTS
         );
       }
+
+      moduleToUpdate.name = name;
     }
 
-    moduleToUpdate.name = name ?? moduleToUpdate.name;
     moduleToUpdate.description = description ?? moduleToUpdate.description;
-    moduleToUpdate.projectId = projectId ?? moduleToUpdate.projectId;
 
     await moduleToUpdate.save();
 
@@ -263,7 +288,7 @@ export const getModule = async (req: Request, res: Response) => {
     const module = await Module.findOne({
       _id: id,
       deletedAt: null,
-    }).populate('projectId');
+    }).populate("projectId");
 
     if (!module) {
       return handleError(

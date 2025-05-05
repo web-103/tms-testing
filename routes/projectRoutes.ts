@@ -1,18 +1,18 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../middlewares/authMiddleware";
 import {
-  createProject,
   updateProject,
   getProjectById,
   getProjects,
   deleteProject,
-} from "./../controllers/projectController";
+} from "../controllers111/projectController";
 import {
   createProjectSchema,
   updateProjectSchema,
   getProjectByIdSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
+import { createProject } from "../controller/projectController";
 
 const router = Router();
 

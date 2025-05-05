@@ -4,7 +4,7 @@ import {
   getRoles,
   updateRole,
   deleteRole,
-} from "../controllers/roleController";
+} from "../controllers111/roleController";
 import { authenticate } from "../middlewares/authMiddleware";
 
 const router = Router();

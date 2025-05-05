@@ -9,7 +9,7 @@ import {
   ResetPasswordRequest,
   ChangePasswordRequest,
 } from "../types/auth";
-import { User } from "../models/users";
+import { User } from "../models111/users";
 import { _error, handleError, handleSuccess } from "../utils/responseHandler";
 import {
   _statuscode,
@@ -88,7 +88,7 @@ export const register = async (
       "UserModule"
     );
   } catch (err: any) {
-    console.log("ihujhkjhjuhjh ", err);
+    console.log("Error in register API ", err);
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
@@ -117,29 +117,39 @@ export const login = async (
     const user = await User.findOne({ email }).populate("roleId");
 
     if (!user) {
-      return _error(
+      return handleError(
         res,
         AUTH.INVALID_EMAIL_OR_PASSWORD,
+        req.body,
+        {},
         _statuscode.BAD_REQUEST,
-        {}
+        "Login"
       );
     }
 
     const isPasswordValid = await verifyPassword(password, user.password);
 
     if (!isPasswordValid) {
-      return _error(
+      return handleError(
         res,
         AUTH.INVALID_EMAIL_OR_PASSWORD,
+        req.body,
+        {},
         _statuscode.BAD_REQUEST,
-        {}
+        "Login"
       );
     }
 
     if (!user.isVerified) {
-      return _error(res, AUTH.USER_NOT_VERIFIED, _statuscode.BAD_REQUEST, {});
+      return handleError(
+        res,
+        AUTH.USER_NOT_VERIFIED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Login"
+      );
     }
-    console.log("tjhis si the user", user);
 
     const token = generateToken(user);
 
@@ -182,7 +192,14 @@ export const verifyEmail = async (
 
   try {
     if (!token) {
-      return _error(res, AUTH.TOKEN_REQUIRED, _statuscode.BAD_REQUEST, {});
+      return handleError(
+        res,
+        AUTH.TOKEN_REQUIRED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Verify Email"
+      );
     }
 
     // Find user by verification token

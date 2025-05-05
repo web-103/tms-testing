@@ -23,6 +23,8 @@ import {
   updateTestSuitsSchema,
   getTestSuitsByIdSchema,
 } from "./testSuitsValidator";
+import { createPlanSchema, updatePlanSchema } from "./planValidators";
+
 /**
  * Exporting All the Validation Schemas
  */
@@ -41,4 +43,6 @@ export {
   createTestSuitsSchema,
   updateTestSuitsSchema,
   getTestSuitsByIdSchema,
+  createPlanSchema,
+  updatePlanSchema,
 };

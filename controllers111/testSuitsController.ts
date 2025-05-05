@@ -5,8 +5,8 @@ import {
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
-import { TestSuits, ITestSuits } from "../models/TestSuites";
-import { Module } from "../models/module";
+import { TestSuits, ITestSuits } from "../models111/TestSuites";
+import { Module } from "../models111/module";
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode } from "../utils/helper";
@@ -222,9 +222,7 @@ export const updateTestSuite = async (
 
     // 3. Validate name uniqueness if changed
     if (name && name !== testsuitsToUpdate.name) {
-      const existingTestSuits = await TestSuits.findOne({ name }).populate(
-        "moduleId"
-      );
+      const existingTestSuits = await TestSuits.findOne({ name })
 
       if (existingTestSuits && existingTestSuits.id !== id) {
         return handleError(

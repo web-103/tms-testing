@@ -6,10 +6,12 @@ import { _error } from "../utils/responseHandler";
 export const validateRequest = (schema: Schema) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { error } = schema.validate(req.body, {
+      const { error, value } = schema.validate(req.body, {
         abortEarly: false,
-        stripUnknown: true,
+        stripUnknown: false,
+        allowUnknown: false,
       });
+      console.log("error ", error, value);
 
       if (error) {
         const errors = error.details.map((detail) => ({

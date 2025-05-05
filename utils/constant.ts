@@ -94,7 +94,7 @@ export const JOIVALIDATION = {
 };
 
 export const PROJECT = {
-  PROJECT_ALREADY_EXISTS: "A project with that name already exists.",
+  PROJECT_ALREADY_EXISTS: "Project already exists.",
   PROJECT_CREATION_SUCCESS: "Project created successfully.",
   PROJECT_CREATION_FAILED: "Failed to create project.",
   PROJECT_FETCH_SUCCESS: "Projects fetched successfully.",
@@ -106,4 +106,19 @@ export const PROJECT = {
   PROJECT_DELETE_SUCCESS: "Project deleted successfully.",
   PROJECT_DELETE_FAILED: "Failed to delete project.",
   PROJECT_NOT_FOUND: "Project not found.",
+};
+
+export const PLAN = {
+  PLAN_ALREADY_EXISTS: "Plan already exists.",
+  PLAN_CREATION_SUCCESS: "Plan created successfully.",
+  PLAN_CREATION_FAILED: "Failed to create plan.",
+  PLAN_FETCH_SUCCESS: "Plans fetched successfully.",
+  PLAN_FETCH_FAILED: "Failed to fetch plans.",
+  PLAN_FETCH_BY_ID_SUCCESS: "Plan fetched successfully.",
+  PLAN_FETCH_BY_ID_FAILED: "Failed to fetch plan.",
+  PLAN_NOT_FOUND: "Plan not found.",
+  PLAN_UPDATE_SUCCESS: "Plan updated successfully.",
+  PLAN_UPDATE_FAILED: "Failed to update plan.",
+  PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
+  PLAN_DELETE_FAILED: "Failed to delete plan.",
 };

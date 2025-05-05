@@ -1,0 +1,36 @@
+import { Model, Optional } from "sequelize";
+import { BaseModelAttributes } from "./common";
+
+export interface IUser extends BaseModelAttributes {
+  firstName?: string | null;
+  lastName?: string | null;
+  email: string;
+  password: string | null;
+  isVerified: boolean;
+  isActive: boolean;
+  roleId: number;
+  confirmationEmailToken?: string | null;
+  confirmationEmailTokenExpiry?: Date | null;
+  resetPasswordToken?: string | null;
+  resetPasswordTokenExpiry?: Date | null;
+}
+
+export type UserAttributes = Optional<IUser, "id">;
+
+export class UserModel extends Model<IUser, UserAttributes> implements IUser {
+  id: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  email: string;
+  password: string | null;
+  isVerified: boolean;
+  isActive: boolean;
+  roleId: number;
+  confirmationEmailToken?: string | null;
+  confirmationEmailTokenExpiry?: Date | null;
+  resetPasswordToken?: string | null;
+  resetPasswordTokenExpiry?: Date | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+  deletedAt?: Date | null;
+}

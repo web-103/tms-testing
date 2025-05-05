@@ -52,4 +52,5 @@ export interface PaginationParams {
   size?: number;
   isArchive?: boolean;
   tags?: string | string[];
+  search?: string;
 }

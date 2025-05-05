@@ -25,10 +25,7 @@ export const globalValidationSchema = {
     "date.greater": "End date must be after start date",
   }),
 
-  tags: Joi.array().items(Joi.string().trim().max(50)).optional().messages({
-    "array.base": "Tags must be an array of strings",
-    "string.max": "Each tag should be at most 50 characters",
-  }),
+  tags: Joi.string().trim().max(50),
 
   isArchive: Joi.boolean().optional().messages({
     "boolean.base": "isArchive must be a boolean",

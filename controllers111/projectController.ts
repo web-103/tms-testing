@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { _error, handleError, handleSuccess } from "../utils/responseHandler";
-import { Project } from "../models/projects";
+import { Project } from "../models111/projects";
 import {
   CreateProjectRequest,
   UpdateProjectRequest,
@@ -33,7 +33,7 @@ export const createProject = async (
     if (existing) {
       return handleError(
         res,
-        "Project already exists",
+        PROJECT.PROJECT_ALREADY_EXISTS,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -67,10 +67,10 @@ export const createProject = async (
     return handleSuccess(
       res,
       PROJECT.PROJECT_CREATION_SUCCESS,
-      { projectResponse },
+      projectResponse,
       {},
       _statuscode.SUCCESS,
-      "ProjectModule"
+      "Create Project"
     );
   } catch (err) {
     console.error("createProject error:", err);
@@ -127,7 +127,7 @@ export const getProjects = async (
       getPaginationData({ count: total, rows: data }, page, limit),
       {},
       _statuscode.SUCCESS,
-      "ProjectModule"
+      "Get Project List"
     );
   } catch (err) {
     console.error("getProjects error:", err);
@@ -137,7 +137,7 @@ export const getProjects = async (
       req.body,
       {},
       _statuscode.SERVER_ERROR,
-      "GEt Project List"
+      "Get Project List"
     );
   }
 };
@@ -153,7 +153,7 @@ export const getProjectById = async (
     if (!proj) {
       return handleError(
         res,
-        "Project not found",
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -178,7 +178,7 @@ export const getProjectById = async (
       projectResponse,
       {},
       _statuscode.SUCCESS,
-      "ProjectModule"
+      "Get Project by Id"
     );
   } catch (err) {
     console.error("getProjectById error:", err);
@@ -188,7 +188,7 @@ export const getProjectById = async (
       req.body,
       {},
       _statuscode.SERVER_ERROR,
-      "AuthModule"
+      "Get Project by Id"
     );
   }
 };
@@ -206,7 +206,7 @@ export const updateProject = async (
     if (!proj) {
       return handleError(
         res,
-        "Project not found",
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -223,7 +223,7 @@ export const updateProject = async (
       if (existing) {
         return handleError(
           res,
-          "Project already exists",
+          PROJECT.PROJECT_ALREADY_EXISTS,
           req.body,
           {},
           _statuscode.BAD_REQUEST,
@@ -284,7 +284,7 @@ export const deleteProject = async (
     if (!proj) {
       return handleError(
         res,
-        "Project not found",
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -301,7 +301,7 @@ export const deleteProject = async (
       { id: proj.id },
       {},
       _statuscode.SUCCESS,
-      "ProjectModule"
+      "Delete Project"
     );
   } catch (err) {
     console.error("deleteProject error:", err);

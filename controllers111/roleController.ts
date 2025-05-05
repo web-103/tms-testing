@@ -5,8 +5,8 @@ import {
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
-import { Role } from "../models/roles";
-import { User } from "../models/users";
+import { Role } from "../models111/roles";
+import { User } from "../models111/users";
 import {
   CreateRoleRequest,
   UpdateRoleRequest,
@@ -14,7 +14,7 @@ import {
   EntityStatus,
   PaginationParams,
 } from "../types/roles";
-import { RolePermission } from "../models/RolePermission";
+import { RolePermission } from "../models111/RolePermission";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode } from "../utils/helper";
 import { AUTH } from "../utils/constant";
