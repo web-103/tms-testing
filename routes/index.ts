@@ -6,7 +6,9 @@ import permissionRoutes from "./permissionRoutes";
 import rolePermissionRoutes from "./rolePermissionRoutes";
 import moduleRoutes from "./moduleRoutes";
 import projectRoutes from "./projectRoutes";
-import testsuitsRoutes from './testSuitsRoutes'
+import testsuitsRoutes from "./testSuitsRoutes";
+import planRoutes from "./planRoutes";
+
 const router: Router = express.Router();
 
 router.use("/auth", authRoutes);
@@ -17,5 +19,6 @@ router.use("/permissions", permissionRoutes);
 router.use("/role-permissions", rolePermissionRoutes);
 router.use("/module", moduleRoutes);
 router.use("/testsuits", testsuitsRoutes);
+router.use("/plans", planRoutes);
 
 export default router;
