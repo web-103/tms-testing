@@ -1,0 +1,86 @@
+// Imports
+import express from "express";
+import cors from "cors";
+import bodyParser from "body-parser";
+import i18n from "i18n";
+import path from "path";
+import nodemailer from "nodemailer";
+import http from "http";
+
+import apiRouter from "./routes";
+import { connectDB } from "./config/database";
+
+const app = express(); // Create an instance of the Express application
+app.use(cors());
+
+// JSON parser for request bodies
+app.use(
+  bodyParser.json({
+    limit: "2.7mb", // Set a limit for the size of JSON request bodies
+  })
+);
+
+// URL-encoded parser for request bodies
+app.use(
+  bodyParser.urlencoded({
+    limit: "2.7mb", // Set a limit for URL-encoded request bodies
+    extended: false, // Disable the extended option
+  })
+);
+
+const server = http.createServer(app);
+
+const dotenv = require("dotenv"); // Import dotenv for environment variable management
+
+// Load configuration from .env file
+dotenv.config();
+
+// Configure locales for internationalization
+i18n.configure({
+  locales: ["en", "ja"], // Supported locales
+  directory: path.join(__dirname, "locales"), // Directory for locale files
+  register: global, // Register i18n globally
+});
+app.use(i18n.init); // Initialize i18n middleware
+
+// Set the views folder for email templates
+app.set("views", path.join(__dirname, "views")); // Set views directory
+
+// Set the template engine for view files (EJS)
+app.set("view engine", "ejs");
+
+// Configure SMTP settings for Nodemailer
+const transporter = nodemailer.createTransport({
+  service: "gmail", // Use Gmail as the email service
+  auth: {
+    user: process.env.EMAIL_USER, // Email username from environment variables
+    pass: process.env.EMAIL_PASSWORD, // Email password from environment variables
+  },
+});
+
+// Make transporter available globally
+(global as any).transporter = transporter;
+
+app.use("/api", apiRouter);
+
+// Define a health check endpoint
+app.get(
+  "/healthCheck",
+  (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    // Respond with a 200 OK status indicating the service is up and running
+    res.status(200).end();
+  }
+);
+
+// Set the server port from environment variables or use default port
+app.set("port", process.env.PORT || 5001);
+
+server.listen(app.get("port"), () => {
+  console.log(
+    `${process.env.PROJECT_NAME} Application is running on port ${app.get(
+      "port"
+    )}...`
+  ); // Log the server's running status
+});
+
+connectDB();
