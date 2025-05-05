@@ -28,6 +28,7 @@ export const _statuscode = {
   CREATED: 201,
   ERROR: 500,
   BAD_REQUEST: 400,
+  NOT_FOUND: 404
 };
 
 export const USER = {

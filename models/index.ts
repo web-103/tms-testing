@@ -3,6 +3,7 @@
 import { Sequelize, Model } from "sequelize";
 import * as dbConfig from "../config/db.config"; // Adjust the path if necessary
 import ModuleModel from "./module";
+import ProjectModel from "./project";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -43,17 +44,12 @@ sequelize
 
 const DB: any = {
   Modules: ModuleModel(sequelize),
+  Projects: ProjectModel(sequelize),
   sequelize, // connection instance (RAW queries)
   Sequelize, //  library
 };
 
-// ModuleModel.belongsTo(ProjectModel, {
-//   foreignKey: "projectId",
-//   as: "project",
-// });
+DB.Modules.belongsTo(DB.Projects, { as: 'project', foreignKey: 'projectId' });
+DB.Projects.hasMany(DB.Modules, { foreignKey: 'projectId' });
 
-// ProjectModel.hasMany(ModuleModel, {
-//   foreignKey: "projectId",
-//   as: "modules",
-// });
 export default DB;
