@@ -17,6 +17,12 @@ import {
   updateModuleSchema,
   getModuleByIdSchema,
 } from "./moduleValidators";
+
+import {
+  createTestSuitsSchema,
+  updateTestSuitsSchema,
+  getTestSuitsByIdSchema,
+} from "./testSuitsValidator";
 /**
  * Exporting All the Validation Schemas
  */
@@ -32,4 +38,7 @@ export {
   createModuleSchema,
   updateModuleSchema,
   getModuleByIdSchema,
+  createTestSuitsSchema,
+  updateTestSuitsSchema,
+  getTestSuitsByIdSchema,
 };

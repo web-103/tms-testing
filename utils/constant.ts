@@ -11,6 +11,16 @@ export const CONSTANT = {
     MODULE_CREATION_SUCCESS: "Module created successfully.",
     MODULE_UPDATE_SUCCESS: "Module updated successfully.",
   },
+  TEST_SUITS: {
+    TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suits.",
+    TEST_SUITS_FETCH_SUCCESS: "Test Suits fetched successfully.",
+    TEST_SUITS_NOT_FOUND: "Test Suits not found.",
+    TEST_SUITS_DELETE_SUCCESS: "Test Suits deleted successfully.",
+    TEST_SUITS_DELETE_FAILED: "Failed to delete Test Suits.",
+    TEST_SUITS_ALREADY_EXISTS: "A Test Suits with that name already exists.",
+    TEST_SUITS_CREATION_SUCCESS: "Test Suits created successfully.",
+    TEST_SUITS_UPDATE_SUCCESS: "Test Suits updated successfully.",
+  },
 };
 
 export const _statuscode = {
