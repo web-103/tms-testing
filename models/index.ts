@@ -43,11 +43,15 @@ sequelize
     console.log("Unable to connect to the database:", err);
   });
 
+import userInit from "./users";
+const UserModel = userInit(sequelize);
+
 const DB: any = {
   Modules: ModuleModel(sequelize),
   Project: ProjectModel(sequelize),
   sequelize, // connection instance (RAW queries)
   Sequelize, //  library
+  UserModel,
 };
 
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });

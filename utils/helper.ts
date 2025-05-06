@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { IUser } from "../models111/users";
 import { Op } from "sequelize";
+import { IUser as IUserNew } from "../interfaces/users";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -45,8 +46,7 @@ export const _getError = (error: any): string => {
 };
 
 export const generateRandomToken = (): string => {
-  const buffer = randomBytes(32);
-  return buffer.toString("base64url");
+  return randomBytes(25).toString("hex");
 };
 
 export const generateToken = (user: IUser): string => {
@@ -56,6 +56,19 @@ export const generateToken = (user: IUser): string => {
       id: user._id,
       email: user.email,
       roleId: user.roleId._id,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
+  );
+};
+
+// Generate JWT token
+export const _generateToken = (user: IUserNew): string => {
+  return jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      roleId: user.roleId,
     },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
