@@ -2,10 +2,10 @@ import { Router } from "express";
 import {
   createTestSuite,
   listTestSuite,
-  updateTestSuite,
   getTestSuiteById,
   deleteTestSuite,
-} from "../controllers111/testSuitsController";
+  updateTestSuite
+} from "../controller/testsuiteController";
 import { authenticate } from "../middlewares/authMiddleware";
 import {
   createTestSuitsSchema,
