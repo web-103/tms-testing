@@ -4,7 +4,7 @@ import {
   getRolePermissions,
   updateRolePermissionStatus,
   revokePermissionFromRole,
-} from "../controllers111/rolePermissionController";
+} from "../controller/rolePermissionController";
 import { authenticate } from "../middlewares/authMiddleware";
 
 const router = Router();

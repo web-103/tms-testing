@@ -1,0 +1,61 @@
+import { RolePermissionModel } from "../interfaces/rolePermission";
+import { DataTypes, Sequelize } from "sequelize";
+
+export function initRolePermissionModel(sequelize: Sequelize) {
+  RolePermissionModel.init(
+    {
+      id: {
+        type: DataTypes.BIGINT,
+        autoIncrement: true,
+        primaryKey: true,
+        allowNull: false,
+      },
+
+      roleId: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        field: "role_id",
+      },
+
+      permissionId: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        field: "permission_id",
+      },
+
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: false,
+        field: "is_active",
+      },
+
+      createdAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        field: "created_at",
+      },
+
+      updatedAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        field: "updated_at",
+      },
+
+      deletedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        field: "deleted_at",
+      },
+    },
+    {
+      sequelize,
+      tableName: "roles_permissions",
+      timestamps: false,
+    }
+  );
+
+  return RolePermissionModel;
+}

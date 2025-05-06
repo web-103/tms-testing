@@ -60,6 +60,42 @@ export const CONSTANT = {
     PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
     PLAN_DELETE_FAILED: "Failed to delete plan.",
   },
+  PERMISSION: {
+    PERMISSION_ALREADY_EXISTS: "Permission already exists.",
+    PERMISSION_CREATION_SUCCESS: "Permission created successfully.",
+    PERMISSION_CREATION_FAILED: "Failed to create permission.",
+    PERMISSION_FETCH_SUCCESS: "Permissions fetched successfully.",
+    PERMISSION_FETCH_FAILED: "Failed to fetch permissions.",
+    PERMISSION_FETCH_BY_ID_SUCCESS: "Permission fetched successfully.",
+    PERMISSION_FETCH_BY_ID_FAILED: "Failed to fetch permission.",
+    PERMISSION_NOT_FOUND: "Permission not found.",
+    PERMISSION_UPDATE_SUCCESS: "Permission updated successfully.",
+    PERMISSION_UPDATE_FAILED: "Failed to update permission.",
+    PERMISSION_DELETE_SUCCESS: "Permission deleted successfully.",
+    PERMISSION_DELETE_FAILED: "Failed to delete permission.",
+    PERMISSION_DELETE_BLOCKED: "Cannot delete permission assigned to roles.",
+  },
+  ROLE_PERMISSION: {
+    ROLE_PERMISSION_ALREADY_EXISTS:
+      "This permission is already assigned to the role.",
+    ROLE_PERMISSION_CREATION_SUCCESS:
+      "Permission assigned to role successfully.",
+    ROLE_PERMISSION_CREATION_FAILED: "Failed to assign permission to role.",
+    ROLE_PERMISSION_FETCH_SUCCESS:
+      "Role–Permission records fetched successfully.",
+    ROLE_PERMISSION_FETCH_FAILED: "Failed to fetch role–permission records.",
+    ROLE_PERMISSION_FETCH_BY_ID_SUCCESS:
+      "Role–Permission record fetched successfully.",
+    ROLE_PERMISSION_FETCH_BY_ID_FAILED:
+      "Failed to fetch role–permission record.",
+    ROLE_PERMISSION_NOT_FOUND: "Role–Permission record not found.",
+    ROLE_PERMISSION_UPDATE_SUCCESS:
+      "Role–Permission record updated successfully.",
+    ROLE_PERMISSION_UPDATE_FAILED: "Failed to update role–permission record.",
+    ROLE_PERMISSION_DELETE_SUCCESS:
+      "Permission unassigned from role successfully.",
+    ROLE_PERMISSION_DELETE_FAILED: "Failed to unassign permission from role.",
+  },
 };
 
 export const _statuscode = {

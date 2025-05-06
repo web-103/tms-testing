@@ -4,7 +4,7 @@ import {
   getPermissions,
   updatePermission,
   deletePermission,
-} from "../controllers111/permissionController";
+} from "../controller/permissionController";
 import { authenticate } from "../middlewares/authMiddleware";
 
 const router = Router();

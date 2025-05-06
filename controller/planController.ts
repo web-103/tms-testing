@@ -129,7 +129,6 @@ export const listAllPlans = async (
       offset,
       order: orderby,
       distinct: true,
-      logging: console.log,
     });
 
     handleSuccess(

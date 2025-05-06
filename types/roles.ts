@@ -17,6 +17,7 @@ export interface CreatePermissionRequest {
   name: string;
   key: string;
   description?: string;
+  method?: string;
 }
 
 export interface UpdatePermissionRequest {
@@ -24,6 +25,7 @@ export interface UpdatePermissionRequest {
   key?: string;
   description?: string;
   status?: EntityStatus;
+  method?: string;
 }
 
 export interface PermissionResponse {
@@ -99,4 +101,9 @@ export interface PaginationParams {
   limit?: number;
   page?: number;
   size?: number;
+  isActive?: string;
+  method?: string;
+  search?: string;
+  sortby?: string;
+  sortorder?: string;
 }

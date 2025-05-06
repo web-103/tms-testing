@@ -8,6 +8,7 @@ import ProjectModel from "./project";
 import PlanModel from "./plan";
 import TestSuiteModel from "./testSuite";
 import UserModel from "./users";
+import PermissionModel from "./permissions";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -52,6 +53,7 @@ const DB: any = {
   TestSuites: TestSuiteModel(sequelize),
   Users: UserModel(sequelize),
   Plan: PlanModel(sequelize),
+  Permissions: PermissionModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
