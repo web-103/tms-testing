@@ -8,6 +8,7 @@ import moduleRoutes from "./moduleRoutes";
 import projectRoutes from "./projectRoutes";
 import testsuitsRoutes from "./testSuitsRoutes";
 import planRoutes from "./planRoutes";
+import dashboardRoutes from "./dashboardRoutes";
 
 const router: Router = express.Router();
 
@@ -20,5 +21,6 @@ router.use("/role-permissions", rolePermissionRoutes);
 router.use("/module", moduleRoutes);
 router.use("/testsuits", testsuitsRoutes);
 router.use("/plans", planRoutes);
+router.use("/dashboard", dashboardRoutes);
 
 export default router;

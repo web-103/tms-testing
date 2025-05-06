@@ -80,7 +80,7 @@ export const authenticate = () => {
       req.user = {
         id: user.id,
         email: user.email,
-        roleId: user.roleId.toString(),
+        roleId: user?.roleId?.toString(),
       };
 
       if (!req.user) {

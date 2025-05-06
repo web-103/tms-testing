@@ -20,7 +20,7 @@ export interface CreateProjectRequest {
   isArchive?: Boolean;
 }
 export interface UpdateProjectRequest {
-  name: string;
+  // name: string;
   description?: string;
   startDate: Date;
   endDate: Date;
