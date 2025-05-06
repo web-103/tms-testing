@@ -35,6 +35,7 @@ export const CONSTANT = {
     MODULE_ALREADY_EXISTS: "A module with that name already exists.",
     MODULE_CREATION_SUCCESS: "Module created successfully.",
     MODULE_UPDATE_SUCCESS: "Module updated successfully.",
+    MODULE_CREATION_FAILED: "Module Creation Failed",
   },
   TEST_SUITS: {
     TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suits.",
@@ -60,6 +61,22 @@ export const CONSTANT = {
     PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
     PLAN_DELETE_FAILED: "Failed to delete plan.",
   },
+  ROLE: {
+    ROLE_ALREADY_EXISTS: "A Role with that name already exists.",
+    ROLE_CREATION_SUCCESS: "Role created successfully.",
+    ROLE_CREATION_FAILED: "Failed to create Role.",
+    ROLE_FETCH_SUCCESS: "Roles fetched successfully.",
+    ROLE_FETCH_FAILED: "Failed to fetch Roles.",
+    ROLE_FETCH_BY_ID_SUCCESS: "Role fetched successfully.",
+    ROLE_FETCH_BY_ID_FAILED: "Failed to fetch Role.",
+    ROLE_NOT_FOUND: "Role not found.",
+    ROLE_UPDATE_SUCCESS: "Role updated successfully.",
+    ROLE_UPDATE_FAILED: "Failed to update Role.",
+    ROLE_DELETE_SUCCESS: "Role deleted successfully.",
+    ROLE_DELETE_FAILED: "Failed to delete Role.",
+    ROLE_SERVER_ERROR: "Internal server error.",
+    ROLE_ALREADY_ASSIGNED: "Role Is alerady assigned to the user.",
+  }
 };
 
 export const _statuscode = {

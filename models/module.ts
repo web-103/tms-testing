@@ -55,7 +55,7 @@ export default function (sequelize: Sequelize): typeof ModuleModel {
     },
     {
       sequelize,
-      tableName: "module",
+      tableName: "modules",
       timestamps: false,
     }
   );
