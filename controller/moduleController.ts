@@ -10,6 +10,7 @@ import {
   ModuleResponse,
   UpdateModuleRequest,
 } from "../types/module";
+import { createSearchCondition, SortOrder } from "../utils/helper";
 
 export const createModule = async (
   req: Request<{}, {}, ModuleRequest>,
@@ -22,7 +23,7 @@ export const createModule = async (
     const project = await models.Projects.findOne({
       where: {
         id: +projectId,
-        deletedAt: { [Op.is]: null },
+        deletedAt: null,
       },
     });
 
@@ -40,7 +41,7 @@ export const createModule = async (
     const existingModule = await models.Modules.findOne({
       where: {
         name,
-        deletedAt: { [Op.is]: null },
+        deletedAt: null,
       },
     });
 
@@ -88,44 +89,55 @@ export const listModule = async (
   res: Response
 ) => {
   try {
-    const { page = "1", size = "10" } = req.query;
+    const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
-    const { rows: modules, count: totalModule } =
-      await models.Modules.findAndCountAll({
-        where: { deletedAt: { [Op.is]: null } },
-        include: [
-          {
-            model: models.Projects,
-            as: "project",
-          },
-        ],
-        limit,
-        offset,
-        order: [["createdAt", "DESC"]],
-      });
+    let whereCondition = {};
 
-    const moduleResponse = modules.map((module) => ({
-      id: module.id,
-      name: module.name,
-      description: module.description,
-      projectId: module.project,
-      createdBy: module.createdBy,
-      createdAt: module.createdAt,
-      updatedAt: module.updatedAt,
-    }));
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
 
-    return handleSuccess(
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const modules = await models.Modules.findAndCountAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt"],
+      },
+      include:['project'],
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    handleSuccess(
       res,
-      CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
-      getPaginationData(
-        { count: totalModule, rows: moduleResponse },
-        +page,
-        +limit
-      ),
+      "Module Fetched successfully",
+      getPaginationData({ ...modules }, +page, limit),
       {},
       _statuscode.SUCCESS,
-      "Get Module List"
+      "Module listing"
     );
   } catch (err: any) {
     console.error("Error Listing Module Details", err);

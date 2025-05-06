@@ -23,7 +23,7 @@ router.post(
   createModule
 );
 
-router.get("/", authenticate(), listModule);
+router.get("/",   authenticate(), listModule);
 
 router.get(
   "/:id",

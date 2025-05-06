@@ -6,6 +6,7 @@ import { _statuscode } from "../utils/helper";
 import { Permission } from "../models111/permissions";
 import { RolePermission } from "../models111/RolePermission";
 import { MIDDLEWARE } from "../utils/constant";
+import models from "../models/index";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -63,7 +64,10 @@ export const authenticate = () => {
       }
 
       // Fetch user from DB
-      const user = await User.findById(decoded.id);
+      // const user = await User.findById(decoded.id);
+     
+      const user = await models.Users.findByPk(decoded.id);
+
       if (!user) {
         return _error(
           res,
@@ -75,9 +79,9 @@ export const authenticate = () => {
 
       // Attach user info to request object
       req.user = {
-        id: "5",
+        id: user.id,
         email: user.email,
-        roleId: user.roleId._id.toString(),
+        roleId: user.roleId.toString(),
       };
 
       next();

@@ -5,6 +5,8 @@ import * as dbConfig from "../config/db.config"; // Adjust the path if necessary
 
 import ModuleModel from "./module";
 import ProjectModel from "./project";
+import TestSuiteModel from "./testSuite";
+import UserModel from "./users";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -43,18 +45,20 @@ sequelize
     console.log("Unable to connect to the database:", err);
   });
 
-import userInit from "./users";
-const UserModel = userInit(sequelize);
 
 const DB: any = {
   Modules: ModuleModel(sequelize),
-  Project: ProjectModel(sequelize),
-  sequelize, // connection instance (RAW queries)
+  Projects: ProjectModel(sequelize),
+  TestSuites: TestSuiteModel(sequelize),
+  Users: UserModel(sequelize),
+  sequelize, 
   Sequelize, //  library
   UserModel,
 };
 
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
+DB.TestSuites.belongsTo(DB.Modules, { as: "module", foreignKey: "moduleId" });
+DB.Modules.hasMany(DB.TestSuites, { foreignKey: "moduleId" });
 
 export default DB;
