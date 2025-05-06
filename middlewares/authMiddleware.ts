@@ -44,7 +44,6 @@ export const authenticate = () => {
       let decoded: any;
       try {
         decoded = jwt.verify(token, process.env.JWT_SECRET as string);
-        console.log("decoded  ", decoded);
       } catch (err: any) {
         if (err.name === "TokenExpiredError") {
           return _error(

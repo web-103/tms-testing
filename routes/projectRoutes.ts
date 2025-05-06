@@ -12,7 +12,7 @@ import {
   getProjectByIdSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
-import { createProject } from "../controller/projectController";
+import { createProject, listProjects } from "../controller/projectController";
 
 const router = Router();
 
@@ -43,6 +43,6 @@ router.get(
   getProjectById
 );
 
-router.get("/", authenticate(), getProjects);
+router.get("/", authenticate(), listProjects);
 
 export default router;

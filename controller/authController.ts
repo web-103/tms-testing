@@ -1,7 +1,5 @@
 import { Request, Response } from "express";
 import {
-  RegisterRequest,
-  UserResponse,
   ErrorResponse,
   LoginRequest,
   LoginResponse,
@@ -9,7 +7,6 @@ import {
   ResetPasswordRequest,
   ChangePasswordRequest,
 } from "../types/auth";
-// import { UserModel } from "../interfaces/users";
 import db from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import {
