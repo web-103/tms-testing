@@ -50,7 +50,7 @@ export const registerUserSchema = Joi.object({
   lastName: globalValidationSchema.lastName,
   email: globalValidationSchema.email,
   password: globalValidationSchema.password,
-  // roleId: globalValidationSchema.roleId,
+  roleId: globalValidationSchema.roleId,
 });
 
 /**

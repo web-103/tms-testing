@@ -97,7 +97,11 @@ export const authenticate = () => {
       const permissionKey = `${path}`;
 
       const permission = await models.Permissions.findOne({
-        where: { key: permissionKey, status: "Active", deletedAt: null },
+        where: {
+          key: permissionKey,
+          isActive: true,
+          deletedAt: null,
+        },
       });
 
       if (!permission) {
