@@ -17,7 +17,7 @@ import { validateRequest } from "../middlewares/validationMiddleware";
 const router = Router();
 
 router.post(
-  "/",
+  "/create-module",
   authenticate(),
   validateRequest(createModuleSchema),
   createModule
@@ -33,7 +33,7 @@ router.get(
 );
 
 router.put(
-  "/:id",
+  "/update-module/:id",
   authenticate(),
   validateRequest(updateModuleSchema),
   updateModule

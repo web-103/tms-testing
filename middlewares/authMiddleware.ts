@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-import { _error } from "../utils/responseHandler";
+import { _error, handleError } from "../utils/responseHandler";
 import { User } from "../models111/users";
 import { _statuscode } from "../utils/helper";
 import { Permission } from "../models111/permissions";
@@ -64,7 +64,7 @@ export const authenticate = () => {
 
       // Fetch user from DB
       // const user = await User.findById(decoded.id);
-     
+
       const user = await models.Users.findByPk(decoded.id);
 
       if (!user) {
@@ -83,6 +83,33 @@ export const authenticate = () => {
         roleId: user.roleId.toString(),
       };
 
+      if (!req.user) {
+        return handleError(
+          res,
+          MIDDLEWARE.UNAUTHORIZED,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          MIDDLEWARE.UNAUTHORIZED
+        );
+      }
+      const path = req.originalUrl;
+      const permissionKey = `${path}`;
+
+      const permission = await models.Permissions.findOne({
+        where: { key: permissionKey, status: "Active", deletedAt: null },
+      });
+
+      if (!permission) {
+        return handleError(
+          res,
+          MIDDLEWARE.UNAUTHORIZED,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          MIDDLEWARE.UNAUTHORIZED
+        );
+      }
       next();
     } catch (err) {
       console.error("Authentication error:", err);

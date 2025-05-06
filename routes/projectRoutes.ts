@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authenticate, authorize } from "../middlewares/authMiddleware";
+import { authenticate } from "../middlewares/authMiddleware";
 import {
   updateProject,
   getProjectById,

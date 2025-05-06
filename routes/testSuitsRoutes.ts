@@ -17,7 +17,7 @@ import { validateRequest } from "../middlewares/validationMiddleware";
 const router = Router();
 
 router.post(
-  "/",
+  "/create-testsuite",
   authenticate(),
   validateRequest(createTestSuitsSchema),
   createTestSuite
@@ -26,13 +26,13 @@ router.post(
 router.get("/", authenticate(), listTestSuite);
 
 router.put(
-  "/:id",
+  "/update-testsuite/:id",
   authenticate(),
   validateRequest(updateTestSuitsSchema),
   updateTestSuite
 );
 router.get(
-  "/:id",
+  "/delete-testsuite/:id",
   authenticate(),
   validateRequest(getTestSuitsByIdSchema),
   getTestSuiteById

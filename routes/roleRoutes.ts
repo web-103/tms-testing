@@ -11,12 +11,17 @@ import { validateRequest } from "../middlewares/validationMiddleware";
 
 const router = Router();
 
-router.post("/", authenticate(), validateRequest(createRoleSchema), createRole);
+router.post(
+  "/create-role",
+  authenticate(),
+  validateRequest(createRoleSchema),
+  createRole
+);
 
 router.get("/", authenticate(), getRoles);
 
 router.put(
-  "/:id",
+  "/update-role/:id",
   authenticate(),
   validateRequest(updateRoleSchema),
   updateRole
