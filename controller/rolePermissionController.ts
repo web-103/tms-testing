@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import models from "../models/index";
-import { _getError, _statuscode } from "../utils/helper";
+import {
+  _getError,
+  _statuscode,
+  createSearchCondition,
+  SortOrder,
+} from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import {
   CreateRolePermissionRequest,
@@ -19,22 +24,52 @@ export const assignPermissionToRole = async (
   >,
   res: Response
 ) => {
-  // TODO: Add check for role Id and permission Id from DB
   try {
     const inputs = Array.isArray(req.body) ? req.body : [req.body];
-
     const results: RolePermissionResponse[] = [];
 
     for (const input of inputs) {
       const { roleId, permissionId, isActive } = input;
 
-      const existing = await models.RolePermission.findOne({
+      const role = await models.Roles.findOne({
+        where: { id: roleId, deletedAt: null },
+      });
+
+      if (!role) {
+        return handleError(
+          res,
+          `Role with id ${roleId} not found.`,
+          input,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Create RolePermission"
+        );
+      }
+
+      const permission = await models.Permissions.findOne({
+        where: { id: permissionId, deletedAt: null },
+      });
+
+      if (!permission) {
+        return handleError(
+          res,
+          `Permission with id ${permissionId} not found.`,
+          input,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Create RolePermission"
+        );
+      }
+
+      const existing = await models.RolePermissions.findOne({
         where: { deletedAt: null, roleId, permissionId },
       });
 
-      if (existing) continue;
+      if (existing) {
+        continue;
+      }
 
-      const rp = await models.RolePermission.create({
+      const rp = await models.RolePermissions.create({
         roleId,
         permissionId,
         isActive: typeof isActive === "boolean" ? isActive : true,
@@ -58,6 +93,7 @@ export const assignPermissionToRole = async (
       "Create RolePermission"
     );
   } catch (err: any) {
+    console.error(err);
     return handleError(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_CREATION_FAILED,
@@ -74,43 +110,73 @@ export const getRolePermissions = async (
   res: Response
 ) => {
   try {
-    const { page, size, roleId, permissionId, isActive } = req.query;
+    const {
+      page,
+      size,
+      roleId,
+      permissionId,
+      isActive,
+      search,
+      sortby,
+      sortorder,
+    } = req.query;
     const { limit, offset } = getPagination(page, size);
 
-    const where: any = { deletedAt: null };
-
-    if (roleId) where.roleId = +roleId;
-    if (permissionId) where.permissionId = +permissionId;
+    let whereCondition: any = { deletedAt: null };
+    if (roleId) whereCondition.roleId = roleId;
+    if (permissionId) whereCondition.permissionId = permissionId;
 
     if (typeof isActive !== "undefined") {
-      where.isActive = isActive === "true";
+      whereCondition.isActive = isActive === "true";
     }
 
-    const result = await models.RolePermission.findAndCountAll({
-      where,
+    let includeFilter = {};
+    if (typeof search === "string" && search.trim()) {
+      const searchCond = createSearchCondition(search.trim(), ["name", "key"]);
+      includeFilter = { where: { ...searchCond, deletedAt: null } };
+    }
+
+    // Sorting
+    const sortField = typeof sortby === "string" ? sortby : "createdAt";
+    const sortDir: SortOrder =
+      sortorder === SortOrder.ASC || sortorder === SortOrder.DESC
+        ? (sortorder as SortOrder)
+        : SortOrder.DESC;
+
+    // Fetch & count with join on Permissions
+    const result = await models.RolePermissions.findAndCountAll({
+      where: whereCondition,
+      include: [
+        {
+          model: models.Permissions,
+          ...includeFilter,
+          attributes: [
+            "id",
+            "name",
+            "key",
+            "description",
+            "method",
+            "isActive",
+          ],
+          required: true,
+        },
+      ],
       limit,
       offset,
-      order: [["createdAt", "DESC"]],
+      order: [[sortField, sortDir]],
       distinct: true,
     });
-
-    const rows = result.rows.map((rp) => ({
-      id: rp.id,
-      roleId: rp.roleId,
-      permissionId: rp.permissionId,
-      isActive: rp.isActive,
-      createdAt: rp.createdAt,
-    }));
 
     return handleSuccess(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_SUCCESS,
-      getPaginationData({ count: result.count, rows }, page, limit),
+      getPaginationData({ ...result }, +page, limit),
       {},
       _statuscode.SUCCESS,
       "List RolePermissions"
     );
   } catch (err: any) {
+    console.error("Error fetching role-permission records:", err);
     return handleError(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_FAILED,
@@ -129,8 +195,8 @@ export const getRolePermissionById = async (
   try {
     const { id } = req.params;
 
-    const rp = await models.RolePermission.findOne({
-      where: { id: Number(id), deletedAt: null },
+    const rp = await models.RolePermissions.findOne({
+      where: { id: id, deletedAt: null },
     });
     if (!rp) {
       return handleError(
@@ -179,7 +245,7 @@ export const updateRolePermissionStatus = async (
     const { id } = req.params;
     const { isActive } = req.body;
 
-    const rp = await models.RolePermission.findByPk(id);
+    const rp = await models.RolePermissions.findByPk(id);
     if (!rp || rp.deletedAt) {
       return handleError(
         res,
@@ -230,7 +296,7 @@ export const revokePermissionFromRole = async (
   try {
     const { id } = req.params;
 
-    const rp = await models.RolePermission.findByPk(id);
+    const rp = await models.RolePermissions.findByPk(id);
     if (!rp || rp.deletedAt) {
       return handleError(
         res,

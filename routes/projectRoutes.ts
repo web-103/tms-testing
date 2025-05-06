@@ -16,7 +16,6 @@ import { createProject, listProjects } from "../controller/projectController";
 
 const router = Router();
 
-// POST_/api/projects/create-project
 router.post(
   "/create-project",
   authenticate(),
@@ -24,7 +23,6 @@ router.post(
   createProject
 );
 
-// PUT_/api/projects/update-project
 router.put(
   "/update-project/:id",
   authenticate(),
@@ -32,10 +30,8 @@ router.put(
   updateProject
 );
 
-// DELETE_/api/projects/delete-project
 router.delete("/delete-project/:id", authenticate(), deleteProject);
 
-// GET_/api/projects
 router.get(
   "/:id",
   authenticate(),

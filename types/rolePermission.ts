@@ -22,5 +22,7 @@ export interface PaginationParams {
   roleId?: number;
   permissionId?: number;
   isActive?: string;
-  
+  search?: string;
+  sortby?: string;
+  sortorder?: string;
 }

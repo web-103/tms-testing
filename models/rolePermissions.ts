@@ -1,7 +1,7 @@
 import { RolePermissionModel } from "../interfaces/rolePermission";
 import { DataTypes, Sequelize } from "sequelize";
 
-export function initRolePermissionModel(sequelize: Sequelize) {
+export default function (sequelize: Sequelize): typeof RolePermissionModel {
   RolePermissionModel.init(
     {
       id: {

@@ -9,7 +9,8 @@ import PlanModel from "./plan";
 import TestSuiteModel from "./testSuite";
 import UserModel from "./users";
 import PermissionModel from "./permissions";
-import RoleModel from './role'
+import RoleModel from "./role";
+import RolePermissionModel from "./rolePermissions";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -56,6 +57,7 @@ const DB: any = {
   Plan: PlanModel(sequelize),
   Permissions: PermissionModel(sequelize),
   Roles: RoleModel(sequelize),
+  RolePermissions: RolePermissionModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -64,5 +66,17 @@ DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
 DB.TestSuites.belongsTo(DB.Modules, { as: "module", foreignKey: "moduleId" });
 DB.Modules.hasMany(DB.TestSuites, { foreignKey: "moduleId" });
+DB.RolePermissions.belongsTo(DB.Permissions, {
+  foreignKey: "permissionId",
+});
+DB.Permissions.hasMany(DB.RolePermissions, {
+  foreignKey: "permissionId",
+});
+DB.RolePermissions.belongsTo(DB.Roles, {
+  foreignKey: "roleId",
+});
+DB.Roles.hasMany(DB.RolePermissions, {
+  foreignKey: "roleId",
+});
 
 export default DB;

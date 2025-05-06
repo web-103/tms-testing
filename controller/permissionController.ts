@@ -90,7 +90,6 @@ export const getPermissions = async (
       req.query;
     const { limit, offset } = getPagination(page, size);
 
-    // Base filter: only non-deleted
     let whereCondition: any = { deletedAt: null };
 
     if (typeof isActive !== "undefined") {
@@ -255,22 +254,21 @@ export const deletePermission = async (
 ) => {
   try {
     const { id } = req.params;
-    const { Permissions, RolePermissions } = models;
 
-    // // Prevent deletion if assigned
-    // const assigned = await RolePermissions.findOne({
-    //   where: { permissionId: Number(id), deletedAt: null },
-    // });
-    // if (assigned) {
-    //   return handleError(
-    //     res,
-    //     CONSTANT.PERMISSION.PERMISSION_DELETE_BLOCKED,
-    //     {},
-    //     {},
-    //     _statuscode.BAD_REQUEST,
-    //     "Delete Permission"
-    //   );
-    // }
+    // Prevent deletion if assigned
+    const assigned = await models.RolePermissions.findOne({
+      where: { permissionId: +id, deletedAt: null },
+    });
+    if (assigned) {
+      return handleError(
+        res,
+        CONSTANT.PERMISSION.PERMISSION_DELETE_BLOCKED,
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Delete Permission"
+      );
+    }
 
     const perm = await models.Permissions.findByPk(id);
     if (!perm || perm.deletedAt) {

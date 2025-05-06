@@ -24,6 +24,15 @@ import {
   getTestSuitsByIdSchema,
 } from "./testSuitsValidator";
 import { createPlanSchema, updatePlanSchema } from "./planValidators";
+import {
+  createPermissionSchema,
+  updatePermissionSchema,
+} from "./permissionValidators";
+import {
+  assignRolePermissionSchema,
+  updateRolePermissionSchema,
+} from "./rolePermissionValidator";
+import { createRoleSchema, updateRoleSchema } from "./roleValidators";
 
 /**
  * Exporting All the Validation Schemas
@@ -45,4 +54,10 @@ export {
   getTestSuitsByIdSchema,
   createPlanSchema,
   updatePlanSchema,
+  createPermissionSchema,
+  updatePermissionSchema,
+  assignRolePermissionSchema,
+  updateRolePermissionSchema,
+  createRoleSchema,
+  updateRoleSchema,
 };

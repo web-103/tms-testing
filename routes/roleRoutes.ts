@@ -6,14 +6,21 @@ import {
   deleteRole,
 } from "../controller/roleController";
 import { authenticate } from "../middlewares/authMiddleware";
+import { createRoleSchema, updateRoleSchema } from "../validators/index";
+import { validateRequest } from "../middlewares/validationMiddleware";
 
 const router = Router();
 
-router.post("/", authenticate(), createRole);
+router.post("/", authenticate(), validateRequest(createRoleSchema), createRole);
 
 router.get("/", authenticate(), getRoles);
 
-router.put("/:id", authenticate(), updateRole);
+router.put(
+  "/:id",
+  authenticate(),
+  validateRequest(updateRoleSchema),
+  updateRole
+);
 
 router.delete("/:id", authenticate(), deleteRole);
 
