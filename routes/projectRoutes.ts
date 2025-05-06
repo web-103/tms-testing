@@ -1,18 +1,18 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../middlewares/authMiddleware";
 import {
-  updateProject,
-  getProjectById,
-  getProjects,
-  deleteProject,
-} from "../controllers111/projectController";
-import {
   createProjectSchema,
   updateProjectSchema,
   getProjectByIdSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
-import { createProject, listProjects } from "../controller/projectController";
+import {
+  createProject,
+  listProjects,
+  updateProject,
+  deleteProject,
+  viewProject,
+} from "../controller/projectController";
 
 const router = Router();
 
@@ -26,7 +26,7 @@ router.post(
 
 // PUT_/api/projects/update-project
 router.put(
-  "/update-project/:id",
+  " /:id",
   authenticate(),
   validateRequest(updateProjectSchema),
   updateProject
@@ -40,7 +40,7 @@ router.get(
   "/:id",
   authenticate(),
   validateRequest(getProjectByIdSchema),
-  getProjectById
+  viewProject
 );
 
 router.get("/", authenticate(), listProjects);

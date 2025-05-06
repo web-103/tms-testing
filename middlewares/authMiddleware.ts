@@ -64,7 +64,7 @@ export const authenticate = () => {
 
       // Fetch user from DB
       // const user = await User.findById(decoded.id);
-     
+
       const user = await models.Users.findByPk(decoded.id);
 
       if (!user) {
@@ -80,7 +80,7 @@ export const authenticate = () => {
       req.user = {
         id: user.id,
         email: user.email,
-        roleId: user.roleId.toString(),
+        roleId: user?.roleId?.toString(),
       };
 
       next();
