@@ -117,7 +117,7 @@ export const updateRole = async (
 ) => {
   try {
     const { id } = req.params;
-    const { name, description, status } = req.body;
+    const { name, description, isActive } = req.body;
 
     console.log(" hhjhn ", id);
 
