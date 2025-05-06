@@ -9,8 +9,6 @@ import {
   ResetPasswordRequest,
   ChangePasswordRequest,
 } from "../types/auth";
-// import { UserModel } from "../interfaces/users";
-import db from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import {
   _statuscode,
@@ -22,14 +20,13 @@ import {
 import { sendEmail } from "../services/emailService";
 import { CONSTANT } from "../utils/constant";
 import { mails, mailsSubject } from "../services/emailTemplate";
-
-const { UserModel } = db;
+import models from "../models/index";
 
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   const { firstName, lastName, email, password, roleId } = req.body;
   try {
     // Check existing user
-    const existing = await UserModel.findOne({
+    const existing = await models.Users.findOne({
       where: { email, deletedAt: null },
     });
     if (existing) {
@@ -50,7 +47,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     const confirmEmailToken = generateRandomToken();
 
     const verificationTokenExpiryHours = parseInt(
-      CONSTANT.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
       10
     );
 
@@ -59,7 +56,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
     // Create user
-    const newUser = await UserModel.create({
+    const newUser = await models.Users.create({
       firstName,
       lastName,
       email,
@@ -120,7 +117,7 @@ export const login = async (
 ) => {
   const { email, password } = req.body;
   try {
-    const user = await UserModel.findOne({
+    const user = await models.Users.findOne({
       where: { email, deletedAt: null },
       // include: ["role"],
     });
@@ -209,7 +206,7 @@ export const verifyEmail = async (
       );
     }
 
-    const user = await UserModel.findOne({
+    const user = await models.Users.findOne({
       where: { verificationToken: token, deletedAt: null },
       attributes: {
         include: ["verificationToken", "verificationTokenExpiry"],
@@ -275,7 +272,7 @@ export const forgotPassword = async (
   const { email } = req.body;
 
   try {
-    const user = await UserModel.findOne({
+    const user = await models.Users.findOne({
       where: { email, deletedAt: null, isActive: true },
     });
 
@@ -344,7 +341,7 @@ export const resetPassword = async (
       );
     }
 
-    const user = await UserModel.findOne({
+    const user = await models.Users.findOne({
       where: { forgotToken: token, deletedAt: null, isActive: true },
       attributes: {
         include: ["forgotToken", "forgotTokenExpiry"],
@@ -418,7 +415,7 @@ export const changePassword = async (
       );
     }
 
-    const user = await UserModel.findOne({
+    const user = await models.Users.findOne({
       where: { id: userId, deletedAt: null, isActive: true },
     });
     if (!user) {

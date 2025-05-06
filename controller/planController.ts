@@ -1,0 +1,298 @@
+import { Request, Response } from "express";
+import { handleError, handleSuccess } from "../utils/responseHandler";
+import { CONSTANT } from "../utils/constant";
+import {
+  _getError,
+  _statuscode,
+  createSearchCondition,
+  SortOrder,
+} from "../utils/helper";
+import {
+  CreatePlanRequest,
+  PaginationParams,
+  UpdatePlanRequest,
+} from "../types/plan";
+import models from "../models/index";
+import { getPagination, getPaginationData } from "../utils/pagination";
+
+export const createPlan = async (
+  req: Request<{}, {}, CreatePlanRequest>,
+  res: Response
+) => {
+  try {
+    const body = req.body;
+
+    const existing = await models.Plan.findOne({
+      where: { name: body.name, deletedAt: null },
+    });
+
+    if (existing) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.PLAN_ALREADY_EXISTS,
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Plan"
+      );
+    }
+
+    await models.Plan.create({
+      name: body.name,
+      description: body.description,
+      numberOfQa: body.numberOfQa,
+      isActive: typeof body.isActive === "boolean" ? body.isActive : true,
+      createdBy: +req.user?.id,
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.PLAN.PLAN_CREATION_SUCCESS,
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Create Plan"
+    );
+  } catch (error) {
+    console.error("Error in Create Plan", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Create Plan"
+    );
+  }
+};
+
+export const listAllPlans = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const {
+      page,
+      size,
+      isActive,
+      numberOfQa,
+      createdBy,
+      search,
+      sortby,
+      sortorder,
+    } = req.query;
+    const { limit, offset } = getPagination(page, size);
+
+    // Base filters
+    let whereCondition: any = { deletedAt: null };
+
+    if (typeof isActive !== "undefined") {
+      whereCondition.isActive = isActive;
+    }
+    if (numberOfQa) {
+      whereCondition.numberOfQa = Number(numberOfQa);
+    }
+    if (createdBy) {
+      whereCondition.createdBy = createdBy;
+    }
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: [string, SortOrder][] = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    // Fetch & count
+    const plans = await models.Plan.findAndCountAll({
+      where: whereCondition,
+      attributes: { exclude: ["updatedAt", "deletedAt"] },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+      logging: console.log,
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.PLAN.PLAN_FETCH_SUCCESS,
+      getPaginationData({ ...plans }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "List All Plans"
+    );
+  } catch (error: any) {
+    console.error("Error fetching plans:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "List All Plans"
+    );
+  }
+};
+
+export const getPlanById = async (
+  req: Request<{ id: string }>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    const plan = await models.Plan.findOne({
+      where: { id: +id, deletedAt: null },
+      attributes: { exclude: ["updatedAt", "deletedAt", "createdBy"] },
+    });
+    if (!plan) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.PLAN_NOT_FOUND,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Get Plan"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      CONSTANT.PLAN.PLAN_FETCH_BY_ID_SUCCESS,
+      plan,
+      {},
+      _statuscode.SUCCESS,
+      "Get Plan"
+    );
+  } catch (error: any) {
+    console.error("Error in Get Plan:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get Plan"
+    );
+  }
+};
+
+export const updatePlan = async (
+  req: Request<{ id: string }, {}, UpdatePlanRequest>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const body = req.body;
+
+    const [affectedCount, [updatedPlan]] = await models.Plan.update(body, {
+      where: { id: +id, deletedAt: null },
+      returning: true,
+    });
+
+    if (affectedCount === 0) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.PLAN_NOT_FOUND,
+        body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Plan"
+      );
+    }
+
+    const planResponse = {
+      id: updatedPlan.id,
+      name: updatedPlan.name,
+      description: updatedPlan.description || undefined,
+      numberOfQa: updatedPlan.numberOfQa,
+      createdBy: updatedPlan.createdBy,
+      isActive: updatedPlan.isActive,
+    };
+
+    return handleSuccess(
+      res,
+      CONSTANT.PLAN.PLAN_UPDATE_SUCCESS,
+      planResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Update Plan"
+    );
+  } catch (error: any) {
+    console.error("Error in Update Plan:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Update Plan"
+    );
+  }
+};
+
+export const deletePlan = async (
+  req: Request<{ id: string }>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    const [affectedCount, [deletedPlan]] = await models.Plan.update(
+      { deletedAt: new Date() },
+      {
+        where: { id: Number(id), deletedAt: null },
+        returning: true,
+      }
+    );
+
+    if (affectedCount === 0) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.PLAN_NOT_FOUND,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Plan"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      CONSTANT.PLAN.PLAN_DELETE_SUCCESS,
+      { id: deletedPlan.id },
+      {},
+      _statuscode.SUCCESS,
+      "Delete Plan"
+    );
+  } catch (error: any) {
+    console.error("Error in Delete Plan:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete Plan"
+    );
+  }
+};
