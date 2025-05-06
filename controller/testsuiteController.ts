@@ -76,10 +76,9 @@ export const createTestSuite = async (
       "Create New Test Suits"
     );
   } catch (err: any) {
-    console.error("Error Create New Test Suits", err);
     return handleError(
       res,
-      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_SUCCESS}`,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_FAILED}`,
       req.body,
       {},
       _statuscode.ERROR,

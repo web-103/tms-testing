@@ -9,6 +9,7 @@ import PlanModel from "./plan";
 import TestSuiteModel from "./testSuite";
 import UserModel from "./users";
 import PermissionModel from "./permissions";
+import RoleModel from './role'
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -54,11 +55,12 @@ const DB: any = {
   Users: UserModel(sequelize),
   Plan: PlanModel(sequelize),
   Permissions: PermissionModel(sequelize),
+  Roles: RoleModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
 
-DB.Modules.belongsTo(DB.Projects, { as: "projects", foreignKey: "projectId" });
+DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
 DB.TestSuites.belongsTo(DB.Modules, { as: "module", foreignKey: "moduleId" });
 DB.Modules.hasMany(DB.TestSuites, { foreignKey: "moduleId" });

@@ -124,7 +124,7 @@ export const listModule = async (
       attributes: {
         exclude: ["updatedAt", "deletedAt"],
       },
-      include:['project'],
+      include: ["project"],
       limit,
       offset,
       order: orderby,
@@ -165,7 +165,7 @@ export const updateModule = async (
       where: {
         id,
         createdBy: +userId,
-        deletedAt: { [Op.is]: null },
+        deletedAt: null,
       },
       include: [{ model: models.Projects, as: "project" }],
     });
@@ -185,7 +185,7 @@ export const updateModule = async (
       const project = await models.Projects.findOne({
         where: {
           id: projectId,
-          deletedAt: { [Op.is]: null },
+          deletedAt: null,
         },
       });
 
@@ -207,7 +207,7 @@ export const updateModule = async (
       const existingModule = await models.Modules.findOne({
         where: {
           name,
-          deletedAt: { [Op.is]: null },
+          deletedAt: null,
         },
       });
 
@@ -275,7 +275,7 @@ export const deleteModule = async (
     const module = await models.Modules.findOne({
       where: {
         id,
-        deletedAt: { [Op.is]: null },
+        deletedAt: null,
       },
     });
 
@@ -323,7 +323,7 @@ export const getModule = async (
     const module = await models.Modules.findOne({
       where: {
         id,
-        deletedAt: { [Op.is]: null },
+        deletedAt: null,
       },
       include: [
         {

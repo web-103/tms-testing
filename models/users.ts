@@ -45,7 +45,7 @@ export default function (sequelize: Sequelize): typeof UserModel {
       },
       roleId: {
         type: DataTypes.BIGINT,
-        allowNull: false,
+        allowNull: true,
         field: "role_id",
         references: {
           model: "roles",

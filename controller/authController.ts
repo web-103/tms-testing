@@ -1,7 +1,5 @@
 import { Request, Response } from "express";
 import {
-  RegisterRequest,
-  UserResponse,
   ErrorResponse,
   LoginRequest,
   LoginResponse,

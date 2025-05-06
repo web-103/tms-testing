@@ -4,12 +4,12 @@ import {
   getRoles,
   updateRole,
   deleteRole,
-} from "../controllers111/roleController";
+} from "../controller/roleController";
 import { authenticate } from "../middlewares/authMiddleware";
 
 const router = Router();
 
-router.post("/", createRole);
+router.post("/", authenticate(), createRole);
 
 router.get("/", authenticate(), getRoles);
 

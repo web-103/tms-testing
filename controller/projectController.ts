@@ -74,8 +74,7 @@ export const listProjects = async (
   res: Response
 ) => {
   try {
-    const { page, size, isArchive, tags, search, sortby, sortorder } =
-      req.query;
+    const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition = {};
@@ -134,6 +133,24 @@ export const listProjects = async (
       {},
       _statuscode.SERVER_ERROR,
       "List All Projects"
+    );
+  }
+};
+
+export const viewProject = async (
+  req: Request<{ id: string }>,
+  res: Response<ProjectResponse | ErrorResponse>
+) => {
+  try {
+  } catch (error) {
+    console.log("Error in getting project by id", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get Project by ID"
     );
   }
 };
