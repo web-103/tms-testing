@@ -50,13 +50,7 @@ const DB: any = {
   Sequelize, //  library
 };
 
-// ModuleModel.belongsTo(ProjectModel, {
-//   foreignKey: "projectId",
-//   as: "project",
-// });
+DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
+DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
 
-// ProjectModel.hasMany(ModuleModel, {
-//   foreignKey: "projectId",
-//   as: "modules",
-// });
 export default DB;

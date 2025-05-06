@@ -5,7 +5,7 @@ import {
   updateModule,
   deleteModule,
   listModule,
-} from "../controllers111/moduleController";
+} from "../controller/moduleController";
 import { authenticate } from "../middlewares/authMiddleware";
 import {
   createModuleSchema,

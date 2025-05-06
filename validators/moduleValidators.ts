@@ -14,10 +14,10 @@ export const globalValidationSchema = {
       "string.max": "Description should be at most 500 characters",
     }),
   
-    projectId: Joi.string().pattern(/^[0-9a-fA-F]{24}$/).required().messages({
-      "string.base": "Project ID must be a valid ObjectId",
-      "string.empty": "Project ID is required",
-      "string.pattern.base": "Project ID must be a valid MongoDB ObjectId",
+    projectId: Joi.number().integer().required().messages({
+      "number.base": "Project ID must be a valid number",
+      "number.integer": "Project ID must be an integer",
+      "number.empty": "Project ID is required",
       "any.required": "Project ID is required",
     }),
   };

@@ -1,4 +1,4 @@
-import { ModuleModel } from "../interfaces/module";
+import { ModuleModel } from "../types/module";
 import { DataTypes, Sequelize } from "sequelize";
 
 export default function (sequelize: Sequelize): typeof ModuleModel {
@@ -55,8 +55,7 @@ export default function (sequelize: Sequelize): typeof ModuleModel {
     },
     {
       sequelize,
-      tableName: "modules",
-      modelName: "ModuleModel",
+      tableName: "module",
       timestamps: false,
     }
   );
