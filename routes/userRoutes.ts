@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authenticate, authorize } from "../middlewares/authMiddleware";
+import { authenticate,  } from "../middlewares/authMiddleware";
 import {
   createUser,
   updateUser,
@@ -10,7 +10,7 @@ import {
 
 const router = Router();
 
-router.post("/create-user", authenticate(), authorize(), createUser);
+router.post("/create-user", authenticate(), createUser);
 
 router.put("/update-user/:id", authenticate(), updateUser);
 
@@ -18,6 +18,6 @@ router.delete("/delete-user/:id", authenticate(), deleteUser);
 
 router.get("/:id", authenticate(), getUser);
 
-router.get("/", authenticate(), authorize(), getAllUsers);
+router.get("/", authenticate(),  getAllUsers);
 
 export default router;

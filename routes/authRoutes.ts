@@ -15,7 +15,7 @@ import {
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import { resetPasswordSchema } from "../validators/authValidators";
-import { authenticate, authorize } from "../middlewares/authMiddleware";
+import { authenticate } from "../middlewares/authMiddleware";
 
 const router = Router();
 
@@ -37,7 +37,6 @@ router.post(
   "/change-password",
   validateRequest(changePasswordSchema),
   authenticate(),
-  authorize(),
   changePassword
 );
 

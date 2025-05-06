@@ -9,11 +9,11 @@ import { authenticate } from "../middlewares/authMiddleware";
 
 const router = Router();
 
-router.post("/", authenticate(), createRole);
+router.post("/create-role", authenticate(), createRole);
 
 router.get("/", authenticate(), getRoles);
 
-router.put("/:id", authenticate(), updateRole);
+router.put("/update-role/:id", authenticate(), updateRole);
 
 router.delete("/:id", authenticate(), deleteRole);
 
