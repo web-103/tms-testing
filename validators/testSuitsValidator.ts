@@ -14,7 +14,7 @@ export const globalValidationSchema = {
       "string.max": "Description should be at most 500 characters",
     }),
   
-    moduleId: Joi.string().pattern(/^[0-9a-fA-F]{24}$/).required().messages({
+    moduleId: Joi.number().integer().required().messages({
       "string.base": "Module ID must be a valid ObjectId",
       "string.empty": "Module ID is required",
       "string.pattern.base": "Module ID must be a valid MongoDB ObjectId",
