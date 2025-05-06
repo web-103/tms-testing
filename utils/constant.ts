@@ -1,5 +1,4 @@
 export const CONSTANT = {
-  SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY: "24h",
   INTERNAL_SERVER_ERROR: "Internal server error.",
   AUTH: {
     EMAIL_REQUIRED: "Email is required.",
@@ -47,6 +46,20 @@ export const CONSTANT = {
     TEST_SUITS_CREATION_SUCCESS: "Test Suits created successfully.",
     TEST_SUITS_UPDATE_SUCCESS: "Test Suits updated successfully.",
   },
+  PLAN: {
+    PLAN_ALREADY_EXISTS: "Plan already exists.",
+    PLAN_CREATION_SUCCESS: "Plan created successfully.",
+    PLAN_CREATION_FAILED: "Failed to create plan.",
+    PLAN_FETCH_SUCCESS: "Plans fetched successfully.",
+    PLAN_FETCH_FAILED: "Failed to fetch plans.",
+    PLAN_FETCH_BY_ID_SUCCESS: "Plan fetched successfully.",
+    PLAN_FETCH_BY_ID_FAILED: "Failed to fetch plan.",
+    PLAN_NOT_FOUND: "Plan not found.",
+    PLAN_UPDATE_SUCCESS: "Plan updated successfully.",
+    PLAN_UPDATE_FAILED: "Failed to update plan.",
+    PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
+    PLAN_DELETE_FAILED: "Failed to delete plan.",
+  },
 };
 
 export const _statuscode = {
@@ -54,7 +67,7 @@ export const _statuscode = {
   CREATED: 201,
   ERROR: 500,
   BAD_REQUEST: 400,
-  NOT_FOUND: 404
+  NOT_FOUND: 404,
 };
 
 export const USER = {

@@ -5,6 +5,7 @@ import * as dbConfig from "../config/db.config"; // Adjust the path if necessary
 
 import ModuleModel from "./module";
 import ProjectModel from "./project";
+import PlanModel from "./plan";
 import TestSuiteModel from "./testSuite";
 import UserModel from "./users";
 
@@ -50,13 +51,11 @@ const DB: any = {
   Projects: ProjectModel(sequelize),
   TestSuites: TestSuiteModel(sequelize),
   Users: UserModel(sequelize),
+  Plan: PlanModel(sequelize),
   sequelize,
   Sequelize, //  library
-  UserModel,
 };
 
-DB.Modules.belongsTo(DB.Project, { as: "project", foreignKey: "projectId" });
-DB.Project.hasMany(DB.Modules, { foreignKey: "projectId" });
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
 DB.TestSuites.belongsTo(DB.Modules, { as: "module", foreignKey: "moduleId" });

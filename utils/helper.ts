@@ -100,7 +100,7 @@ export const createSearchCondition = <T>(
   return {
     [Op.or]: searchFields.map((field) => ({
       [field]: {
-        [Op.like]: `%${searchLower}%`,
+        [Op.iLike]: `%${searchLower}%`,
       },
     })),
   };

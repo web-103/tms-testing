@@ -40,7 +40,7 @@ export const register = async (
 
     const confirmEmailToken = generateRandomToken();
     const verificationTokenExpiryHours = parseInt(
-      CONSTANT.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
       10
     );
     const tokenExpiry = new Date();

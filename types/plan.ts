@@ -22,6 +22,9 @@ export interface PaginationParams {
   name?: string;
   numberOfQa?: number;
   createdBy?: string;
+  search?: string;
+  sortby?: string;
+  sortorder?: string;
 }
 
 export interface UpdatePlanRequest {
