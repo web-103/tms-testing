@@ -55,7 +55,7 @@ export const createProject = async (
       PROJECT.PROJECT_CREATION_SUCCESS,
       {},
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create Project"
     );
   } catch (error) {

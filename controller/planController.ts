@@ -50,7 +50,7 @@ export const createPlan = async (
       CONSTANT.PLAN.PLAN_CREATION_SUCCESS,
       {},
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create Plan"
     );
   } catch (error) {
