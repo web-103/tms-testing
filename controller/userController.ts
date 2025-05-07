@@ -78,7 +78,7 @@ export const createUser = async (req: Request, res: Response) => {
       CONSTANT.USER.USER_CREATION_SUCCESS,
       userResponse,
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create User admin"
     );
   } catch (error) {
@@ -103,26 +103,24 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, email, roleId, phoneNumber } =
       req.body;
-      
-      const whereCondition: {
-        id: string;
-        deletedAt: null;
-        client_id?: string;
-      } = {
-        id: id,  // Use the id from req.params
-        deletedAt: null
-      };
-      
-      if (!req.user.isAdmin) {
-        whereCondition.client_id = req.user.id; 
-      }
-      
-      console.log('this sit he whrwe conditon', whereCondition);
+
+    const whereCondition: {
+      id: string;
+      deletedAt: null;
+      client_id?: string;
+    } = {
+      id: id, // Use the id from req.params
+      deletedAt: null,
+    };
+
+    if (!req.user.isAdmin) {
+      whereCondition.client_id = req.user.id;
+    }
+
     const userToUpdate = await models.Users.findOne({
-      where: whereCondition
+      where: whereCondition,
     });
-    console.log('this sit he whrwe conditon', whereCondition);
-    
+
     if (!userToUpdate) {
       return handleError(
         res,

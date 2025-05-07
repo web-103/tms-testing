@@ -66,7 +66,7 @@ export const createPermission = async (
       CONSTANT.PERMISSION.PERMISSION_CREATION_SUCCESS,
       payload,
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create Permission"
     );
   } catch (err: any) {
