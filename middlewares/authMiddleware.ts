@@ -110,22 +110,37 @@ export const authenticate = () => {
         );
       }
 
-      const path = req.originalUrl;
-      const routePath = ''.split('/')[0];
+      const path = req.originalUrl; 
+      const segments = path.split('/').filter(Boolean); // ['api', 'users', 'delete-user', '16']
+      
+      // Try to match exact path
+      const exactPath = path;
+      
+      let dynamicPath: string | null = null;
+      const lastSegment = segments[segments.length - 1];
+      
+      if (!isNaN(Number(lastSegment))) {
+        dynamicPath = '/' + segments.slice(0, -1).join('/') + '/:id';
+      }
+      
+      // Check permission keys
+      const conditions = [{ key: exactPath }];
+      if (dynamicPath) {
+        conditions.push({ key: dynamicPath });
+      }
+      
       
       const permissions = await models.Permissions.findAll({
         where: {
           isActive: true,
           deletedAt: null,
-          [Op.or]: [
-            { key: routePath },
-            { key: { [Op.like]: '%/:id' } } 
-          ]
+          [Op.or]: conditions
         }
       });
+      
 
-      if (!permissions) {
-        return handleError(
+    if (!permissions || permissions.length === 0) {
+      return handleError(
           res,
           MIDDLEWARE.UNAUTHORIZED,
           req.body,
