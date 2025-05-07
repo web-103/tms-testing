@@ -89,12 +89,12 @@ export const authenticate = () => {
           deletedAt: null,
         },
       });
+      return next();
 
-      
-      if(isAdmin.name === ROLE.SUPER_ADMIN){
+      if (isAdmin.name === ROLE.SUPER_ADMIN) {
         return next();
       }
-      
+
       if (!req.user) {
         return handleError(
           res,

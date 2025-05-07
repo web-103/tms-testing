@@ -34,6 +34,8 @@ import {
 } from "./rolePermissionValidator";
 import { createRoleSchema, updateRoleSchema } from "./roleValidators";
 
+import { createTestCaseSchema } from "./testCaseValidator";
+
 /**
  * Exporting All the Validation Schemas
  */
@@ -60,4 +62,5 @@ export {
   updateRolePermissionSchema,
   createRoleSchema,
   updateRoleSchema,
+  createTestCaseSchema,
 };

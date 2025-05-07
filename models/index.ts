@@ -11,6 +11,7 @@ import UserModel from "./users";
 import PermissionModel from "./permissions";
 import RoleModel from "./role";
 import RolePermissionModel from "./rolePermissions";
+import TestCaseModels from "./testCase";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -58,6 +59,7 @@ const DB: any = {
   Permissions: PermissionModel(sequelize),
   Roles: RoleModel(sequelize),
   RolePermissions: RolePermissionModel(sequelize),
+  TestCase: TestCaseModels(sequelize),
   sequelize,
   Sequelize, //  library
 };
