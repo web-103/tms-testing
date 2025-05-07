@@ -1,0 +1,378 @@
+import { Request, Response } from "express";
+import { User } from "../models111/users";
+import {
+  _error,
+  _success,
+  handleError,
+  handleSuccess,
+} from "../utils/responseHandler";
+import {
+  _getError,
+  _statuscode,
+  createSearchCondition,
+  SortOrder,
+} from "../utils/helper";
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import { AUTH, CONSTANT } from "../utils/constant";
+import { getPagination, getPaginationData } from "../utils/pagination";
+import models from "../models/index";
+import { PaginationParams } from "../types/plan";
+
+/**
+ * Create a new user with:
+ * - Auto-generated password (returned in response)
+ * - Hashed password stored in DB
+ * - role: 'user'
+ */
+export const createUser = async (req: Request, res: Response) => {
+  try {
+    console.log("call here ??????");
+
+    const { firstName, lastName, email, roleId, phoneNumber } = req.body;
+
+    const existingUser = await models.Users.findOne({
+      where: {
+        email: email,
+      },
+    });
+
+    if (existingUser) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create User Admin"
+      );
+    }
+
+    const generatedPassword = crypto.randomBytes(6).toString("hex");
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(generatedPassword, salt);
+    const clientId = req.user.id;
+
+    const newUser = await models.Users.create({
+      firstName,
+      lastName,
+      email,
+      phoneNumber,
+      password: hashedPassword,
+      roleId,
+      clientId,
+    });
+
+    const userResponse = {
+      id: newUser.id,
+      firstName: newUser.firstName,
+      lastName: newUser.lastName,
+      email: newUser.email,
+      phoneNumber: newUser.phone_number,
+    };
+
+    await newUser.save();
+
+    return handleSuccess(
+      res,
+      CONSTANT.USER.USER_CREATION_SUCCESS,
+      userResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Create User admin"
+    );
+  } catch (error) {
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Create User Admin"
+    );
+  }
+};
+
+/**
+ * Update an existing user
+ * @param req Request object with user ID in params and update data in body
+ * @param res Response object
+ */
+export const updateUser = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { firstName, lastName, isActive, email, roleId, phoneNumber } =
+      req.body;
+      
+      const whereCondition: {
+        id: string;
+        deletedAt: null;
+        client_id?: string;
+      } = {
+        id: id,  // Use the id from req.params
+        deletedAt: null
+      };
+      
+      if (!req.user.isAdmin) {
+        whereCondition.client_id = req.user.id; 
+      }
+      
+      console.log('this sit he whrwe conditon', whereCondition);
+    const userToUpdate = await models.Users.findOne({
+      where: whereCondition
+    });
+    console.log('this sit he whrwe conditon', whereCondition);
+    
+    if (!userToUpdate) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "User not found"
+      );
+    }
+
+    // Update allowed fields
+    if (firstName) userToUpdate.firstName = firstName;
+    if (lastName) userToUpdate.lastName = lastName;
+    if (email) userToUpdate.email = email;
+    if (roleId) userToUpdate.roleId = roleId;
+    if (phoneNumber) userToUpdate.phoneNumber = phoneNumber;
+
+    if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
+
+    // userToUpdate.updated_at = new Date();
+    await userToUpdate.save();
+
+    const userResponse = {
+      id: userToUpdate._id,
+      firstName: userToUpdate.firstName,
+      lastName: userToUpdate.lastName,
+      email: userToUpdate.email,
+      isVerified: userToUpdate.isVerified,
+      isActive: userToUpdate.isActive,
+      roleId: userToUpdate.roleId,
+      phoneNumber: userToUpdate.phoneNumber,
+      // updated_at: userToUpdate.updated_at,
+    };
+
+    return handleSuccess(
+      res,
+      "USER_UPDATE_SUCCESS",
+      userResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Update User"
+    );
+  } catch (error) {
+    console.error("Error updating user:", error);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "AuthModule"
+    );
+  }
+};
+
+/**
+ * Soft delete a user (set deleted_at timestamp)
+ * @param req Request object with user ID in params
+ * @param res Response object
+ */
+export const deleteUser = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const whereCondition: any = {
+      id: id,
+      deletedAt: null,
+      isActive: true
+    };
+
+    if (!req.user.isAdmin) {
+      whereCondition.clientId = req.user.id;
+    }
+
+    const user = await models.Users.findOne({
+      where: whereCondition
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND_OR_ALREADY_DELETED,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete User"
+      );
+    }
+
+    // Perform soft delete
+    // user.deleted_at = new Date();
+    user.isActive = false;
+    await user.save();
+
+    handleSuccess(
+      res,
+      CONSTANT.USER.USER_DELETED_SUCCESSFULLY,
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "User Delete"
+    );
+  } catch (error) {
+    console.error("Error deleting user:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "user delete module"
+    );
+  }
+};
+
+/**
+ * Get a single user by ID
+ * @param req Request object with user ID in params
+ * @param res Response object
+ */
+export const getUser = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    // Find user by ID (excluding deleted users)
+    const user = await models.Users.findOne({
+      where: {
+        id: id,
+        deletedAt: null,
+      },
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Get user module"
+      );
+    }
+
+    // Prepare response
+    const userResponse = {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      isVerified: user.isVerified,
+      isActive: user.isActive,
+      roleId: user.roleId,
+      phoneNumber: user.phone_number,
+    };
+
+    handleSuccess(
+      res,
+      CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
+      userResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Get User module"
+    );
+  } catch (error) {
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "AuthModule"
+    );
+  }
+};
+
+/**
+ * Get all users with pagination
+ * @param req Request object with optional query params (page, limit)
+ * @param res Response object
+ */
+export const getAllUsers = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const { page, size, search, sortby, sortorder } = req.query;
+    const { limit, offset } = getPagination(+page, +size);
+
+    let whereCondition: {
+      deletedAt: null;
+      client_id?: string;
+    } = { deletedAt: null };
+
+    if (!req.user.isAdmin) {
+      whereCondition.client_id = req.user.id;
+    }
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const users = await models.Users.findAndCountAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt", "password"],
+      },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    handleSuccess(
+      res,
+      "Module Fetched successfully",
+      getPaginationData({ ...users }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "Module listing"
+    );
+  } catch (err: any) {
+    console.error("Error Listing Module Details", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get Module List"
+    );
+  }
+};

@@ -7,6 +7,7 @@ import { Permission } from "../models111/permissions";
 import { RolePermission } from "../models111/RolePermission";
 import { MIDDLEWARE, ROLE } from "../utils/constant";
 import models from "../models/index";
+import { Op } from "sequelize";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -15,6 +16,7 @@ declare module "express-serve-static-core" {
       id: string;
       email: string;
       roleId: string;
+      isAdmin: boolean;
     };
   }
 }
@@ -76,11 +78,11 @@ export const authenticate = () => {
         );
       }
 
-      // Attach user info to request object
       req.user = {
         id: user.id,
         email: user.email,
         roleId: user?.roleId?.toString(),
+        isAdmin: false,
       };
 
       const isAdmin = await models.Roles.findOne({
@@ -92,6 +94,7 @@ export const authenticate = () => {
       return next();
 
       if (isAdmin.name === ROLE.SUPER_ADMIN) {
+        req.user.isAdmin = true;
         return next();
       }
 
@@ -105,18 +108,35 @@ export const authenticate = () => {
           MIDDLEWARE.UNAUTHORIZED
         );
       }
-      const path = req.originalUrl;
-      const permissionKey = `${path}`;
 
-      const permission = await models.Permissions.findOne({
+      const path = req.originalUrl;
+      const segments = path.split("/").filter(Boolean); // ['api', 'users', 'delete-user', '16']
+
+      // Try to match exact path
+      const exactPath = path;
+
+      let dynamicPath: string | null = null;
+      const lastSegment = segments[segments.length - 1];
+
+      if (!isNaN(Number(lastSegment))) {
+        dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
+      }
+
+      // Check permission keys
+      const conditions = [{ key: exactPath }];
+      if (dynamicPath) {
+        conditions.push({ key: dynamicPath });
+      }
+
+      const permissions = await models.Permissions.findAll({
         where: {
-          key: permissionKey,
           isActive: true,
           deletedAt: null,
+          [Op.or]: conditions,
         },
       });
 
-      if (!permission) {
+      if (!permissions || permissions.length === 0) {
         return handleError(
           res,
           MIDDLEWARE.UNAUTHORIZED,

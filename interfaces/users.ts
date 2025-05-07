@@ -6,6 +6,8 @@ export interface IUser extends BaseModelAttributes {
   lastName?: string | null;
   email: string;
   password: string | null;
+  phoneNumber: string;
+  clientId: string
   isVerified: boolean;
   isActive: boolean;
   roleId: number;
@@ -23,6 +25,8 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   lastName?: string | null;
   email: string;
   password: string | null;
+  phoneNumber: string;
+  clientId: string
   isVerified: boolean;
   isActive: boolean;
   roleId: number;
