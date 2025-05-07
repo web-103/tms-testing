@@ -10,14 +10,16 @@ import {
   _getError,
   _statuscode,
   createSearchCondition,
+  generateRandomToken,
+  hashPassword,
   SortOrder,
 } from "../utils/helper";
-import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import { AUTH, CONSTANT } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
+import { sendEmail } from "../services/emailService";
+import { mails, mailsSubject } from "../services/emailTemplate";
 
 /**
  * Create a new user with:
@@ -29,7 +31,8 @@ export const createUser = async (req: Request, res: Response) => {
   try {
     console.log("call here ??????");
 
-    const { firstName, lastName, email, roleId, phoneNumber } = req.body;
+    const { firstName, password, lastName, email, roleId, phoneNumber } =
+      req.body;
 
     const existingUser = await models.Users.findOne({
       where: {
@@ -47,10 +50,8 @@ export const createUser = async (req: Request, res: Response) => {
         "Create User Admin"
       );
     }
+    const hashedPassword = await hashPassword(password);
 
-    const generatedPassword = crypto.randomBytes(6).toString("hex");
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(generatedPassword, salt);
     const clientId = req.user.id;
 
     const newUser = await models.Users.create({
@@ -62,7 +63,18 @@ export const createUser = async (req: Request, res: Response) => {
       roleId,
       clientId,
     });
+    const confirmEmailToken = generateRandomToken();
 
+    const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
+    sendEmail(
+      mails.VERIFY_EMAIL,
+      {
+        firstname: firstName,
+        verify_link: confirmationLink,
+        email,
+      },
+      mailsSubject.VERIFY_MAIL
+    );
     const userResponse = {
       id: newUser.id,
       firstName: newUser.firstName,
@@ -189,7 +201,7 @@ export const deleteUser = async (req: Request, res: Response) => {
     const whereCondition: any = {
       id: id,
       deletedAt: null,
-      isActive: true
+      isActive: true,
     };
 
     if (!req.user.isAdmin) {
@@ -197,7 +209,7 @@ export const deleteUser = async (req: Request, res: Response) => {
     }
 
     const user = await models.Users.findOne({
-      where: whereCondition
+      where: whereCondition,
     });
 
     if (!user) {
