@@ -15,6 +15,7 @@ export enum SortOrder {
 }
 
 export const _statuscode: Record<string, number> = {
+  CREATED: 201,
   SUCCESS: 200,
   BAD_REQUEST: 400,
   UNAUTHORISED: 401,

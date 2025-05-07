@@ -35,11 +35,13 @@ export const authenticate = () => {
           : null;
 
       if (!token) {
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.TOKEN_REQUIRED,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.TOKEN_REQUIRED
         );
       }
 
@@ -49,32 +51,39 @@ export const authenticate = () => {
         decoded = jwt.verify(token, process.env.JWT_SECRET as string);
       } catch (err: any) {
         if (err.name === "TokenExpiredError") {
-          return _error(
+          return handleError(
             res,
             MIDDLEWARE.TOKEN_EXPIRED,
-            _statuscode.UNAUTHORIZED,
-            {}
+            req.body,
+            {},
+            _statuscode.UNAUTHORISED,
+            MIDDLEWARE.TOKEN_EXPIRED
           );
         }
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.INVALID_TOKEN,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.INVALID_TOKEN
         );
       }
 
       // Fetch user from DB
       // const user = await User.findById(decoded.id);
+      console.log("call here >>>>>>", decoded.id);
 
       const user = await models.Users.findByPk(decoded.id);
 
       if (!user) {
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.USER_NOT_FOUND,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.USER_NOT_FOUND
         );
       }
 
@@ -82,9 +91,8 @@ export const authenticate = () => {
         id: user.id,
         email: user.email,
         roleId: user?.roleId?.toString(),
-        isAdmin: false 
+        isAdmin: false,
       };
-
 
       const isAdmin = await models.Roles.findOne({
         where: {
@@ -93,12 +101,11 @@ export const authenticate = () => {
         },
       });
 
-      
-      if(isAdmin.name === ROLE.SUPER_ADMIN){
-        req.user.isAdmin = true; 
+      if (isAdmin.name === ROLE.SUPER_ADMIN) {
+        req.user.isAdmin = true;
         return next();
       }
-      
+
       if (!req.user) {
         return handleError(
           res,
@@ -110,26 +117,29 @@ export const authenticate = () => {
         );
       }
 
-      const path = req.originalUrl; 
-      const segments = path.split('/').filter(Boolean); // ['api', 'users', 'delete-user', '16']
-      
+      const path = req.originalUrl;
+      const segments = path.split("/").filter(Boolean); // ['api', 'users', 'delete-user', '16']
+
       // Try to match exact path
       const exactPath = path;
-      
+
       let dynamicPath: string | null = null;
       const lastSegment = segments[segments.length - 1];
-      
+
       if (!isNaN(Number(lastSegment))) {
-        dynamicPath = '/' + segments.slice(0, -1).join('/') + '/:id';
+        dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
       }
+
+      console.log('this si the test', dynamicPath);
       
       // Check permission keys
       const conditions = [{ key: exactPath }];
       if (dynamicPath) {
         conditions.push({ key: dynamicPath });
       }
-      
-      
+
+      console.log("this is the test. 33333.......", conditions);
+
       const permissions = await models.Permissions.findAll({
         where: {
           isActive: true,
@@ -137,10 +147,9 @@ export const authenticate = () => {
           [Op.or]: conditions
         }
       });
-      
 
-    if (!permissions || permissions.length === 0) {
-      return handleError(
+      if (!permissions || permissions.length === 0) {
+        return handleError(
           res,
           MIDDLEWARE.UNAUTHORIZED,
           req.body,
@@ -152,11 +161,13 @@ export const authenticate = () => {
       next();
     } catch (err) {
       console.error("Authentication error:", err);
-      return _error(
+      return handleError(
         res,
         MIDDLEWARE.AUTHENTICATION_ERROR,
+        req.body,
+        {},
         _statuscode.INTERNAL_SERVER_ERROR,
-        {}
+        MIDDLEWARE.AUTHENTICATION_ERROR
       );
     }
   };
