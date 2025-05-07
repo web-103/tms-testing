@@ -23,6 +23,21 @@ import models from "../models/index";
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   const { firstName, lastName, email, password, roleId } = req.body;
   try {
+    const existingRole = await models.Roles.findOne({
+      where: { id: roleId },
+    });
+
+    if (!existingRole) {
+      return handleError(
+        res,
+        CONSTANT.ROLE.ROLE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Register"
+      );
+    }
+
     // Check existing user
     const existing = await models.Users.findOne({
       where: { email, deletedAt: null },

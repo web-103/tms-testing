@@ -121,3 +121,31 @@ export interface PaginationParams {
   sortby?: string;
   sortorder?: string;
 }
+
+export interface AssignPermissionRequest {
+  roleId: string;
+  permissionId: string;
+}
+
+export interface UpdateRolePermissionRequest {
+  status?: EntityStatus;
+}
+
+export interface Permission {
+  id?: string;
+  name: string;
+  key: string;
+  description?: string;
+  status?: EntityStatus;
+  createdAt?: Date;
+  updatedAt?: Date;
+  deletedAt?: Date | null;
+}
+
+export interface RolePermissionResponse {
+  id: string;
+  roleId: string;
+  permissionId: string | Permission;
+  status: EntityStatus;
+  createdAt: Date;
+}

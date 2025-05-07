@@ -32,12 +32,12 @@ router.put(
   updateTestSuite
 );
 router.get(
-  "/delete-testsuite/:id",
+  "/:id",
   authenticate(),
   validateRequest(getTestSuitsByIdSchema),
   getTestSuiteById
 );
 
-router.delete("/:id", authenticate(), deleteTestSuite);
+router.delete("/delete-testsuite/:id", authenticate(), deleteTestSuite);
 
 export default router;

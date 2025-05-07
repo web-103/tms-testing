@@ -44,7 +44,7 @@ export const createProject = async (
       );
     }
 
-    await models.Project.create({
+    await models.Projects.create({
       ...body,
       createdBy: +req.user.id,
       isArchived: true,

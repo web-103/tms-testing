@@ -294,7 +294,7 @@ export const deleteModule = async (
 
     return handleSuccess(
       res,
-      CONSTANT.MODULE.MODULE_UPDATE_SUCCESS,
+      CONSTANT.MODULE.MODULE_DELETE_SUCCESS,
       { id: module.id },
       {},
       _statuscode.SUCCESS,
