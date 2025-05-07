@@ -113,6 +113,25 @@ export const CONSTANT = {
     ROLE_SERVER_ERROR: "Internal server error.",
     ROLE_ALREADY_ASSIGNED: "Role Is alerady assigned to the user.",
   },
+  USER: {
+    USER_ALREADY_EXISTS: "A user with this email already exists.",
+    USER_CREATION_SUCCESS: "User created successfully.",
+    USER_CREATION_FAILED: "Failed to create the user. Please try again.",
+    USER_UPDATED_SUCCESSFULLY: "User updated successfully.",
+    USER_UPDATE_FAILED: "Failed to update the user. Please try again.",
+    USER_NOT_FOUND: "User not found.",
+    UNAUTHORIZED_ROLE_UPDATE:
+      "You are not authorized to assign the super_admin role.",
+    UNAUTHORIZED_SUPER_ADMIN_DEMOTION:
+      "You are not authorized to change the role of a super_admin.",
+    USER_NOT_FOUND_OR_ALREADY_DELETED: "User not found or already deleted.",
+    USER_DELETED_SUCCESSFULLY: "User deleted successfully.",
+    USER_DELETION_FAILED: "Failed to delete the user. Please try again.",
+    USER_FETCHED_SUCCESSFULLY: "User fetched successfully.",
+    USER_FETCH_FAILED: "Failed to fetch the user.",
+    USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
+    USERS_FETCH_FAILED: "Failed to fetch users.",
+  },
 };
 
 export const _statuscode = {

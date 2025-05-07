@@ -108,7 +108,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       CONSTANT.AUTH.SUCCESS_USER_REGISTER,
       userResponse,
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Register"
     );
   } catch (err: any) {

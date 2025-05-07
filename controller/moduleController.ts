@@ -68,7 +68,7 @@ export const createModule = async (
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
       newModule,
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create New Module"
     );
   } catch (err: any) {
