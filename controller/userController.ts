@@ -343,8 +343,9 @@ export const getAllUsers = async (
     }
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
-        "name",
-        "description",
+        "first_name",
+        "last_name",
+        "email",
       ]);
       whereCondition = {
         ...whereCondition,
