@@ -6,7 +6,7 @@ import {
   deleteUser,
   getUser,
   getAllUsers,
-} from "../controllers111/userController";
+} from "../controller/userController";
 
 const router = Router();
 
