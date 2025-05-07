@@ -23,7 +23,7 @@ import {
   updateTestSuitsSchema,
   getTestSuitsByIdSchema,
 } from "./testSuitsValidator";
-import { createPlanSchema, updatePlanSchema } from "./planValidators";
+import { createPlanSchema, updatePlanSchema, updatePlanStatusSchema } from "./planValidators";
 import {
   createPermissionSchema,
   updatePermissionSchema,
@@ -60,4 +60,5 @@ export {
   updateRolePermissionSchema,
   createRoleSchema,
   updateRoleSchema,
+  updatePlanStatusSchema
 };

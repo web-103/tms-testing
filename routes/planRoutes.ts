@@ -6,8 +6,9 @@ import {
   getPlanById,
   updatePlan,
   deletePlan,
+  updatePlanStatus,
 } from "../controller/planController";
-import { createPlanSchema, updatePlanSchema } from "../validators/index";
+import { createPlanSchema, updatePlanSchema, updatePlanStatusSchema } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 
 const router = Router();
@@ -26,6 +27,13 @@ router.put(
   authenticate(),
   validateRequest(updatePlanSchema),
   updatePlan
+);
+
+router.put(
+  "/updatePlanStatus/:id",
+  authenticate(),
+  validateRequest(updatePlanStatusSchema),
+  updatePlanStatus
 );
 
 // DELETE_/api/plans/delete-plan
