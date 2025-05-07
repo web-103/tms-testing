@@ -5,7 +5,7 @@ import { User } from "../models111/users";
 import { _statuscode } from "../utils/helper";
 import { Permission } from "../models111/permissions";
 import { RolePermission } from "../models111/RolePermission";
-import { MIDDLEWARE } from "../utils/constant";
+import { MIDDLEWARE, ROLE } from "../utils/constant";
 import models from "../models/index";
 
 // Extend Express Request interface to include `user`
@@ -83,6 +83,18 @@ export const authenticate = () => {
         roleId: user.roleId.toString(),
       };
 
+      const isAdmin = await models.Roles.findOne({
+        where: {
+          id: user.roleId,
+          deletedAt: null,
+        },
+      });
+
+      
+      if(isAdmin.name === ROLE.SUPER_ADMIN){
+        return next();
+      }
+      
       if (!req.user) {
         return handleError(
           res,
