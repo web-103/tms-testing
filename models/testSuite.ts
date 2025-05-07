@@ -1,5 +1,5 @@
 import { Sequelize, DataTypes } from "sequelize";
-import { TestSuiteModel } from "../interfaces/testSuite";
+import { TestSuiteModel } from "../interfaces/testsuite";
 
 export default function (sequelize: Sequelize): typeof TestSuiteModel {
   TestSuiteModel.init(

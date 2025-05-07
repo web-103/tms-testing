@@ -1,4 +1,4 @@
-import { ModuleModel } from "../types/module";
+import { ModuleModel } from "../interfaces/module";
 import { DataTypes, Sequelize } from "sequelize";
 
 export default function (sequelize: Sequelize): typeof ModuleModel {
