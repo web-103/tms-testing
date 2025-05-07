@@ -52,6 +52,16 @@ export default function (sequelize: Sequelize): typeof UserModel {
           key: "id",
         },
       },
+      phoneNumber: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "phone_number",
+      },
+      clientId:{
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "client_id",
+      },
       verificationToken: {
         type: DataTypes.STRING,
         allowNull: true,
