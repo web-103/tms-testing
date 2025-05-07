@@ -116,36 +116,30 @@ export const authenticate = () => {
           MIDDLEWARE.UNAUTHORIZED
         );
       }
-
-      const path = req.originalUrl;
-      const segments = path.split("/").filter(Boolean); // ['api', 'users', 'delete-user', '16']
-
-      // Try to match exact path
-      const exactPath = path;
-
+      const fullPath = req.originalUrl;
+      const pathWithoutQuery = fullPath.split('?')[0]; 
+      const segments = pathWithoutQuery.split("/").filter(Boolean); // ['api', 'users', '16']
+      
+      const exactPath = pathWithoutQuery;
+      
       let dynamicPath: string | null = null;
       const lastSegment = segments[segments.length - 1];
-
+      
       if (!isNaN(Number(lastSegment))) {
         dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
       }
-
-      console.log('this si the test', dynamicPath);
       
-      // Check permission keys
       const conditions = [{ key: exactPath }];
       if (dynamicPath) {
         conditions.push({ key: dynamicPath });
       }
-
-      console.log("this is the test. 33333.......", conditions);
-
+          
       const permissions = await models.Permissions.findAll({
         where: {
           isActive: true,
           deletedAt: null,
-          [Op.or]: conditions
-        }
+          [Op.or]: conditions,
+        },
       });
 
       if (!permissions || permissions.length === 0) {
