@@ -3,7 +3,14 @@ import { Op } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode } from "../utils/constant";
-import { ModuleRequest } from "interfaces/api/modelInterface";
+import { getPagination, getPaginationData } from "../utils/pagination";
+import { ErrorResponse, PaginationParams } from "../types/projects";
+import {
+  ModuleRequest,
+  ModuleResponse,
+  UpdateModuleRequest,
+} from "../types/module";
+import { createSearchCondition, SortOrder } from "../utils/helper";
 
 export const createModule = async (
   req: Request<{}, {}, ModuleRequest>,
@@ -11,13 +18,12 @@ export const createModule = async (
 ) => {
   try {
     const { name, description, projectId } = req.body;
-    const userId = req.user?.id!;
+    const userId = req.user.id;
 
-    // 1) Check that the project exists and is not soft-deleted
     const project = await models.Projects.findOne({
       where: {
-        id: projectId,
-        deletedAt: { [Op.is]: null },
+        id: +projectId,
+        deletedAt: null,
       },
     });
 
@@ -32,12 +38,11 @@ export const createModule = async (
       );
     }
 
-    const existingModule = await models.Module.findOne({
+    const existingModule = await models.Modules.findOne({
       where: {
         name,
-        deletedAt: { [Op.is]: null },
+        deletedAt: null,
       },
-      // include: [{ model: Project, as: "project" }],
     });
 
     if (existingModule) {
@@ -51,46 +56,319 @@ export const createModule = async (
       );
     }
 
-    // 3) Create the new module
-    // const newModule = await ModuleModel.create({
-    //   name,
-    //   description,
-    //   projectId,
-    //   createdBy: userId,
-    // });
-
-    // 4) Fetch it back with its project association
-    // await newModule.reload({
-    //   // include: [{ model: ProjectModel, as: "project" }],
-    // });
-
-    // 5) Build response payload
-    const response = {
-      // id: newModule.id,
-      // name: newModule.name,
-      // description: newModule.description,
-      // projectId: newModule.projectId,
-      // createdBy: newModule.createdBy,
-      // project: newModule.get("project"), // populated project
-    };
+    const newModule = await models.Modules.create({
+      name,
+      description,
+      projectId,
+      createdBy: +userId,
+    });
 
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
-      response,
+      newModule,
       {},
       _statuscode.SUCCESS,
       "Create New Module"
     );
   } catch (err: any) {
     console.error("Error Creating New Module", err);
-    // return handleError(
-    //   res,
-    //   `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_ERROR}`,
-    //   req.body,
-    //   {},
-    //   _statuscode.INTERNAL_SERVER_ERROR,
-    //   "Create New Module"
-    // );
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Create New Module`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Create New Module"
+    );
+  }
+};
+
+export const listModule = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const { page, size, search, sortby, sortorder } = req.query;
+    const { limit, offset } = getPagination(+page, +size);
+
+    let whereCondition = {};
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const modules = await models.Modules.findAndCountAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt"],
+      },
+      include: ["project"],
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    handleSuccess(
+      res,
+      "Module Fetched successfully",
+      getPaginationData({ ...modules }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "Module listing"
+    );
+  } catch (err: any) {
+    console.error("Error Listing Module Details", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get Module List"
+    );
+  }
+};
+
+export const updateModule = async (
+  req: Request<{ id: string }, {}, UpdateModuleRequest>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const { name, description, projectId } = req.body;
+    const userId = req.user.id;
+
+    const moduleToUpdate = await models.Modules.findOne({
+      where: {
+        id,
+        createdBy: +userId,
+        deletedAt: null,
+      },
+      include: [{ model: models.Projects, as: "project" }],
+    });
+
+    if (!moduleToUpdate) {
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND
+      );
+    }
+
+    if (projectId && projectId !== moduleToUpdate.projectId) {
+      const project = await models.Projects.findOne({
+        where: {
+          id: projectId,
+          deletedAt: null,
+        },
+      });
+
+      if (!project) {
+        return handleError(
+          res,
+          PROJECT.PROJECT_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.NOT_FOUND,
+          PROJECT.PROJECT_NOT_FOUND
+        );
+      }
+
+      moduleToUpdate.projectId = projectId;
+    }
+
+    if (name && name !== moduleToUpdate.name) {
+      const existingModule = await models.Modules.findOne({
+        where: {
+          name,
+          deletedAt: null,
+        },
+      });
+
+      if (existingModule && existingModule.id !== id) {
+        return handleError(
+          res,
+          CONSTANT.MODULE.MODULE_ALREADY_EXISTS,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          CONSTANT.MODULE.MODULE_ALREADY_EXISTS
+        );
+      }
+
+      moduleToUpdate.name = name;
+    }
+
+    moduleToUpdate.description = description ?? moduleToUpdate.description;
+
+    await moduleToUpdate.save();
+
+    // Refetch updated with association
+    const updatedModule = await models.Modules.findOne({
+      where: { id },
+      include: [{ model: models.Projects, as: "project" }],
+    });
+
+    const response = {
+      id: updatedModule?.id,
+      name: updatedModule?.name,
+      description: updatedModule?.description,
+      projectId: updatedModule?.project,
+      createdBy: updatedModule?.createdBy,
+    };
+
+    return handleSuccess(
+      res,
+      CONSTANT.MODULE.MODULE_UPDATE_SUCCESS,
+      response,
+      {},
+      _statuscode.SUCCESS,
+      "Update Module"
+    );
+  } catch (err: any) {
+    console.error("Error Updating Module", err);
+
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Update Module"
+    );
+  }
+};
+
+export const deleteModule = async (
+  req: Request<{ id: string }>,
+  res: Response<{ id: string } | ErrorResponse>
+) => {
+  try {
+    const { id } = req.params;
+
+    const module = await models.Modules.findOne({
+      where: {
+        id,
+        deletedAt: null,
+      },
+    });
+
+    if (!module) {
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND
+      );
+    }
+
+    await module.update({ deletedAt: new Date() });
+
+    return handleSuccess(
+      res,
+      CONSTANT.MODULE.MODULE_DELETE_SUCCESS,
+      { id: module.id },
+      {},
+      _statuscode.SUCCESS,
+      "Delete Module"
+    );
+  } catch (err) {
+    console.error("Error Deleting Module", err);
+    return handleError(
+      res,
+      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Delete Module"
+    );
+  }
+};
+
+export const getModule = async (
+  req: Request<{ id: string }>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    const module = await models.Modules.findOne({
+      where: {
+        id,
+        deletedAt: null,
+      },
+      include: [
+        {
+          model: models.Projects,
+          as: "project",
+        },
+      ],
+    });
+
+    if (!module) {
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND
+      );
+    }
+
+    const moduleResponse = {
+      id: module.id,
+      name: module.name,
+      description: module.description,
+      projectId: module.project,
+      createdBy: module.createdBy,
+    };
+
+    return handleSuccess(
+      res,
+      CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
+      moduleResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Get Module By Id"
+    );
+  } catch (error) {
+    console.error("Error fetching Module By Id:", error);
+    return handleError(
+      res,
+      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get Module By Id"
+    );
   }
 };

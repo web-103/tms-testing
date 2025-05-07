@@ -11,7 +11,7 @@ export default function (sequelize: Sequelize): typeof UserModel {
       },
       firstName: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
         field: "first_name",
       },
       lastName: {
@@ -33,44 +33,44 @@ export default function (sequelize: Sequelize): typeof UserModel {
       },
       isVerified: {
         type: DataTypes.BOOLEAN,
-        allowNull: false,
+        allowNull: true,
         defaultValue: false,
         field: "is_verified",
       },
       isActive: {
         type: DataTypes.BOOLEAN,
-        allowNull: false,
+        allowNull: true,
         defaultValue: true,
         field: "is_active",
       },
       roleId: {
         type: DataTypes.BIGINT,
-        allowNull: false,
+        allowNull: true,
         field: "role_id",
         references: {
           model: "roles",
           key: "id",
         },
       },
-      confirmationEmailToken: {
+      verificationToken: {
         type: DataTypes.STRING,
         allowNull: true,
-        field: "confirmation_email_token",
+        field: "verification_token",
       },
-      confirmationEmailTokenExpiry: {
+      verificationTokenExpiry: {
         type: DataTypes.DATE,
         allowNull: true,
-        field: "confirmation_email_token_expiry",
+        field: "verification_token_expiry",
       },
-      resetPasswordToken: {
+      forgotToken: {
         type: DataTypes.STRING,
         allowNull: true,
-        field: "reset_password_token",
+        field: "forgot_token",
       },
-      resetPasswordTokenExpiry: {
+      forgotTokenExpiry: {
         type: DataTypes.DATE,
         allowNull: true,
-        field: "reset_password_token_expiry",
+        field: "forgot_token_expiry",
       },
       createdAt: {
         type: DataTypes.DATE,

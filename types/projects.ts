@@ -20,7 +20,7 @@ export interface CreateProjectRequest {
   isArchive?: Boolean;
 }
 export interface UpdateProjectRequest {
-  name: string;
+  // name: string;
   description?: string;
   startDate: Date;
   endDate: Date;
@@ -53,4 +53,6 @@ export interface PaginationParams {
   isArchive?: boolean;
   tags?: string | string[];
   search?: string;
+  sortby?: string;
+  sortorder?: string;
 }

@@ -5,7 +5,7 @@ import {
   updateModule,
   deleteModule,
   listModule,
-} from "../controllers111/moduleController";
+} from "../controller/moduleController";
 import { authenticate } from "../middlewares/authMiddleware";
 import {
   createModuleSchema,
@@ -17,13 +17,13 @@ import { validateRequest } from "../middlewares/validationMiddleware";
 const router = Router();
 
 router.post(
-  "/",
+  "/create-module",
   authenticate(),
   validateRequest(createModuleSchema),
   createModule
 );
 
-router.get("/", authenticate(), listModule);
+router.get("/",   authenticate(), listModule);
 
 router.get(
   "/:id",
@@ -33,7 +33,7 @@ router.get(
 );
 
 router.put(
-  "/:id",
+  "/update-module/:id",
   authenticate(),
   validateRequest(updateModuleSchema),
   updateModule

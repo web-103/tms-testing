@@ -2,10 +2,10 @@ import { Router } from "express";
 import {
   createTestSuite,
   listTestSuite,
-  updateTestSuite,
   getTestSuiteById,
   deleteTestSuite,
-} from "../controllers111/testSuitsController";
+  updateTestSuite
+} from "../controller/testsuiteController";
 import { authenticate } from "../middlewares/authMiddleware";
 import {
   createTestSuitsSchema,
@@ -17,7 +17,7 @@ import { validateRequest } from "../middlewares/validationMiddleware";
 const router = Router();
 
 router.post(
-  "/",
+  "/create-testsuite",
   authenticate(),
   validateRequest(createTestSuitsSchema),
   createTestSuite
@@ -26,7 +26,7 @@ router.post(
 router.get("/", authenticate(), listTestSuite);
 
 router.put(
-  "/:id",
+  "/update-testsuite/:id",
   authenticate(),
   validateRequest(updateTestSuitsSchema),
   updateTestSuite
@@ -38,6 +38,6 @@ router.get(
   getTestSuiteById
 );
 
-router.delete("/:id", authenticate(), deleteTestSuite);
+router.delete("/delete-testsuite/:id", authenticate(), deleteTestSuite);
 
 export default router;

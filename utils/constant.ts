@@ -1,6 +1,31 @@
 export const CONSTANT = {
-  SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY: "24h",
   INTERNAL_SERVER_ERROR: "Internal server error.",
+  AUTH: {
+    EMAIL_REQUIRED: "Email is required.",
+    PASSWORD_REQUIRED: "Password is required.",
+    PASSWORD_INVALID: "Password format is invalid.",
+    EMAIL_INVALID: "Email format is invalid.",
+    EMAIL_ALREADY_EXIST: "This email is already registered.",
+    SUCCESS_USER_REGISTER: "User registered successfully.",
+    SUCCESS_USER_LOGIN: "User login successful.",
+    INTERNAL_SERVER_ERROR: "Internal server error.",
+    USER_NOT_VERIFIED: "User is not verified.",
+    INVALID_EMAIL_OR_PASSWORD: "Invalid email or password.",
+    TOKEN_REQUIRED: "Token is required.",
+    INVALID_TOKEN: "Invalid or expired token.",
+    TOKEN_EXPIRED: "Token has expired.",
+    EMAIL_VERIFIED: "Email verified successfully.",
+    EMAIL_VERIFIED_SUCCESS: "Your email has been successfully verified.",
+    USER_NOT_FOUND: "User not found.",
+    PASSWORD_RESET_EMAIL_SENT:
+      "Password reset link has been sent to your email.",
+    TOKEN_AND_PASSWORD_REQUIRED: "Token and new password are required.",
+    PASSWORD_RESET_SUCCESS: "Password reset successfully.",
+    PASSWORDS_REQUIRED: "Current and new passwords are required.",
+    OLD_PASSWORD_INCORRECT: "The current password is incorrect.",
+    PASSWORD_CHANGED: "Password changed successfully.",
+    PASSWORD_CHANGED_SUCCESS: "Your password has been updated successfully.",
+  },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
     MOUDLE_FETCH_FAILED: "Failed to fetch Modules.",
@@ -10,6 +35,7 @@ export const CONSTANT = {
     MODULE_ALREADY_EXISTS: "A module with that name already exists.",
     MODULE_CREATION_SUCCESS: "Module created successfully.",
     MODULE_UPDATE_SUCCESS: "Module updated successfully.",
+    MODULE_CREATION_FAILED: "Module Creation Failed",
   },
   TEST_SUITS: {
     TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suits.",
@@ -21,6 +47,72 @@ export const CONSTANT = {
     TEST_SUITS_CREATION_SUCCESS: "Test Suits created successfully.",
     TEST_SUITS_UPDATE_SUCCESS: "Test Suits updated successfully.",
   },
+  PLAN: {
+    PLAN_ALREADY_EXISTS: "Plan already exists.",
+    PLAN_CREATION_SUCCESS: "Plan created successfully.",
+    PLAN_CREATION_FAILED: "Failed to create plan.",
+    PLAN_FETCH_SUCCESS: "Plans fetched successfully.",
+    PLAN_FETCH_FAILED: "Failed to fetch plans.",
+    PLAN_FETCH_BY_ID_SUCCESS: "Plan fetched successfully.",
+    PLAN_FETCH_BY_ID_FAILED: "Failed to fetch plan.",
+    PLAN_NOT_FOUND: "Plan not found.",
+    PLAN_UPDATE_SUCCESS: "Plan updated successfully.",
+    PLAN_UPDATE_FAILED: "Failed to update plan.",
+    PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
+    PLAN_DELETE_FAILED: "Failed to delete plan.",
+  },
+  PERMISSION: {
+    PERMISSION_ALREADY_EXISTS: "Permission already exists.",
+    PERMISSION_CREATION_SUCCESS: "Permission created successfully.",
+    PERMISSION_CREATION_FAILED: "Failed to create permission.",
+    PERMISSION_FETCH_SUCCESS: "Permissions fetched successfully.",
+    PERMISSION_FETCH_FAILED: "Failed to fetch permissions.",
+    PERMISSION_FETCH_BY_ID_SUCCESS: "Permission fetched successfully.",
+    PERMISSION_FETCH_BY_ID_FAILED: "Failed to fetch permission.",
+    PERMISSION_NOT_FOUND: "Permission not found.",
+    PERMISSION_UPDATE_SUCCESS: "Permission updated successfully.",
+    PERMISSION_UPDATE_FAILED: "Failed to update permission.",
+    PERMISSION_DELETE_SUCCESS: "Permission deleted successfully.",
+    PERMISSION_DELETE_FAILED: "Failed to delete permission.",
+    PERMISSION_DELETE_BLOCKED: "Cannot delete permission assigned to roles.",
+  },
+  ROLE_PERMISSION: {
+    ROLE_PERMISSION_ALREADY_EXISTS:
+      "This permission is already assigned to the role.",
+    ROLE_PERMISSION_CREATION_SUCCESS:
+      "Permission assigned to role successfully.",
+    ROLE_PERMISSION_CREATION_FAILED: "Failed to assign permission to role.",
+    ROLE_PERMISSION_FETCH_SUCCESS:
+      "Role–Permission records fetched successfully.",
+    ROLE_PERMISSION_FETCH_FAILED: "Failed to fetch role–permission records.",
+    ROLE_PERMISSION_FETCH_BY_ID_SUCCESS:
+      "Role–Permission record fetched successfully.",
+    ROLE_PERMISSION_FETCH_BY_ID_FAILED:
+      "Failed to fetch role–permission record.",
+    ROLE_PERMISSION_NOT_FOUND: "Role–Permission record not found.",
+    ROLE_PERMISSION_UPDATE_SUCCESS:
+      "Role–Permission record updated successfully.",
+    ROLE_PERMISSION_UPDATE_FAILED: "Failed to update role–permission record.",
+    ROLE_PERMISSION_DELETE_SUCCESS:
+      "Permission unassigned from role successfully.",
+    ROLE_PERMISSION_DELETE_FAILED: "Failed to unassign permission from role.",
+  },
+  ROLE: {
+    ROLE_ALREADY_EXISTS: "A Role with that name already exists.",
+    ROLE_CREATION_SUCCESS: "Role created successfully.",
+    ROLE_CREATION_FAILED: "Failed to create Role.",
+    ROLE_FETCH_SUCCESS: "Roles fetched successfully.",
+    ROLE_FETCH_FAILED: "Failed to fetch Roles.",
+    ROLE_FETCH_BY_ID_SUCCESS: "Role fetched successfully.",
+    ROLE_FETCH_BY_ID_FAILED: "Failed to fetch Role.",
+    ROLE_NOT_FOUND: "Role not found.",
+    ROLE_UPDATE_SUCCESS: "Role updated successfully.",
+    ROLE_UPDATE_FAILED: "Failed to update Role.",
+    ROLE_DELETE_SUCCESS: "Role deleted successfully.",
+    ROLE_DELETE_FAILED: "Failed to delete Role.",
+    ROLE_SERVER_ERROR: "Internal server error.",
+    ROLE_ALREADY_ASSIGNED: "Role Is alerady assigned to the user.",
+  },
 };
 
 export const _statuscode = {
@@ -28,6 +120,7 @@ export const _statuscode = {
   CREATED: 201,
   ERROR: 500,
   BAD_REQUEST: 400,
+  NOT_FOUND: 404,
 };
 
 export const USER = {
@@ -106,6 +199,12 @@ export const PROJECT = {
   PROJECT_DELETE_SUCCESS: "Project deleted successfully.",
   PROJECT_DELETE_FAILED: "Failed to delete project.",
   PROJECT_NOT_FOUND: "Project not found.",
+};
+
+export const ROLE = {
+  SUPER_ADMIN: "Super Admin",
+  CLIENT_ADMIN: "Client Admin",
+  NORMAL_DEVELOPER: "Normal User",
 };
 
 export const PLAN = {

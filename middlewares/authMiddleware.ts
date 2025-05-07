@@ -1,11 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-import { _error } from "../utils/responseHandler";
+import { _error, handleError } from "../utils/responseHandler";
 import { User } from "../models111/users";
 import { _statuscode } from "../utils/helper";
 import { Permission } from "../models111/permissions";
 import { RolePermission } from "../models111/RolePermission";
-import { MIDDLEWARE } from "../utils/constant";
+import { MIDDLEWARE, ROLE } from "../utils/constant";
+import models from "../models/index";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -44,7 +45,6 @@ export const authenticate = () => {
       let decoded: any;
       try {
         decoded = jwt.verify(token, process.env.JWT_SECRET as string);
-        console.log("decoded  ", decoded);
       } catch (err: any) {
         if (err.name === "TokenExpiredError") {
           return _error(
@@ -63,7 +63,10 @@ export const authenticate = () => {
       }
 
       // Fetch user from DB
-      const user = await User.findById(decoded.id);
+      // const user = await User.findById(decoded.id);
+
+      const user = await models.Users.findByPk(decoded.id);
+
       if (!user) {
         return _error(
           res,
@@ -75,11 +78,54 @@ export const authenticate = () => {
 
       // Attach user info to request object
       req.user = {
-        id: "5",
+        id: user.id,
         email: user.email,
-        roleId: user.roleId._id.toString(),
+        roleId: user?.roleId?.toString(),
       };
 
+      const isAdmin = await models.Roles.findOne({
+        where: {
+          id: user.roleId,
+          deletedAt: null,
+        },
+      });
+
+      
+      if(isAdmin.name === ROLE.SUPER_ADMIN){
+        return next();
+      }
+      
+      if (!req.user) {
+        return handleError(
+          res,
+          MIDDLEWARE.UNAUTHORIZED,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          MIDDLEWARE.UNAUTHORIZED
+        );
+      }
+      const path = req.originalUrl;
+      const permissionKey = `${path}`;
+
+      const permission = await models.Permissions.findOne({
+        where: {
+          key: permissionKey,
+          isActive: true,
+          deletedAt: null,
+        },
+      });
+
+      if (!permission) {
+        return handleError(
+          res,
+          MIDDLEWARE.UNAUTHORIZED,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          MIDDLEWARE.UNAUTHORIZED
+        );
+      }
       next();
     } catch (err) {
       console.error("Authentication error:", err);

@@ -1,22 +1,21 @@
 import { Router } from "express";
-import { authenticate, authorize } from "../middlewares/authMiddleware";
-import {
-  updateProject,
-  getProjectById,
-  getProjects,
-  deleteProject,
-} from "../controllers111/projectController";
+import { authenticate } from "../middlewares/authMiddleware";
 import {
   createProjectSchema,
   updateProjectSchema,
   getProjectByIdSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
-import { createProject } from "../controller/projectController";
+import {
+  createProject,
+  listProjects,
+  updateProject,
+  deleteProject,
+  viewProject,
+} from "../controller/projectController";
 
 const router = Router();
 
-// POST_/api/projects/create-project
 router.post(
   "/create-project",
   authenticate(),
@@ -24,25 +23,22 @@ router.post(
   createProject
 );
 
-// PUT_/api/projects/update-project
 router.put(
-  "/update-project/:id",
+  " /:id",
   authenticate(),
   validateRequest(updateProjectSchema),
   updateProject
 );
 
-// DELETE_/api/projects/delete-project
 router.delete("/delete-project/:id", authenticate(), deleteProject);
 
-// GET_/api/projects
 router.get(
   "/:id",
   authenticate(),
   validateRequest(getProjectByIdSchema),
-  getProjectById
+  viewProject
 );
 
-router.get("/", authenticate(), getProjects);
+router.get("/", authenticate(), listProjects);
 
 export default router;

@@ -4,13 +4,20 @@ import { _error, handleError, handleSuccess } from "../utils/responseHandler";
 import models from "../models/index";
 import { PROJECT } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
-import { _getError, _statuscode } from "../utils/helper";
+import {
+  _getError,
+  _statuscode,
+  createSearchCondition,
+  SortOrder,
+} from "../utils/helper";
 import {
   CreateProjectRequest,
   PaginationParams,
   ProjectResponse,
+  UpdateProjectRequest,
 } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
+import { model } from "mongoose";
 
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
@@ -19,7 +26,7 @@ export const createProject = async (
   try {
     const body: CreateProjectRequest = req.body;
 
-    const existing = await models.Project.findOne({
+    const existing = await models.Projects.findOne({
       where: {
         name: body.name,
         deletedAt: null,
@@ -37,7 +44,7 @@ export const createProject = async (
       );
     }
 
-    await models.Project.create({
+    await models.Projects.create({
       ...body,
       createdBy: +req.user.id,
       isArchived: true,
@@ -69,8 +76,56 @@ export const listProjects = async (
   res: Response
 ) => {
   try {
-    const { page, size, isArchive, tags, search } = req.query;
+    const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
+
+    let whereCondition = {};
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+        "tags",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const projects = await models.Projects.findAndCountAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt"],
+      },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    handleSuccess(
+      res,
+      "Project Fetched successfully",
+      getPaginationData({ ...projects }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "Project listing"
+    );
   } catch (error) {
     console.error("list project error:", error);
     return handleError(
@@ -80,6 +135,157 @@ export const listProjects = async (
       {},
       _statuscode.SERVER_ERROR,
       "List All Projects"
+    );
+  }
+};
+
+export const viewProject = async (
+  req: Request<{ id: string }>,
+  res: Response<ProjectResponse | ErrorResponse>
+) => {
+  try {
+    const { id } = req.params;
+
+    const project = await models.Projects.findOne({
+      where: {
+        deletedAt: null,
+        id,
+      },
+    });
+
+    handleSuccess(
+      res,
+      PROJECT.PROJECT_FETCH_BY_ID_SUCCESS,
+      project,
+      {},
+      _statuscode.SUCCESS,
+      "Get Project by ID"
+    );
+  } catch (error) {
+    console.log("Error in getting project by id", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get Project by ID"
+    );
+  }
+};
+
+export const deleteProject = async (
+  req: Request<{ id: string }>,
+  res: Response<{ id: string } | ErrorResponse>
+) => {
+  try {
+    const { id } = req.params;
+
+    const project = await models.Projects.findOne({
+      where: {
+        id,
+        deletedAt: null,
+      },
+    });
+
+    if (!project) {
+      return handleError(
+        res,
+        PROJECT.PROJECT_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.SUCCESS,
+        "Delete Project"
+      );
+    }
+
+    await models.Projects.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      PROJECT.PROJECT_DELETE_SUCCESS,
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Delete Project"
+    );
+  } catch (error) {
+    console.log("Error in delete project", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete Project"
+    );
+  }
+};
+
+export const updateProject = async (
+  req: Request<{ id: string }, {}, UpdateProjectRequest>,
+  res: Response<ProjectResponse | ErrorResponse>
+) => {
+  try {
+    const { id } = req.params;
+
+    const body = req.body;
+
+    const project = await models.Projects.findOne({
+      where: {
+        id,
+        deletedAt: null,
+      },
+    });
+
+    if (!project) {
+      return handleError(
+        res,
+        PROJECT.PROJECT_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.SUCCESS,
+        "Update Project"
+      );
+    }
+
+    await models.Projects.update(
+      {
+        ...body,
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      PROJECT.PROJECT_UPDATE_SUCCESS,
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Update Project"
+    );
+  } catch (error) {
+    console.log("Error in update project", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Update Project"
     );
   }
 };

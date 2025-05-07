@@ -1,0 +1,283 @@
+import { Request, Response } from "express";
+import {
+  _success,
+  _error,
+  handleSuccess,
+  handleError,
+} from "../utils/responseHandler";
+import {
+  CreateRoleRequest,
+  UpdateRoleRequest,
+} from "../types/roles";
+import { getPagination, getPaginationData } from "../utils/pagination";
+import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
+import { AUTH, CONSTANT } from "../utils/constant";
+import models from "../models/index";
+import { PaginationParams } from "types/projects";
+
+export const createRole = async (
+  req: Request<{}, {}, CreateRoleRequest>,
+  res: Response
+) => {
+  try {
+    const { name, description } = req.body;
+
+    const existingRole = await models.Roles.findOne({
+      where: {
+        name: name,
+        deletedAt: null,
+      },
+    });
+
+    if (existingRole) {
+      return handleError(
+        res,
+        CONSTANT.ROLE.ROLE_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        CONSTANT.ROLE.ROLE_ALREADY_EXISTS
+      );
+    }
+
+    const newRole = await models.Roles.create({
+      name,
+      description,
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.ROLE.ROLE_CREATION_SUCCESS,
+      newRole,
+      {},
+      _statuscode.SUCCESS,
+      "Create Role"
+    );
+  } catch (err: any) {
+    console.log("error ", err);
+
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Create Role"
+    );
+  }
+};
+
+export const getRoles = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const { page, size, search, sortby, sortorder } = req.query;
+    const { limit, offset } = getPagination(+page, +size);
+
+    let whereCondition = {};
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const roles = await models.Roles.findAndCountAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt"],
+      },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    return handleSuccess(
+      res,
+      "Roles Fetched successfully",
+      getPaginationData({ ...roles }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "Roles listing"
+    );
+  } catch (err: any) {
+    console.error("Error Listing Roles Details", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get Roles List"
+    );
+  }
+};
+
+export const listRoles = async(req: Request, res: Response) => {
+  
+  const roles = await models.Roles.findAndCountAll({
+    where: {
+      deletedAt: null
+    },
+  }); 
+  return handleSuccess(
+    res,
+    CONSTANT.ROLE.ROLE_UPDATE_SUCCESS,
+    roles,
+    {},
+    _statuscode.SUCCESS,
+    "List DropDown Role"
+  );
+}
+export const updateRole = async (
+  req: Request<{ id: string }, {}, UpdateRoleRequest>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const { name, description, isActive } = req.body;
+
+    const updatedRole = await models.Roles.update(
+      { name, description, isActive },
+      {
+        where: {
+          id: id,
+        },
+      }
+    );
+
+    if (!updatedRole) {
+      return handleError(
+        res,
+        CONSTANT.ROLE.ROLE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Role"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      CONSTANT.ROLE.ROLE_UPDATE_SUCCESS,
+      "",
+      {},
+      _statuscode.SUCCESS,
+      "Update Role"
+    );
+  } catch (err: any) {
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} -  Updating Role`,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Role"
+    );
+  }
+};
+
+export const deleteRole = async (
+  req: Request<{ id: string }>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    const isRoleExists = await models.Roles.findOne({
+      where: {
+        id: id,
+        deletedAt: null,
+      },
+    });
+
+    if (!isRoleExists) {
+      return handleError(
+        res,
+        CONSTANT.ROLE.ROLE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "delete Role"
+      );
+    }
+
+    const usersWithRole = await models.RolePermissions.findOne({
+      where: {
+        roleId: id,
+      },
+    });
+
+    if (usersWithRole) {
+      return handleError(
+        res,
+        CONSTANT.ROLE.ROLE_ALREADY_ASSIGNED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "delete Role"
+      );
+    }
+
+    const role = await models.Roles.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          id: id,
+        },
+      }
+    );
+
+    if (!role) {
+      return handleError(
+        res,
+        CONSTANT.ROLE.ROLE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Role"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      CONSTANT.ROLE.ROLE_DELETE_SUCCESS,
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Delete Role"
+    );
+  } catch (err: any) {
+    return handleError(
+      res,
+      CONSTANT.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Role"
+    );
+  }
+};

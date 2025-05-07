@@ -4,17 +4,32 @@ import {
   getRoles,
   updateRole,
   deleteRole,
-} from "../controllers111/roleController";
+  listRoles
+} from "../controller/roleController";
 import { authenticate } from "../middlewares/authMiddleware";
+import { createRoleSchema, updateRoleSchema } from "../validators/index";
+import { validateRequest } from "../middlewares/validationMiddleware";
 
 const router = Router();
 
-router.post("/", createRole);
+router.post(
+  "/create-role",
+  authenticate(),
+  validateRequest(createRoleSchema),
+  createRole
+);
 
-router.get("/", authenticate(), getRoles);
+router.get("/list", authenticate(), getRoles);
 
-router.put("/:id", authenticate(), updateRole);
+router.put(
+  "/update-role/:id",
+  authenticate(),
+  validateRequest(updateRoleSchema),
+  updateRole
+);
 
 router.delete("/:id", authenticate(), deleteRole);
+
+router.get("/", authenticate(), listRoles)
 
 export default router;

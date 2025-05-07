@@ -4,19 +4,34 @@ import {
   getRolePermissions,
   updateRolePermissionStatus,
   revokePermissionFromRole,
-} from "../controllers111/rolePermissionController";
+} from "../controller/rolePermissionController";
 import { authenticate } from "../middlewares/authMiddleware";
+import {
+  assignRolePermissionSchema,
+  updateRolePermissionSchema,
+} from "../validators/index";
+import { validateRequest } from "../middlewares/validationMiddleware";
 
 const router = Router();
 
 // Assign permission to a role
-router.post("/", authenticate(), assignPermissionToRole);
+router.post(
+  "/",
+  authenticate(),
+  validateRequest(assignRolePermissionSchema),
+  assignPermissionToRole
+);
 
 // Get all permissions for a specific role
-router.get("/:roleId", authenticate(), getRolePermissions);
+router.get("/", authenticate(), getRolePermissions);
 
 // Update status of a role-permission mapping
-router.put("/:id", authenticate(), updateRolePermissionStatus);
+router.put(
+  "/:id",
+  authenticate(),
+  validateRequest(updateRolePermissionSchema),
+  updateRolePermissionStatus
+);
 
 // Soft delete (revoke) a permission from a role
 router.delete("/:id", authenticate(), revokePermissionFromRole);

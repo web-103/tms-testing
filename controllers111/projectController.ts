@@ -200,7 +200,7 @@ export const updateProject = async (
 ) => {
   try {
     const { id } = req.params;
-    const { name, description, startDate, endDate, tags, isArchive } = req.body;
+    const { description, startDate, endDate, tags, isArchive } = req.body;
 
     const proj = await Project.findOne({ _id: id, deletedAt: null });
     if (!proj) {
@@ -215,24 +215,24 @@ export const updateProject = async (
     }
 
     // Check for duplicate name
-    if (name && name.trim() !== proj.name) {
-      const existing = await Project.findOne({
-        name: name.trim(),
-        deletedAt: null,
-      });
-      if (existing) {
-        return handleError(
-          res,
-          PROJECT.PROJECT_ALREADY_EXISTS,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Update Project"
-        );
-      }
-    }
+    // if (name && name.trim() !== proj.name) {
+    //   const existing = await Project.findOne({
+    //     name: name.trim(),
+    //     deletedAt: null,
+    //   });
+    //   if (existing) {
+    //     return handleError(
+    //       res,
+    //       PROJECT.PROJECT_ALREADY_EXISTS,
+    //       req.body,
+    //       {},
+    //       _statuscode.BAD_REQUEST,
+    //       "Update Project"
+    //     );
+    //   }
+    // }
 
-    proj.name = name?.trim() || proj.name;
+    // proj.name = name?.trim() || proj.name;
     proj.description = description?.trim() ?? proj.description;
     proj.startDate = startDate ? new Date(startDate) : proj.startDate;
     proj.endDate = endDate ? new Date(endDate) : proj.endDate;

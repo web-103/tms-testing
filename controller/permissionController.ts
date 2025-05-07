@@ -1,0 +1,305 @@
+import { Request, Response } from "express";
+import { handleError, handleSuccess } from "../utils/responseHandler";
+import models from "../models/index";
+import {
+  CreatePermissionRequest,
+  UpdatePermissionRequest,
+  PermissionResponse,
+  PaginationParams,
+} from "../types/permission";
+import {
+  _getError,
+  _statuscode,
+  createSearchCondition,
+  SortOrder,
+} from "../utils/helper";
+import { CONSTANT } from "../utils/constant";
+import { getPagination, getPaginationData } from "../utils/pagination";
+
+export const createPermission = async (
+  req: Request<{}, {}, CreatePermissionRequest>,
+  res: Response
+) => {
+  try {
+    const { name, key, description, method } = req.body;
+
+    const Op = models.Sequelize.Op;
+    const existing = await models.Permissions.findOne({
+      where: {
+        deletedAt: null,
+        method: method ?? null,
+        [Op.or]: [{ name }, { key }],
+      },
+    });
+
+    if (existing) {
+      return handleError(
+        res,
+        CONSTANT.PERMISSION.PERMISSION_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Permission"
+      );
+    }
+
+    // Create new permission
+    const perm = await models.Permissions.create({
+      name,
+      key,
+      description,
+      method,
+      isActive: true,
+    });
+
+    const payload: PermissionResponse = {
+      id: perm.id,
+      name: perm.name,
+      key: perm.key,
+      description: perm.description,
+      isActive: perm.isActive,
+      createdAt: perm.createdAt,
+    };
+
+    return handleSuccess(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_CREATION_SUCCESS,
+      payload,
+      {},
+      _statuscode.SUCCESS,
+      "Create Permission"
+    );
+  } catch (err: any) {
+    return handleError(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_CREATION_FAILED,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Create Permission"
+    );
+  }
+};
+
+export const getPermissions = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const { page, size, isActive, method, search, sortby, sortorder } =
+      req.query;
+    const { limit, offset } = getPagination(page, size);
+
+    let whereCondition: any = { deletedAt: null };
+
+    if (typeof isActive !== "undefined") {
+      whereCondition.isActive = isActive === "true";
+    }
+    if (method) {
+      whereCondition.method = method;
+    }
+
+    if (typeof search === "string" && search.trim()) {
+      const searchCond = createSearchCondition(search.trim(), ["name", "key"]);
+      whereCondition = { ...whereCondition, ...searchCond };
+    }
+
+    // Sorting
+    const sortField = typeof sortby === "string" ? sortby : "createdAt";
+    const sortDir: SortOrder =
+      sortorder === SortOrder.ASC || sortorder === SortOrder.DESC
+        ? (sortorder as SortOrder)
+        : SortOrder.DESC;
+
+    // Fetch & count
+    const perms = await models.Permissions.findAndCountAll({
+      where: whereCondition,
+      limit,
+      offset,
+      order: [[sortField, sortDir]],
+      distinct: true,
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_FETCH_SUCCESS,
+      getPaginationData({ ...perms }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "List Permissions"
+    );
+  } catch (err: any) {
+    console.error("Error fetching permissions:", err);
+    return handleError(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_FETCH_FAILED,
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Permissions"
+    );
+  }
+};
+
+export const getPermissionById = async (
+  req: Request<{ id: string }>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    const perm = await models.Permissions.findOne({
+      where: { id: +id, deletedAt: null },
+    });
+    if (!perm) {
+      return handleError(
+        res,
+        CONSTANT.PERMISSION.PERMISSION_NOT_FOUND,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Get Permission"
+      );
+    }
+
+    const payload: PermissionResponse = {
+      id: perm.id,
+      name: perm.name,
+      key: perm.key,
+      description: perm.description,
+      isActive: perm.isActive,
+      createdAt: perm.createdAt,
+    };
+
+    return handleSuccess(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_FETCH_BY_ID_SUCCESS,
+      payload,
+      {},
+      _statuscode.SUCCESS,
+      "Get Permission"
+    );
+  } catch (err: any) {
+    return handleError(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_FETCH_BY_ID_FAILED,
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get Permission"
+    );
+  }
+};
+
+export const updatePermission = async (
+  req: Request<{ id: string }, {}, UpdatePermissionRequest>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const { name, key, description, isActive, method } = req.body;
+
+    const perm = await models.Permissions.findByPk(id);
+    if (!perm || perm.deletedAt) {
+      return handleError(
+        res,
+        CONSTANT.PERMISSION.PERMISSION_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Permission"
+      );
+    }
+
+    await perm.update({
+      name,
+      key,
+      description,
+      isActive: isActive,
+      method,
+    });
+
+    const payload: PermissionResponse = {
+      id: perm.id,
+      name: perm.name,
+      key: perm.key,
+      description: perm.description,
+      isActive: perm.isActive,
+      createdAt: perm.createdAt,
+    };
+
+    return handleSuccess(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_UPDATE_SUCCESS,
+      payload,
+      {},
+      _statuscode.SUCCESS,
+      "Update Permission"
+    );
+  } catch (err: any) {
+    return handleError(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_UPDATE_FAILED,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Update Permission"
+    );
+  }
+};
+
+export const deletePermission = async (
+  req: Request<{ id: string }>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    // Prevent deletion if assigned
+    const assigned = await models.RolePermissions.findOne({
+      where: { permissionId: +id, deletedAt: null },
+    });
+    if (assigned) {
+      return handleError(
+        res,
+        CONSTANT.PERMISSION.PERMISSION_DELETE_BLOCKED,
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Delete Permission"
+      );
+    }
+
+    const perm = await models.Permissions.findByPk(id);
+    if (!perm || perm.deletedAt) {
+      return handleError(
+        res,
+        CONSTANT.PERMISSION.PERMISSION_NOT_FOUND,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Permission"
+      );
+    }
+
+    await perm.update({ deletedAt: new Date() });
+
+    return handleSuccess(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_DELETE_SUCCESS,
+      { id: perm.id },
+      {},
+      _statuscode.SUCCESS,
+      "Delete Permission"
+    );
+  } catch (err: any) {
+    return handleError(
+      res,
+      CONSTANT.PERMISSION.PERMISSION_DELETE_FAILED,
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete Permission"
+    );
+  }
+};
