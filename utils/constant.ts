@@ -112,7 +112,7 @@ export const CONSTANT = {
     ROLE_DELETE_FAILED: "Failed to delete Role.",
     ROLE_SERVER_ERROR: "Internal server error.",
     ROLE_ALREADY_ASSIGNED: "Role Is alerady assigned to the user.",
-  }
+  },
 };
 
 export const _statuscode = {
@@ -199,6 +199,12 @@ export const PROJECT = {
   PROJECT_DELETE_SUCCESS: "Project deleted successfully.",
   PROJECT_DELETE_FAILED: "Failed to delete project.",
   PROJECT_NOT_FOUND: "Project not found.",
+};
+
+export const ROLE = {
+  SUPER_ADMIN: "Super Admin",
+  CLIENT_ADMIN: "Client Admin",
+  NORMAL_DEVELOPER: "Normal User",
 };
 
 export const PLAN = {
