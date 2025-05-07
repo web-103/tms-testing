@@ -102,7 +102,7 @@ export const getRoles = async (
       orderby = [[sortByString, sortOrderString]];
     }
 
-    const modules = await models.Roles.findAndCountAll({
+    const roles = await models.Roles.findAndCountAll({
       where: whereCondition,
       attributes: {
         exclude: ["updatedAt", "deletedAt"],
@@ -116,7 +116,7 @@ export const getRoles = async (
     return handleSuccess(
       res,
       "Roles Fetched successfully",
-      getPaginationData({ ...modules }, +page, limit),
+      getPaginationData({ ...roles }, +page, limit),
       {},
       _statuscode.SUCCESS,
       "Roles listing"
@@ -134,6 +134,22 @@ export const getRoles = async (
   }
 };
 
+export const listRoles = async(req: Request, res: Response) => {
+  
+  const roles = await models.Roles.findAndCountAll({
+    where: {
+      deletedAt: null
+    },
+  }); 
+  return handleSuccess(
+    res,
+    CONSTANT.ROLE.ROLE_UPDATE_SUCCESS,
+    roles,
+    {},
+    _statuscode.SUCCESS,
+    "List DropDown Role"
+  );
+}
 export const updateRole = async (
   req: Request<{ id: string }, {}, UpdateRoleRequest>,
   res: Response
