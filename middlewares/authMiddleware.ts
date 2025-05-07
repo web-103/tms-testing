@@ -7,6 +7,7 @@ import { Permission } from "../models111/permissions";
 import { RolePermission } from "../models111/RolePermission";
 import { MIDDLEWARE, ROLE } from "../utils/constant";
 import models from "../models/index";
+import { Op } from "sequelize";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -15,6 +16,7 @@ declare module "express-serve-static-core" {
       id: string;
       email: string;
       roleId: string;
+      isAdmin: boolean;
     };
   }
 }
@@ -76,12 +78,13 @@ export const authenticate = () => {
         );
       }
 
-      // Attach user info to request object
       req.user = {
         id: user.id,
         email: user.email,
         roleId: user?.roleId?.toString(),
+        isAdmin: false 
       };
+
 
       const isAdmin = await models.Roles.findOne({
         where: {
@@ -92,6 +95,7 @@ export const authenticate = () => {
 
       
       if(isAdmin.name === ROLE.SUPER_ADMIN){
+        req.user.isAdmin = true; 
         return next();
       }
       
@@ -105,18 +109,22 @@ export const authenticate = () => {
           MIDDLEWARE.UNAUTHORIZED
         );
       }
-      const path = req.originalUrl;
-      const permissionKey = `${path}`;
 
-      const permission = await models.Permissions.findOne({
+      const path = req.originalUrl;
+      const routePath = ''.split('/')[0];
+      
+      const permissions = await models.Permissions.findAll({
         where: {
-          key: permissionKey,
           isActive: true,
           deletedAt: null,
-        },
+          [Op.or]: [
+            { key: routePath },
+            { key: { [Op.like]: '%/:id' } } 
+          ]
+        }
       });
 
-      if (!permission) {
+      if (!permissions) {
         return handleError(
           res,
           MIDDLEWARE.UNAUTHORIZED,
