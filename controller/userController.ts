@@ -53,6 +53,15 @@ export const createUser = async (req: Request, res: Response) => {
     const hashedPassword = await hashPassword(password);
 
     const clientId = req.user.id;
+    const confirmEmailToken = generateRandomToken();
+    const verificationTokenExpiryHours = parseInt(
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      10
+    );
+
+    const tokenExpiry = new Date();
+
+    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
     const newUser = await models.Users.create({
       firstName,
@@ -62,8 +71,10 @@ export const createUser = async (req: Request, res: Response) => {
       password: hashedPassword,
       roleId,
       clientId,
+      verificationToken: confirmEmailToken,
+      verificationTokenExpiry: tokenExpiry,
     });
-    const confirmEmailToken = generateRandomToken();
+
 
     const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
     sendEmail(
