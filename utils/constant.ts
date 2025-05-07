@@ -223,7 +223,7 @@ export const PROJECT = {
 export const ROLE = {
   SUPER_ADMIN: "Super Admin",
   CLIENT_ADMIN: "Client Admin",
-  NORMAL_DEVELOPER: "Normal User",
+  NORMAL_DEVELOPER: "User",
 };
 
 export const PLAN = {
