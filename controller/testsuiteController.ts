@@ -67,11 +67,11 @@ export const createTestSuite = async (
       description,
       moduleId,
       createdBy: userId,
-      testsuite_identifier: tempName
+      testsuiteIdentifier: tempName
     });
 
     const finalName = `${isModuleExist.project.name.split(" ")[0]}-TS-${newTestsuite.id}`;
-    newTestsuite.testsuite_identifier = finalName
+    newTestsuite.testsuiteIdentifier = finalName
     await newTestsuite.save();
 
     return handleSuccess(
