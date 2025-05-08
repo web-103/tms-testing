@@ -118,7 +118,6 @@ export const authenticate = () => {
       const segments = pathWithoutQuery.split("/").filter(Boolean); // ['api', 'users', '16']
 
       const exactPath = pathWithoutQuery;
-
       let dynamicPath: string | null = null;
       const lastSegment = segments[segments.length - 1];
 
@@ -130,7 +129,6 @@ export const authenticate = () => {
       if (dynamicPath) {
         conditions.push({ routeName: dynamicPath });
       }
-
       const permissions = await models.Permissions.findAll({
         where: {
           deletedAt: null,

@@ -134,6 +134,14 @@ export const CONSTANT = {
     USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
     USERS_FETCH_FAILED: "Failed to fetch users.",
   },
+  TEST_CASE: {
+    TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
+    TEST_CASES_FETCH_SUCCESS: "Test Cases fetched successfully.",
+    TEST_CASE_NOT_FOUND: "Test Case not found.",
+    TEST_CASE_FETCH_SUCCESS: "Test Case fetched successfully.",
+    TEST_CASE_UPDATE_SUCCESS: "Test Case updated successfully.",
+    TEST_CASE_DELETE_SUCCESS: "Test case deleted successfully.",
+  },
 };
 
 export const _statuscode = {
@@ -225,7 +233,7 @@ export const PROJECT = {
 export const ROLE = {
   SUPER_ADMIN: "Super Admin",
   CLIENT_ADMIN: "Client Admin",
-  NORMAL_DEVELOPER: "Normal User",
+  NORMAL_DEVELOPER: "User",
 };
 
 export const PLAN = {

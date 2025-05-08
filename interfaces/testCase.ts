@@ -5,6 +5,9 @@ export interface ITestCase extends BaseModelAttributes {
   createdBy: number;
   description?: string;
   expectedOutcome: string;
+  actualResult?: string;
+  testCaseIdentifier?: string;
+  testSuiteId:string
   isActive: boolean;
   isCompleted: boolean;
   moduleId: number;
@@ -27,6 +30,9 @@ export class TestCaseModel
   deletedAt?: Date | null;
   description?: string | null;
   expectedOutcome: string | null;
+  actualResult?: string;
+  testCaseIdentifier?: string;
+  testSuiteId:string;
   id: number | null;
   isActive: boolean | null;
   isCompleted: boolean | null;

@@ -23,7 +23,11 @@ import {
   updateTestSuitsSchema,
   getTestSuitsByIdSchema,
 } from "./testSuitsValidator";
-import { createPlanSchema, updatePlanSchema, updatePlanStatusSchema } from "./planValidators";
+import {
+  createPlanSchema,
+  updatePlanSchema,
+  updatePlanStatusSchema,
+} from "./planValidators";
 import {
   createPermissionSchema,
   updatePermissionSchema,
@@ -34,7 +38,10 @@ import {
 } from "./rolePermissionValidator";
 import { createRoleSchema, updateRoleSchema } from "./roleValidators";
 
-import { createTestCaseSchema } from "./testCaseValidator";
+import {
+  createTestCaseSchema,
+  updateTestCaseSchema,
+} from "./testCaseValidator";
 
 /**
  * Exporting All the Validation Schemas
@@ -63,5 +70,6 @@ export {
   createRoleSchema,
   updateRoleSchema,
   updatePlanStatusSchema,
-  createTestCaseSchema
+  createTestCaseSchema,
+  updateTestCaseSchema,
 };

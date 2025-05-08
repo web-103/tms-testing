@@ -36,6 +36,15 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
           key: "id",
         },
       },
+      testSuiteId: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        field: "test_suite_id",
+        references: {
+          model: "test_suites",
+          key: "id",
+        },
+      },
       description: {
         type: DataTypes.TEXT,
         allowNull: true,
@@ -48,6 +57,16 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
         type: DataTypes.TEXT,
         allowNull: true,
         field: "expected_outcome",
+      },
+      actualResult: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        field: "actual_result",
+      },
+      testCaseIdentifier: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        field: "test_case_identifier",
       },
       isActive: {
         type: DataTypes.BOOLEAN,
