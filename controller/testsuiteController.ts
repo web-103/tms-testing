@@ -95,7 +95,7 @@ export const listTestSuite = async (
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
-    let whereCondition = {};
+    let whereCondition = { deletedAt: null } ;
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [

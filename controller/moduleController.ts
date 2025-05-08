@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Op } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode } from "../utils/constant";
@@ -129,9 +129,23 @@ export const listModule = async (
     const modules = await models.Modules.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ["updatedAt", "deletedAt"],
+        exclude: ['updatedAt', 'deletedAt'],
+        include: [
+          [
+            Sequelize.literal(`(
+              SELECT COUNT(*)
+              FROM "test_suites" AS ts
+              WHERE ts."module_id" = "ModuleModel"."id"
+            )`),
+            'testSuitesCount'
+          ]
+        ]
       },
-      include: ["project"],
+      include: [
+        {
+          association: 'project', 
+        },
+      ],
       limit,
       offset,
       order: orderby,
