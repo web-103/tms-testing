@@ -68,7 +68,7 @@ export const createModule = async (
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
       newModule,
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create New Module"
     );
   } catch (err: any) {
@@ -92,7 +92,14 @@ export const listModule = async (
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
-    let whereCondition = {};
+    let whereCondition: {
+      deletedAt: null;
+      created_by?: string;
+    } = { deletedAt: null };
+
+    if (!req.user.isAdmin) {
+      whereCondition.created_by = req.user.id;
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [

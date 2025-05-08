@@ -35,11 +35,13 @@ export const authenticate = () => {
           : null;
 
       if (!token) {
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.TOKEN_REQUIRED,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.TOKEN_REQUIRED
         );
       }
 
@@ -49,18 +51,22 @@ export const authenticate = () => {
         decoded = jwt.verify(token, process.env.JWT_SECRET as string);
       } catch (err: any) {
         if (err.name === "TokenExpiredError") {
-          return _error(
+          return handleError(
             res,
             MIDDLEWARE.TOKEN_EXPIRED,
-            _statuscode.UNAUTHORIZED,
-            {}
+            req.body,
+            {},
+            _statuscode.UNAUTHORISED,
+            MIDDLEWARE.TOKEN_EXPIRED
           );
         }
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.INVALID_TOKEN,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.INVALID_TOKEN
         );
       }
 
@@ -70,11 +76,13 @@ export const authenticate = () => {
       const user = await models.Users.findByPk(decoded.id);
 
       if (!user) {
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.USER_NOT_FOUND,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.USER_NOT_FOUND
         );
       }
 
@@ -91,7 +99,6 @@ export const authenticate = () => {
           deletedAt: null,
         },
       });
-      return next();
 
       if (isAdmin.name === ROLE.SUPER_ADMIN) {
         req.user.isAdmin = true;
@@ -108,12 +115,11 @@ export const authenticate = () => {
           MIDDLEWARE.UNAUTHORIZED
         );
       }
+      const fullPath = req.originalUrl;
+      const pathWithoutQuery = fullPath.split("?")[0];
+      const segments = pathWithoutQuery.split("/").filter(Boolean); // ['api', 'users', '16']
 
-      const path = req.originalUrl;
-      const segments = path.split("/").filter(Boolean); // ['api', 'users', 'delete-user', '16']
-
-      // Try to match exact path
-      const exactPath = path;
+      const exactPath = pathWithoutQuery;
 
       let dynamicPath: string | null = null;
       const lastSegment = segments[segments.length - 1];
@@ -122,7 +128,6 @@ export const authenticate = () => {
         dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
       }
 
-      // Check permission keys
       const conditions = [{ key: exactPath }];
       if (dynamicPath) {
         conditions.push({ key: dynamicPath });
@@ -149,11 +154,13 @@ export const authenticate = () => {
       next();
     } catch (err) {
       console.error("Authentication error:", err);
-      return _error(
+      return handleError(
         res,
         MIDDLEWARE.AUTHENTICATION_ERROR,
+        req.body,
+        {},
         _statuscode.INTERNAL_SERVER_ERROR,
-        {}
+        MIDDLEWARE.AUTHENTICATION_ERROR
       );
     }
   };
@@ -176,7 +183,6 @@ export const authorize = () => {
 
       // Dynamically construct the key: METHOD + PATH
       const method = req.method.toUpperCase();
-      console.log("req.path", req.path);
       const path = req.originalUrl;
 
       const permissionKey = `${method}_${path}`;

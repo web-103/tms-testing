@@ -10,14 +10,16 @@ import {
   _getError,
   _statuscode,
   createSearchCondition,
+  generateRandomToken,
+  hashPassword,
   SortOrder,
 } from "../utils/helper";
-import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import { AUTH, CONSTANT } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
+import { sendEmail } from "../services/emailService";
+import { mails, mailsSubject } from "../services/emailTemplate";
 
 /**
  * Create a new user with:
@@ -27,9 +29,8 @@ import { PaginationParams } from "../types/plan";
  */
 export const createUser = async (req: Request, res: Response) => {
   try {
-    console.log("call here ??????");
-
-    const { firstName, lastName, email, roleId, phoneNumber } = req.body;
+    const { firstName, password, lastName, email, roleId, phoneNumber } =
+      req.body;
 
     const existingUser = await models.Users.findOne({
       where: {
@@ -47,11 +48,18 @@ export const createUser = async (req: Request, res: Response) => {
         "Create User Admin"
       );
     }
+    const hashedPassword = await hashPassword(password);
 
-    const generatedPassword = crypto.randomBytes(6).toString("hex");
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(generatedPassword, salt);
     const clientId = req.user.id;
+    const confirmEmailToken = generateRandomToken();
+    const verificationTokenExpiryHours = parseInt(
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      10
+    );
+
+    const tokenExpiry = new Date();
+
+    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
     const newUser = await models.Users.create({
       firstName,
@@ -61,8 +69,21 @@ export const createUser = async (req: Request, res: Response) => {
       password: hashedPassword,
       roleId,
       clientId,
+      verificationToken: confirmEmailToken,
+      verificationTokenExpiry: tokenExpiry,
     });
 
+
+    const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
+    sendEmail(
+      mails.VERIFY_EMAIL,
+      {
+        firstname: firstName,
+        verify_link: confirmationLink,
+        email,
+      },
+      mailsSubject.VERIFY_MAIL
+    );
     const userResponse = {
       id: newUser.id,
       firstName: newUser.firstName,
@@ -78,7 +99,7 @@ export const createUser = async (req: Request, res: Response) => {
       CONSTANT.USER.USER_CREATION_SUCCESS,
       userResponse,
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create User admin"
     );
   } catch (error) {
@@ -103,26 +124,24 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, email, roleId, phoneNumber } =
       req.body;
-      
-      const whereCondition: {
-        id: string;
-        deletedAt: null;
-        client_id?: string;
-      } = {
-        id: id,  // Use the id from req.params
-        deletedAt: null
-      };
-      
-      if (!req.user.isAdmin) {
-        whereCondition.client_id = req.user.id; 
-      }
-      
-      console.log('this sit he whrwe conditon', whereCondition);
+
+    const whereCondition: {
+      id: string;
+      deletedAt: null;
+      client_id?: string;
+    } = {
+      id: id, // Use the id from req.params
+      deletedAt: null,
+    };
+
+    if (!req.user.isAdmin) {
+      whereCondition.client_id = req.user.id;
+    }
+
     const userToUpdate = await models.Users.findOne({
-      where: whereCondition
+      where: whereCondition,
     });
-    console.log('this sit he whrwe conditon', whereCondition);
-    
+
     if (!userToUpdate) {
       return handleError(
         res,
@@ -191,7 +210,7 @@ export const deleteUser = async (req: Request, res: Response) => {
     const whereCondition: any = {
       id: id,
       deletedAt: null,
-      isActive: true
+      isActive: true,
     };
 
     if (!req.user.isAdmin) {
@@ -199,7 +218,7 @@ export const deleteUser = async (req: Request, res: Response) => {
     }
 
     const user = await models.Users.findOne({
-      where: whereCondition
+      where: whereCondition,
     });
 
     if (!user) {
@@ -322,8 +341,9 @@ export const getAllUsers = async (
     }
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
-        "name",
-        "description",
+        "first_name",
+        "last_name",
+        "email",
       ]);
       whereCondition = {
         ...whereCondition,

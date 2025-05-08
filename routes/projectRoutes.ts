@@ -24,7 +24,7 @@ router.post(
 );
 
 router.put(
-  " /:id",
+  "/:id",
   authenticate(),
   validateRequest(updateProjectSchema),
   updateProject

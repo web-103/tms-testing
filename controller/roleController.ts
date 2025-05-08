@@ -50,7 +50,7 @@ export const createRole = async (
       CONSTANT.ROLE.ROLE_CREATION_SUCCESS,
       newRole,
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create Role"
     );
   } catch (err: any) {

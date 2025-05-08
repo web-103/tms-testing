@@ -55,7 +55,7 @@ export const createProject = async (
       PROJECT.PROJECT_CREATION_SUCCESS,
       {},
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create Project"
     );
   } catch (error) {
@@ -79,8 +79,14 @@ export const listProjects = async (
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
-    let whereCondition = {};
+    let whereCondition: {
+      deletedAt: null;
+      createdBy?: string;
+    } = { deletedAt: null };
 
+    if (!req.user.isAdmin) {
+      whereCondition.createdBy = req.user.id;
+    }
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "name",
