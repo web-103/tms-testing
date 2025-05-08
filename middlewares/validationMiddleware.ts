@@ -33,7 +33,7 @@ export const validateRequest = (schema: Schema) => {
 
         return _error(res, JOIVALIDATION.VALIDATION_ERROR, 422, { errors });
       }
-
+      req.body = schemaError.value; 
       next();
     } catch (err) {
       return _error(res, JOIVALIDATION.INTERNAL_SERVER_ERROR, 500, {});

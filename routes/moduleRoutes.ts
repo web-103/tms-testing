@@ -39,6 +39,6 @@ router.put(
   updateModule
 );
 
-router.delete("/:id", authenticate(), deleteModule);
+router.delete("/delete-module/:id", authenticate(), deleteModule);
 
 export default router;

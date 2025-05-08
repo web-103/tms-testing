@@ -16,7 +16,7 @@ const router = Router();
 
 // Assign permission to a role
 router.post(
-  "/",
+  "/create-rolepermission",
   authenticate(),
   validateRequest(assignRolePermissionSchema),
   assignPermissionToRole
@@ -27,13 +27,13 @@ router.get("/", authenticate(), getRolePermissions);
 
 // Update status of a role-permission mapping
 router.put(
-  "/:id",
+  "/update-rolepermission/:id",
   authenticate(),
   validateRequest(updateRolePermissionSchema),
   updateRolePermissionStatus
 );
 
 // Soft delete (revoke) a permission from a role
-router.delete("/:id", authenticate(), revokePermissionFromRole);
+router.delete("/revoke-permission/:id", authenticate(), revokePermissionFromRole);
 
 export default router;

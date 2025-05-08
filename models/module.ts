@@ -1,4 +1,4 @@
-import { ModuleModel } from "../types/module";
+import { ModuleModel } from "../interfaces/module";
 import { DataTypes, Sequelize } from "sequelize";
 
 export default function (sequelize: Sequelize): typeof ModuleModel {
@@ -34,6 +34,11 @@ export default function (sequelize: Sequelize): typeof ModuleModel {
           model: "users",
           key: "id",
         },
+      },
+      moduleIdentifier : { 
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "module_identifier",
       },
       createdAt: {
         type: DataTypes.DATE,

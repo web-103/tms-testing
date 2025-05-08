@@ -27,6 +27,7 @@ export const createTestSuite = async (
         id: moduleId,
         deletedAt: null,
       },
+      include: [{ model: models.Projects, as: "project" }],
     });
 
     if (!isModuleExist) {
@@ -59,13 +60,19 @@ export const createTestSuite = async (
         CONSTANT.TEST_SUITS.TEST_SUITS_ALREADY_EXISTS
       );
     }
+    const tempName = `${isModuleExist.project.name.split(" ")[0]}-TS-temp`;
 
-    const newTestsuite = await await models.TestSuites.create({
+    const newTestsuite = await models.TestSuites.create({
       name,
       description,
       moduleId,
       createdBy: userId,
+      testsuiteIdentifier: tempName
     });
+
+    const finalName = `${isModuleExist.project.name.split(" ")[0]}-TS-${newTestsuite.id}`;
+    newTestsuite.testsuiteIdentifier = finalName
+    await newTestsuite.save();
 
     return handleSuccess(
       res,
@@ -95,7 +102,7 @@ export const listTestSuite = async (
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
-    let whereCondition = {};
+    let whereCondition = { deletedAt: null } ;
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -127,7 +134,7 @@ export const listTestSuite = async (
       attributes: {
         exclude: ["updatedAt", "deletedAt"],
       },
-      include: ["module"],
+      include: ["modules"],
       limit,
       offset,
       order: orderby,
