@@ -5,7 +5,9 @@ export interface IPlan extends BaseModelAttributes {
   name: string;
   description?: string | null;
   isActive?: boolean | null;
-  numberOfQa?: number;
+  numberOfQa: number;
+  numberOfProject: number;
+  numberOfTestCases?: number;
   createdBy: number;
 }
 
@@ -17,6 +19,8 @@ export class PlanModel extends Model<IPlan, PlanAttributes> implements IPlan {
   public description!: string | null;
   public isActive!: boolean | null;
   public numberOfQa!: number;
+  public numberOfProject!: number;
+  public numberOfTestCases!: number;
   public createdBy!: number;
   public deletedAt!: Date | null;
   public createdAt!: Date;

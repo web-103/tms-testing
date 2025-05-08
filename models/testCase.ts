@@ -18,6 +18,24 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
           key: "id",
         },
       },
+      projectId: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        field: "project_id",
+        references: {
+          model: "project",
+          key: "id",
+        },
+      },
+      moduleId: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        field: "module_id",
+        references: {
+          model: "modules",
+          key: "id",
+        },
+      },
       description: {
         type: DataTypes.TEXT,
         allowNull: true,
@@ -62,7 +80,7 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
         allowNull: false,
         field: "tags_id",
         references: {
-          model: "tags6",
+          model: "tags",
           key: "id",
         },
       },

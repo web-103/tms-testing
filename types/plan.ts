@@ -1,7 +1,9 @@
 export interface CreatePlanRequest {
-  name?: string;
+  name: string;
   description?: string;
-  numberOfQa?: number;
+  numberOfQa: number;
+  numberOfProject: number;
+  numberOfTestCases: number;
   isActive?: boolean;
 }
 
@@ -31,4 +33,8 @@ export interface UpdatePlanRequest {
   name?: string;
   description?: string;
   numberOfQa?: number;
+}
+
+export interface UpdatePlanStatus {
+  isActive: boolean;
 }

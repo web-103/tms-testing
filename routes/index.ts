@@ -9,6 +9,7 @@ import projectRoutes from "./projectRoutes";
 import testsuitsRoutes from "./testSuitsRoutes";
 import planRoutes from "./planRoutes";
 import dashboardRoutes from "./dashboardRoutes";
+import testCaseRoutes from "./testCaseRoutes";
 
 const router: Router = express.Router();
 
@@ -22,5 +23,6 @@ router.use("/module", moduleRoutes);
 router.use("/testsuits", testsuitsRoutes);
 router.use("/plans", planRoutes);
 router.use("/dashboard", dashboardRoutes);
+router.use("/test-case", testCaseRoutes);
 
 export default router;

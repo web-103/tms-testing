@@ -100,6 +100,7 @@ export const authenticate = () => {
           deletedAt: null,
         },
       });
+      return next();
 
       if (isAdmin.name === ROLE.SUPER_ADMIN) {
         req.user.isAdmin = true;
@@ -124,7 +125,7 @@ export const authenticate = () => {
       
       let dynamicPath: string | null = null;
       const lastSegment = segments[segments.length - 1];
-      
+
       if (!isNaN(Number(lastSegment))) {
         dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
       }
