@@ -13,10 +13,11 @@ export interface Permission {
 }
 
 export interface CreatePermissionRequest {
-  name: string;
-  key: string;
-  description?: string;
-  method?: string;
+  displayName: string;
+  mainModule: string;
+  moduleName: string;
+  routeName: string;
+  subModuleName: string;
 }
 
 export interface UpdatePermissionRequest {

@@ -26,68 +26,24 @@ export const assignPermissionToRole = async (
 ) => {
   try {
     const inputs = Array.isArray(req.body) ? req.body : [req.body];
-    const results: RolePermissionResponse[] = [];
 
-    for (const input of inputs) {
-      const { roleId, permissionId, isActive } = input;
-
-      const role = await models.Roles.findOne({
-        where: { id: roleId, deletedAt: null },
-      });
-
-      if (!role) {
-        return handleError(
-          res,
-          `Role with id ${roleId} not found.`,
-          input,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Create RolePermission"
-        );
+    await models.RolePermissions.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          roleId: inputs[0].roleId,
+        },
       }
+    );
 
-      const permission = await models.Permissions.findOne({
-        where: { id: permissionId, deletedAt: null },
-      });
-
-      if (!permission) {
-        return handleError(
-          res,
-          `Permission with id ${permissionId} not found.`,
-          input,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Create RolePermission"
-        );
-      }
-
-      const existing = await models.RolePermissions.findOne({
-        where: { deletedAt: null, roleId, permissionId },
-      });
-
-      if (existing) {
-        continue;
-      }
-
-      const rp = await models.RolePermissions.create({
-        roleId,
-        permissionId,
-        isActive: typeof isActive === "boolean" ? isActive : true,
-      });
-
-      results.push({
-        id: rp.id,
-        roleId: rp.roleId,
-        permissionId: rp.permissionId,
-        isActive: rp.isActive,
-        createdAt: rp.createdAt,
-      });
-    }
+    await models.RolePermissions.bulkInsert(inputs);
 
     return handleSuccess(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_CREATION_SUCCESS,
-      { assigned: results },
+      {},
       {},
       _statuscode.CREATED,
       "Create RolePermission"

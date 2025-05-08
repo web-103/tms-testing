@@ -29,11 +29,11 @@ const globalPermission = {
 };
 
 const createPermissionSchema = Joi.object({
-  name: globalPermission.name,
-  key: globalPermission.key,
-  description: globalPermission.description,
-  method: globalPermission.method,
-  isActive: globalPermission.isActive,
+  displayName: Joi.string().required(),
+  mainModule: Joi.string().required(),
+  moduleName: Joi.string().required(),
+  routeName: Joi.string().required(),
+  subModuleName: Joi.string().required(),
 });
 
 const updatePermissionSchema = Joi.object({

@@ -9,29 +9,30 @@ export default function (sequelize: Sequelize): typeof PermissionModel {
         autoIncrement: true,
         primaryKey: true,
       },
-      name: {
-        type: DataTypes.STRING(100),
+      displayName: {
+        type: DataTypes.STRING(255),
         allowNull: false,
+        field: "display_name",
       },
-      key: {
-        type: DataTypes.STRING(100),
+      mainModule: {
+        type: DataTypes.STRING(255),
         allowNull: false,
+        field: "main_module",
       },
-      description: {
-        type: DataTypes.TEXT,
-        allowNull: true,
-        defaultValue: null,
+      moduleName: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+        field: "module_name",
       },
-      isActive: {
-        type: DataTypes.BOOLEAN,
-        allowNull: true,
-        defaultValue: true,
-        field: "is_active",
+      routeName: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+        field: "route_name",
       },
-      method: {
-        type: DataTypes.STRING(10),
-        allowNull: true,
-        defaultValue: null,
+      subModuleName: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+        field: "sub_module_name",
       },
       createdAt: {
         type: DataTypes.DATE,
