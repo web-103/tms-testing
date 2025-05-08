@@ -73,6 +73,7 @@ DB.Modules.hasMany(DB.TestSuites, { foreignKey: "moduleId" });
 
 DB.RolePermissions.belongsTo(DB.Permissions, {
   foreignKey: "permissionId",
+  as: "role_permissions",
 });
 
 DB.Permissions.hasMany(DB.RolePermissions, {

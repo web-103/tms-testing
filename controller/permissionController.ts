@@ -75,15 +75,14 @@ export const getPermissions = async (
 
     let whereCondition: any = { deletedAt: null };
 
-    if (typeof isActive !== "undefined") {
-      whereCondition.isActive = isActive === "true";
-    }
-    if (method) {
-      whereCondition.method = method;
-    }
-
     if (typeof search === "string" && search.trim()) {
-      const searchCond = createSearchCondition(search.trim(), ["name", "key"]);
+      const searchCond = createSearchCondition(search.trim(), [
+        "displayName",
+        "moduleName",
+        "subModuleName",
+        "routeName",
+        "mainModule",
+      ]);
       whereCondition = { ...whereCondition, ...searchCond };
     }
 
