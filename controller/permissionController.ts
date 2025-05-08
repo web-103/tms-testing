@@ -21,21 +21,20 @@ export const createPermission = async (
   res: Response
 ) => {
   try {
-    const { name, key, description, method } = req.body;
+    console.log("req.body  ", req.body);
+    const { subModuleName } = req.body;
 
-    const Op = models.Sequelize.Op;
-    const existing = await models.Permissions.findOne({
+    const per = await models.Permissions.findOne({
       where: {
         deletedAt: null,
-        method: method ?? null,
-        [Op.or]: [{ name }, { key }],
+        subModuleName,
       },
     });
 
-    if (existing) {
+    if (per) {
       return handleError(
         res,
-        CONSTANT.PERMISSION.PERMISSION_ALREADY_EXISTS,
+        "Permission exists",
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -43,28 +42,12 @@ export const createPermission = async (
       );
     }
 
-    // Create new permission
-    const perm = await models.Permissions.create({
-      name,
-      key,
-      description,
-      method,
-      isActive: true,
-    });
-
-    const payload: PermissionResponse = {
-      id: perm.id,
-      name: perm.name,
-      key: perm.key,
-      description: perm.description,
-      isActive: perm.isActive,
-      createdAt: perm.createdAt,
-    };
+    await models.Permissions.create(req.body);
 
     return handleSuccess(
       res,
       CONSTANT.PERMISSION.PERMISSION_CREATION_SUCCESS,
-      payload,
+      {},
       {},
       _statuscode.CREATED,
       "Create Permission"
@@ -92,15 +75,14 @@ export const getPermissions = async (
 
     let whereCondition: any = { deletedAt: null };
 
-    if (typeof isActive !== "undefined") {
-      whereCondition.isActive = isActive === "true";
-    }
-    if (method) {
-      whereCondition.method = method;
-    }
-
     if (typeof search === "string" && search.trim()) {
-      const searchCond = createSearchCondition(search.trim(), ["name", "key"]);
+      const searchCond = createSearchCondition(search.trim(), [
+        "displayName",
+        "moduleName",
+        "subModuleName",
+        "routeName",
+        "mainModule",
+      ]);
       whereCondition = { ...whereCondition, ...searchCond };
     }
 

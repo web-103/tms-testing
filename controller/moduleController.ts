@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Op } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode } from "../utils/constant";
@@ -37,14 +37,14 @@ export const createModule = async (
         PROJECT.PROJECT_NOT_FOUND
       );
     }
-
+    
     const existingModule = await models.Modules.findOne({
       where: {
         name,
         deletedAt: null,
       },
     });
-
+    
     if (existingModule) {
       return handleError(
         res,
@@ -56,17 +56,24 @@ export const createModule = async (
       );
     }
 
-    const newModule = await models.Modules.create({
-      name,
+    const tempName = `${project.name.split(" ")[0]}-M-temp`;
+
+    const result = await models.Modules.create({
+      name: name,
       description,
       projectId,
       createdBy: +userId,
+      moduleIdentifier: tempName
     });
-
+       
+    const finalName = `${project.name.split(" ")[0]}-M-${result.id}`;
+    result.moduleIdentifier = finalName
+    await result.save();
+    
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
-      newModule,
+      result,
       {},
       _statuscode.CREATED,
       "Create New Module"
@@ -129,9 +136,23 @@ export const listModule = async (
     const modules = await models.Modules.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ["updatedAt", "deletedAt"],
+        exclude: ['updatedAt', 'deletedAt'],
+        include: [
+          [
+            Sequelize.literal(`(
+              SELECT COUNT(*)
+              FROM "test_suites" AS ts
+              WHERE ts."module_id" = "ModuleModel"."id"
+            )`),
+            'testSuitesCount'
+          ]
+        ]
       },
-      include: ["project"],
+      include: [
+        {
+          association: 'project', 
+        },
+      ],
       limit,
       offset,
       order: orderby,

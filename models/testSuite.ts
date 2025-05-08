@@ -1,5 +1,5 @@
 import { Sequelize, DataTypes } from "sequelize";
-import { TestSuiteModel } from "../types/testsuite";
+import { TestSuiteModel } from "../interfaces/testsuite";
 
 export default function (sequelize: Sequelize): typeof TestSuiteModel {
   TestSuiteModel.init(
@@ -22,7 +22,7 @@ export default function (sequelize: Sequelize): typeof TestSuiteModel {
         allowNull: false,
         field: "module_id",
         references: {
-          model: "module", 
+          model: "module",
           key: "id",
         },
       },
@@ -34,6 +34,11 @@ export default function (sequelize: Sequelize): typeof TestSuiteModel {
           model: "users",
           key: "id",
         },
+      },
+      testsuiteIdentifier: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "testsuite_identifier",
       },
       createdAt: {
         type: DataTypes.DATE,
@@ -55,7 +60,7 @@ export default function (sequelize: Sequelize): typeof TestSuiteModel {
     },
     {
       sequelize,
-      tableName: "test_suites", 
+      tableName: "test_suites",
       timestamps: false,
     }
   );

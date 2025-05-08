@@ -26,68 +26,24 @@ export const assignPermissionToRole = async (
 ) => {
   try {
     const inputs = Array.isArray(req.body) ? req.body : [req.body];
-    const results: RolePermissionResponse[] = [];
 
-    for (const input of inputs) {
-      const { roleId, permissionId, isActive } = input;
-
-      const role = await models.Roles.findOne({
-        where: { id: roleId, deletedAt: null },
-      });
-
-      if (!role) {
-        return handleError(
-          res,
-          `Role with id ${roleId} not found.`,
-          input,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Create RolePermission"
-        );
+    await models.RolePermissions.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          roleId: inputs[0].roleId,
+        },
       }
+    );
 
-      const permission = await models.Permissions.findOne({
-        where: { id: permissionId, deletedAt: null },
-      });
-
-      if (!permission) {
-        return handleError(
-          res,
-          `Permission with id ${permissionId} not found.`,
-          input,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Create RolePermission"
-        );
-      }
-
-      const existing = await models.RolePermissions.findOne({
-        where: { deletedAt: null, roleId, permissionId },
-      });
-
-      if (existing) {
-        continue;
-      }
-
-      const rp = await models.RolePermissions.create({
-        roleId,
-        permissionId,
-        isActive: typeof isActive === "boolean" ? isActive : true,
-      });
-
-      results.push({
-        id: rp.id,
-        roleId: rp.roleId,
-        permissionId: rp.permissionId,
-        isActive: rp.isActive,
-        createdAt: rp.createdAt,
-      });
-    }
+    await models.RolePermissions.bulkInsert(inputs);
 
     return handleSuccess(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_CREATION_SUCCESS,
-      { assigned: results },
+      {},
       {},
       _statuscode.CREATED,
       "Create RolePermission"
@@ -110,38 +66,39 @@ export const getRolePermissions = async (
   res: Response
 ) => {
   try {
-    const {
-      page,
-      size,
-      roleId,
-      permissionId,
-      isActive,
-      search,
-      sortby,
-      sortorder,
-    } = req.query;
+    const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition: any = { deletedAt: null };
-    if (roleId) whereCondition.roleId = roleId;
-    if (permissionId) whereCondition.permissionId = permissionId;
 
-    if (typeof isActive !== "undefined") {
-      whereCondition.isActive = isActive === "true";
-    }
-
-    let includeFilter = {};
-    if (typeof search === "string" && search.trim()) {
-      const searchCond = createSearchCondition(search.trim(), ["name", "key"]);
-      includeFilter = { where: { ...searchCond, deletedAt: null } };
+    if (typeof search == "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "$role_permissions.display_name$",
+        "$role_permissions.route_name$",
+        "$role_permissions.module_name$",
+        "$role_permissions.sub_module_name$",
+        "$role_permissions.main_module$",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
     }
 
     // Sorting
-    const sortField = typeof sortby === "string" ? sortby : "createdAt";
-    const sortDir: SortOrder =
-      sortorder === SortOrder.ASC || sortorder === SortOrder.DESC
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
-        : SortOrder.DESC;
+        : null;
+
+    let orderby: [string, SortOrder][] = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
 
     // Fetch & count with join on Permissions
     const result = await models.RolePermissions.findAndCountAll({
@@ -149,21 +106,16 @@ export const getRolePermissions = async (
       include: [
         {
           model: models.Permissions,
-          ...includeFilter,
-          attributes: [
-            "id",
-            "name",
-            "key",
-            "description",
-            "method",
-            "isActive",
-          ],
+          as: "role_permissions",
           required: true,
+          attributes: {
+            exclude: ["updatedAt", "deletedAt"],
+          },
         },
       ],
       limit,
       offset,
-      order: [[sortField, sortDir]],
+      order: orderby,
       distinct: true,
     });
 
@@ -195,10 +147,24 @@ export const getRolePermissionById = async (
   try {
     const { id } = req.params;
 
-    const rp = await models.RolePermissions.findOne({
-      where: { id: id, deletedAt: null },
+    const result = await models.RolePermissions.findOne({
+      where: {
+        deletedAt: null,
+        id,
+      },
+      include: [
+        {
+          model: models.Permissions,
+          as: "role_permissions",
+          required: true,
+          attributes: {
+            exclude: ["updatedAt", "deletedAt"],
+          },
+        },
+      ],
+      distinct: true,
     });
-    if (!rp) {
+    if (!result) {
       return handleError(
         res,
         CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_NOT_FOUND,
@@ -209,18 +175,10 @@ export const getRolePermissionById = async (
       );
     }
 
-    const payload: RolePermissionResponse = {
-      id: rp.id,
-      roleId: rp.roleId,
-      permissionId: rp.permissionId,
-      isActive: rp.isActive,
-      createdAt: rp.createdAt,
-    };
-
     return handleSuccess(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_BY_ID_SUCCESS,
-      payload,
+      result,
       {},
       _statuscode.SUCCESS,
       "Get RolePermission"

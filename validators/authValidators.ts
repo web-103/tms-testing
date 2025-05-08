@@ -23,17 +23,18 @@ export const globalValidationSchema = {
     "string.min": "Last name should be at least 2 characters",
     "string.max": "Last name should be less than 50 characters",
   }),
-
+  
   password: Joi.string()
-    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_]).{8,}$/)
-    .required()
-    .messages({
-      "string.empty": "Password is required",
-      "any.required": "Password is required",
-      "string.pattern.base":
-        "Password must include at least one lowercase, one uppercase letter, and one special character",
-      "string.min": "Password should be at least 8 characters",
-    }),
+  .min(8)
+  .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_])/)
+  .required()
+  .messages({
+    "string.empty": "Password is required",
+    "any.required": "Password is required",
+    "string.min": "Password should be at least 8 characters",
+    "string.pattern.base":
+      "Password must include at least one lowercase, one uppercase letter, and one special character",
+  }),
 
   roleId: Joi.string().required().messages({
     "string.base": "Role ID must be a string",

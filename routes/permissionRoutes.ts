@@ -15,18 +15,18 @@ import { validateRequest } from "../middlewares/validationMiddleware";
 const router = Router();
 
 router.post(
-  "/",
+  "/create-permission",
   authenticate(),
   validateRequest(createPermissionSchema),
   createPermission
 );
 router.get("/", authenticate(), getPermissions);
 router.put(
-  "/:id",
+  "/update-permission/:id",
   authenticate(),
   validateRequest(updatePermissionSchema),
   updatePermission
 );
-router.delete("/:id", authenticate(), deletePermission);
+router.delete("/delete-permission/:id", authenticate(), deletePermission);
 
 export default router;

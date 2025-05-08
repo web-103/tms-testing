@@ -25,8 +25,6 @@ export const validateRequest = (schema: Schema) => {
         presence: "required", // Ensure fields are required
       });
 
-      console.log("schemaError  ", schemaError);
-
       if (schemaError.error) {
         const errors = schemaError.error.details.map((detail) => ({
           field: detail.context?.key || "unknown",
@@ -35,7 +33,7 @@ export const validateRequest = (schema: Schema) => {
 
         return _error(res, JOIVALIDATION.VALIDATION_ERROR, 422, { errors });
       }
-
+      req.body = schemaError.value; 
       next();
     } catch (err) {
       return _error(res, JOIVALIDATION.INTERNAL_SERVER_ERROR, 500, {});

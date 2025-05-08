@@ -1,11 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { _error, handleError } from "../utils/responseHandler";
-import { User } from "../models111/users";
 import { _statuscode } from "../utils/helper";
 import { Permission } from "../models111/permissions";
-import { RolePermission } from "../models111/RolePermission";
-import { MIDDLEWARE, ROLE } from "../utils/constant";
+import { MIDDLEWARE } from "../utils/constant";
 import models from "../models/index";
 import { Op } from "sequelize";
 
@@ -100,7 +98,7 @@ export const authenticate = () => {
         },
       });
 
-      if (isAdmin.name === ROLE.SUPER_ADMIN) {
+      if (isAdmin.slug == "super_admin") {
         req.user.isAdmin = true;
         return next();
       }
@@ -120,7 +118,6 @@ export const authenticate = () => {
       const segments = pathWithoutQuery.split("/").filter(Boolean); // ['api', 'users', '16']
 
       const exactPath = pathWithoutQuery;
-
       let dynamicPath: string | null = null;
       const lastSegment = segments[segments.length - 1];
 
@@ -128,17 +125,25 @@ export const authenticate = () => {
         dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
       }
 
-      const conditions = [{ key: exactPath }];
+      const conditions = [{ routeName: exactPath }];
       if (dynamicPath) {
-        conditions.push({ key: dynamicPath });
+        conditions.push({ routeName: dynamicPath });
       }
-
       const permissions = await models.Permissions.findAll({
         where: {
-          isActive: true,
           deletedAt: null,
           [Op.or]: conditions,
         },
+        include: [
+          {
+            model: models.RolePermissions,
+            required: true,
+            where: {
+              deletedAt: null,
+              roleId: isAdmin.id,
+            },
+          },
+        ],
       });
 
       if (!permissions || permissions.length === 0) {
@@ -189,34 +194,6 @@ export const authorize = () => {
 
       console.log("method==> ", method);
       console.log("permissionKey==> ", permissionKey);
-
-      const permission = await Permission.findOne({
-        key: permissionKey,
-        status: "Active",
-        deletedAt: null,
-      });
-
-      console.log("permission==>", permission);
-
-      // if (!permission) {
-      //   return _error(
-      //     res,
-      //     MIDDLEWARE.PERMISSION_NOT_FOUND,
-      //     _statuscode.FORBIDDEN,
-      //     {}
-      //   );
-      // }
-
-      // const rolePermission = await RolePermission.findOne({
-      //   roleId: req.user.roleId,
-      //   permissionId: permission._id,
-      //   status: "Active",
-      //   deletedAt: null,
-      // });
-
-      // if (!rolePermission) {
-      //   return _error(res, MIDDLEWARE.FORBIDDEN, _statuscode.FORBIDDEN, {});
-      // }
 
       next();
     } catch (err) {

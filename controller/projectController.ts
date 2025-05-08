@@ -18,6 +18,7 @@ import {
 } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { model } from "mongoose";
+import { Sequelize } from "sequelize";
 
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
@@ -117,6 +118,16 @@ export const listProjects = async (
       where: whereCondition,
       attributes: {
         exclude: ["updatedAt", "deletedAt"],
+        include: [
+          [
+            Sequelize.literal(`(
+                      SELECT COUNT(*)
+                      FROM "modules" AS md
+                      WHERE md."project_id" = "ProjectModel"."id"
+                    )`),
+            "modulesCount",
+          ],
+        ],
       },
       limit,
       offset,

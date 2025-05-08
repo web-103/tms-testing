@@ -1,4 +1,4 @@
-import { EntityStatus, RoleModel } from "../types/roles";
+import { RoleModel } from "../types/roles";
 import { DataTypes, Sequelize } from "sequelize";
 
 export default function (sequelize: Sequelize): typeof RoleModel {
@@ -21,6 +21,10 @@ export default function (sequelize: Sequelize): typeof RoleModel {
         type: DataTypes.BOOLEAN,
         defaultValue: true,
         field: "is_active",
+      },
+      slug: {
+        type: DataTypes.STRING(50),
+        allowNull: false,
       },
       createdAt: {
         type: DataTypes.DATE,

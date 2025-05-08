@@ -8,7 +8,6 @@ import nodemailer from "nodemailer";
 import http from "http";
 
 import apiRouter from "./routes";
-import { connectDB } from "./config/database";
 
 const app = express(); // Create an instance of the Express application
 app.use(cors());
@@ -82,5 +81,3 @@ server.listen(app.get("port"), () => {
     )}...`
   ); // Log the server's running status
 });
-
-connectDB();
