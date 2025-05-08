@@ -119,8 +119,6 @@ export const updateRole = async (
     const { id } = req.params;
     const { name, description, isActive } = req.body;
 
-    console.log(" hhjhn ", id);
-
     const role = await Role.findByIdAndUpdate(
       id,
       { name, description, status },

@@ -35,9 +35,10 @@ export default function (sequelize: Sequelize): typeof TestSuiteModel {
           key: "id",
         },
       },
-      testsuite_identifier: {
+      testsuiteIdentifier: {
         type: DataTypes.STRING,
-        allowNull: true
+        allowNull: true,
+        field: "testsuite_identifier",
       },
       createdAt: {
         type: DataTypes.DATE,

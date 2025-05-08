@@ -99,7 +99,6 @@ export const authenticate = () => {
           deletedAt: null,
         },
       });
-      return next();
 
       if (isAdmin.name === ROLE.SUPER_ADMIN) {
         req.user.isAdmin = true;
@@ -117,23 +116,20 @@ export const authenticate = () => {
         );
       }
       const fullPath = req.originalUrl;
-      const pathWithoutQuery = fullPath.split('?')[0]; 
+      const pathWithoutQuery = fullPath.split("?")[0];
       const segments = pathWithoutQuery.split("/").filter(Boolean); // ['api', 'users', '16']
-      
+
       const exactPath = pathWithoutQuery;
-      
       let dynamicPath: string | null = null;
       const lastSegment = segments[segments.length - 1];
 
       if (!isNaN(Number(lastSegment))) {
         dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
       }
-      
       const conditions = [{ key: exactPath }];
       if (dynamicPath) {
         conditions.push({ key: dynamicPath });
       }
-          
       const permissions = await models.Permissions.findAll({
         where: {
           isActive: true,

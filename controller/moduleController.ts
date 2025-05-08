@@ -44,8 +44,6 @@ export const createModule = async (
         deletedAt: null,
       },
     });
-
-    console.log('thu sutge detestststststsdfsf =====>',existingModule);
     
     if (existingModule) {
       return handleError(
@@ -65,11 +63,11 @@ export const createModule = async (
       description,
       projectId,
       createdBy: +userId,
-      module_identifier: tempName
+      moduleIdentifier: tempName
     });
        
     const finalName = `${project.name.split(" ")[0]}-M-${result.id}`;
-    result.module_identifier = finalName
+    result.moduleIdentifier = finalName
     await result.save();
     
     return handleSuccess(

@@ -6,7 +6,7 @@ export interface IModule extends BaseModelAttributes {
   description?: string | null;
   projectId: number;
   createdBy: number;
-  module_identifier?: string;
+  moduleIdentifier?: string;
 }
 
 // Create the User model class
@@ -21,7 +21,7 @@ export class ModuleModel
   description?: string | null;
   projectId: number | null;
   createdBy: number | null;
-  module_identifier?: string;
+  moduleIdentifier?: string;
   createdAt: Date | null;
   updatedAt: Date | null;
   deletedAt?: Date | null;
