@@ -35,6 +35,8 @@ dev-job:
         - pwd && cd /var/www/html/tas-one-backend
         - git pull origin dev
         - rm -rf dist node_modules
+        - npm install -g typescript
+        - tsc --version
         - npm i
         - npm i tsc
         - tsc
