@@ -51,3 +51,43 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
     );
   }
 };
+
+export const getSuperAdminDashboardCounts = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const [usersCount, projectCounts, subscriptionCounts] = await Promise.all([
+      models.Users.count({ where: { deletedAt: null } }),
+      models.Projects.count({
+        where: {
+          deletedAt: null,
+        },
+      }),
+      models.Plan.count({ where: { deletedAt: null } }),
+    ]);
+
+    return handleSuccess(
+      res,
+      "Dashboard fetched successfully",
+      {
+        usersCount,
+        projectCounts,
+        subscriptionCounts,
+      },
+      {},
+      _statuscode.SUCCESS,
+      "Get Super Admin Dashboard Counts"
+    );
+  } catch (error) {
+    console.error("Error in Dashboard Counts:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get Super Admin Dashboard Counts"
+    );
+  }
+};
