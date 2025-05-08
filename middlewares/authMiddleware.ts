@@ -72,7 +72,6 @@ export const authenticate = () => {
 
       // Fetch user from DB
       // const user = await User.findById(decoded.id);
-      console.log("call here >>>>>>", decoded.id);
 
       const user = await models.Users.findByPk(decoded.id);
 
@@ -185,7 +184,6 @@ export const authorize = () => {
 
       // Dynamically construct the key: METHOD + PATH
       const method = req.method.toUpperCase();
-      console.log("req.path", req.path);
       const path = req.originalUrl;
 
       const permissionKey = `${method}_${path}`;

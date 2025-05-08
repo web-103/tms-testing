@@ -35,6 +35,10 @@ export default function (sequelize: Sequelize): typeof ModuleModel {
           key: "id",
         },
       },
+      module_identifier : { 
+        type: DataTypes.STRING,
+        allowNull: true
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

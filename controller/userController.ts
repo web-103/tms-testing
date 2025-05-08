@@ -29,8 +29,6 @@ import { mails, mailsSubject } from "../services/emailTemplate";
  */
 export const createUser = async (req: Request, res: Response) => {
   try {
-    console.log("call here ??????");
-
     const { firstName, password, lastName, email, roleId, phoneNumber } =
       req.body;
 
