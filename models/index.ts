@@ -83,4 +83,19 @@ DB.Roles.hasMany(DB.RolePermissions, {
   foreignKey: "roleId",
 });
 
+DB.TestCase.belongsTo(DB.Projects, {
+  foreignKey: "projectId",
+  as: "projects",
+});
+
+DB.TestCase.belongsTo(DB.Modules, {
+  foreignKey: "moduleId",
+  as: "modules",
+});
+
+DB.TestCase.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "users",
+});
+
 export default DB;
