@@ -98,4 +98,14 @@ DB.TestCase.belongsTo(DB.Users, {
   as: "users",
 });
 
+DB.TestCase.belongsTo(DB.TestSuites, {
+  foreignKey: "testSuiteId",
+  as: "testSuite",
+});
+
+DB.TestSuites.hasMany(DB.TestCase, {
+  foreignKey: "testSuiteId",
+  as: "testCases",
+});
+
 export default DB;
