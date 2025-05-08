@@ -107,15 +107,10 @@ export const getRolePermissions = async (
         {
           model: models.Permissions,
           as: "role_permissions",
-          attributes: [
-            "id",
-            "name",
-            "key",
-            "description",
-            "method",
-            "isActive",
-          ],
           required: true,
+          attributes: {
+            exclude: ["updatedAt", "deletedAt"],
+          },
         },
       ],
       limit,
@@ -152,10 +147,24 @@ export const getRolePermissionById = async (
   try {
     const { id } = req.params;
 
-    const rp = await models.RolePermissions.findOne({
-      where: { id: id, deletedAt: null },
+    const result = await models.RolePermissions.findOne({
+      where: {
+        deletedAt: null,
+        id,
+      },
+      include: [
+        {
+          model: models.Permissions,
+          as: "role_permissions",
+          required: true,
+          attributes: {
+            exclude: ["updatedAt", "deletedAt"],
+          },
+        },
+      ],
+      distinct: true,
     });
-    if (!rp) {
+    if (!result) {
       return handleError(
         res,
         CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_NOT_FOUND,
@@ -166,18 +175,10 @@ export const getRolePermissionById = async (
       );
     }
 
-    const payload: RolePermissionResponse = {
-      id: rp.id,
-      roleId: rp.roleId,
-      permissionId: rp.permissionId,
-      isActive: rp.isActive,
-      createdAt: rp.createdAt,
-    };
-
     return handleSuccess(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_BY_ID_SUCCESS,
-      payload,
+      result,
       {},
       _statuscode.SUCCESS,
       "Get RolePermission"
