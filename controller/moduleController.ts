@@ -44,8 +44,6 @@ export const createModule = async (
         deletedAt: null,
       },
     });
-
-    console.log('thu sutge detestststststsdfsf =====>',existingModule);
     
     if (existingModule) {
       return handleError(
