@@ -57,9 +57,11 @@ export const CONSTANT = {
     PLAN_FETCH_BY_ID_FAILED: "Failed to fetch plan.",
     PLAN_NOT_FOUND: "Plan not found.",
     PLAN_UPDATE_SUCCESS: "Plan updated successfully.",
+    PLAN_STATUS_UPDATE_SUCCESS: "Plan status updated successfully.",
     PLAN_UPDATE_FAILED: "Failed to update plan.",
     PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
     PLAN_DELETE_FAILED: "Failed to delete plan.",
+    PLAN_ALREADY_ASSIGN: "Plan already assign to another users.",
   },
   PERMISSION: {
     PERMISSION_ALREADY_EXISTS: "Permission already exists.",
