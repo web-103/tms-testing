@@ -25,8 +25,6 @@ export const validateRequest = (schema: Schema) => {
         presence: "required", // Ensure fields are required
       });
 
-      console.log("schemaError  ", schemaError);
-
       if (schemaError.error) {
         const errors = schemaError.error.details.map((detail) => ({
           field: detail.context?.key || "unknown",

@@ -2,9 +2,10 @@ import { Model, Optional } from "sequelize";
 import { BaseModelAttributes } from "./common";
 
 export interface IRole extends BaseModelAttributes {
-  name: string;
   description?: string | null;
   isActive: boolean;
+  name: string;
+  slug?: string;
 }
 
 export enum EntityStatus {
@@ -16,13 +17,14 @@ export enum EntityStatus {
 export type RoleAttributes = Optional<IRole, "id">;
 
 export class RoleModel extends Model<IRole, RoleAttributes> implements IRole {
-  id: number;
-  name: string | null;
-  description?: string | null;
-  isActive: boolean | null;
   createdAt: Date | null;
-  updatedAt: Date | null;
   deletedAt?: Date | null;
+  description?: string | null;
+  id: number;
+  isActive: boolean | null;
+  name: string | null;
+  slug: string | null;
+  updatedAt: Date | null;
 }
 
 export interface CreateRoleRequest {

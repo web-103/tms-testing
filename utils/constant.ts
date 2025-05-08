@@ -196,7 +196,7 @@ export const MIDDLEWARE = {
   INVALID_TOKEN: "Invalid token",
   USER_NOT_FOUND: "User not found",
   AUTHENTICATION_ERROR: "Authentication error",
-  UNAUTHORIZED: "Unauthorized access",
+  UNAUTHORIZED: "You donot have access to this route",
   PERMISSION_NOT_FOUND: "Permission not found",
   FORBIDDEN: "Access forbidden",
   AUTHORIZATION_ERROR: "Authorization error",
