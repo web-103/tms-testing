@@ -38,7 +38,7 @@ export const assignPermissionToRole = async (
       }
     );
 
-    await models.RolePermissions.bulkInsert(inputs);
+    await models.RolePermissions.bulkCreate(inputs);
 
     return handleSuccess(
       res,
