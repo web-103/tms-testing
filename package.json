@@ -5,7 +5,7 @@
   "main": "server.ts",
   "scripts": {
     "start": "node ./dist/server.js",
-    "build": "tsc && npm run copy-view",
+    "build": "tsc -p tsconfig.json && cp -R views dist/",
     "test": "echo \"Error: no test specified\" && exit 1",
     "copy-view": "cp -R views dist/"
   },
