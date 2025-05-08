@@ -27,6 +27,7 @@ export const createTestSuite = async (
         id: moduleId,
         deletedAt: null,
       },
+      include: [{ model: models.Projects, as: "project" }],
     });
 
     if (!isModuleExist) {
@@ -59,13 +60,19 @@ export const createTestSuite = async (
         CONSTANT.TEST_SUITS.TEST_SUITS_ALREADY_EXISTS
       );
     }
+    const tempName = `${isModuleExist.project.name.split(" ")[0]}-TS-temp`;
 
-    const newTestsuite = await await models.TestSuites.create({
+    const newTestsuite = await models.TestSuites.create({
       name,
       description,
       moduleId,
       createdBy: userId,
+      testsuite_identifier: tempName
     });
+
+    const finalName = `${isModuleExist.project.name.split(" ")[0]}-TS-${newTestsuite.id}`;
+    newTestsuite.testsuite_identifier = finalName
+    await newTestsuite.save();
 
     return handleSuccess(
       res,
@@ -127,7 +134,7 @@ export const listTestSuite = async (
       attributes: {
         exclude: ["updatedAt", "deletedAt"],
       },
-      include: ["module"],
+      include: ["modules"],
       limit,
       offset,
       order: orderby,

@@ -21,6 +21,7 @@ export const validateRequest = (schema: Schema) => {
 
         return _error(res, JOIVALIDATION.VALIDATION_ERROR, 400, { errors });
       }
+      req.body = value;
 
       next();
     } catch (err) {

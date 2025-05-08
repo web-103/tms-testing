@@ -37,7 +37,7 @@ export const createModule = async (
         PROJECT.PROJECT_NOT_FOUND
       );
     }
-
+    
     const existingModule = await models.Modules.findOne({
       where: {
         name,
@@ -45,6 +45,8 @@ export const createModule = async (
       },
     });
 
+    console.log('thu sutge detestststststsdfsf =====>',existingModule);
+    
     if (existingModule) {
       return handleError(
         res,
@@ -56,17 +58,24 @@ export const createModule = async (
       );
     }
 
-    const newModule = await models.Modules.create({
-      name,
+    const tempName = `${project.name.split(" ")[0]}-M-temp`;
+
+    const result = await models.Modules.create({
+      name: name,
       description,
       projectId,
       createdBy: +userId,
+      module_identifier: tempName
     });
-
+       
+    const finalName = `${project.name.split(" ")[0]}-M-${result.id}`;
+    result.module_identifier = finalName
+    await result.save();
+    
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
-      newModule,
+      result,
       {},
       _statuscode.CREATED,
       "Create New Module"

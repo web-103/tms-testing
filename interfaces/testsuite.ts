@@ -6,6 +6,7 @@ export interface ITestSuite extends BaseModelAttributes {
   description?: string | null;
   moduleId: number;
   createdBy: number;
+  testsuite_identifier?: string;
 }
 
 export type TestSuiteAttributes = Optional<ITestSuite, "id">;
@@ -19,6 +20,7 @@ export class TestSuiteModel
   description?: string | null;
   moduleId: number;
   createdBy: number;
+  testsuite_identifier?: string
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
