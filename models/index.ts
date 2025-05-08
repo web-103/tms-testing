@@ -68,7 +68,6 @@ const DB: any = {
 
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
-
 DB.TestSuites.belongsTo(DB.Modules, { as: "modules", foreignKey: "moduleId" });
 DB.Modules.hasMany(DB.TestSuites, {
   as: "testSuites",
