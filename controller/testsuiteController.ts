@@ -13,7 +13,7 @@ import { createSearchCondition, SortOrder } from "../utils/helper";
 import { _statuscode, CONSTANT } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
-import { Op } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 
 export const createTestSuite = async (
   req: Request<{}, {}, ITestSuits>,
@@ -67,11 +67,13 @@ export const createTestSuite = async (
       description,
       moduleId,
       createdBy: userId,
-      testsuite_identifier: tempName
+      testsuite_identifier: tempName,
     });
 
-    const finalName = `${isModuleExist.project.name.split(" ")[0]}-TS-${newTestsuite.id}`;
-    newTestsuite.testsuite_identifier = finalName
+    const finalName = `${isModuleExist.project.name.split(" ")[0]}-TS-${
+      newTestsuite.id
+    }`;
+    newTestsuite.testsuite_identifier = finalName;
     await newTestsuite.save();
 
     return handleSuccess(
@@ -102,7 +104,7 @@ export const listTestSuite = async (
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
-    let whereCondition = { deletedAt: null } ;
+    let whereCondition = { deletedAt: null };
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -133,6 +135,16 @@ export const listTestSuite = async (
       where: whereCondition,
       attributes: {
         exclude: ["updatedAt", "deletedAt"],
+        include: [
+          [
+            Sequelize.literal(`(
+              SELECT COUNT(*)
+              FROM "test_case" AS tc
+              WHERE tc."test_suite_id" = "TestSuiteModel"."id"
+            )`),
+            "testCasesCount",
+          ],
+        ],
       },
       include: ["modules"],
       limit,
@@ -236,7 +248,8 @@ export const updateTestSuite = async (
     }
 
     // Update description
-    testSuiteToUpdate.description = description ?? testSuiteToUpdate.description;
+    testSuiteToUpdate.description =
+      description ?? testSuiteToUpdate.description;
 
     // Save changes
     await testSuiteToUpdate.save();
@@ -332,7 +345,7 @@ export const getTestSuiteById = async (req: Request, res: Response) => {
         id: id,
         deletedAt: null,
       },
-    })
+    });
 
     if (!module) {
       return handleError(
@@ -345,7 +358,6 @@ export const getTestSuiteById = async (req: Request, res: Response) => {
       );
     }
 
-   
     handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
