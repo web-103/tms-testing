@@ -6,13 +6,15 @@ import {
   deleteUser,
   getUser,
   getAllUsers,
-} from "../controllers111/userController";
+} from "../controller/userController";
+import { validateRequest } from "../middlewares/validationMiddleware";
+import { createUserSchema, updateUserSchema } from "../validators/userValidator";
 
 const router = Router();
 
-router.post("/create-user", authenticate(), createUser);
+router.post("/create-user", validateRequest(createUserSchema), authenticate(), createUser);
 
-router.put("/update-user/:id", authenticate(), updateUser);
+router.put("/update-user/:id", validateRequest(updateUserSchema), authenticate(), updateUser);
 
 router.delete("/delete-user/:id", authenticate(), deleteUser);
 

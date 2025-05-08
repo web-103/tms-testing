@@ -7,6 +7,7 @@ import { Permission } from "../models111/permissions";
 import { RolePermission } from "../models111/RolePermission";
 import { MIDDLEWARE, ROLE } from "../utils/constant";
 import models from "../models/index";
+import { Op } from "sequelize";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -15,6 +16,7 @@ declare module "express-serve-static-core" {
       id: string;
       email: string;
       roleId: string;
+      isAdmin: boolean;
     };
   }
 }
@@ -33,11 +35,13 @@ export const authenticate = () => {
           : null;
 
       if (!token) {
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.TOKEN_REQUIRED,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.TOKEN_REQUIRED
         );
       }
 
@@ -47,18 +51,22 @@ export const authenticate = () => {
         decoded = jwt.verify(token, process.env.JWT_SECRET as string);
       } catch (err: any) {
         if (err.name === "TokenExpiredError") {
-          return _error(
+          return handleError(
             res,
             MIDDLEWARE.TOKEN_EXPIRED,
-            _statuscode.UNAUTHORIZED,
-            {}
+            req.body,
+            {},
+            _statuscode.UNAUTHORISED,
+            MIDDLEWARE.TOKEN_EXPIRED
           );
         }
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.INVALID_TOKEN,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.INVALID_TOKEN
         );
       }
 
@@ -68,19 +76,21 @@ export const authenticate = () => {
       const user = await models.Users.findByPk(decoded.id);
 
       if (!user) {
-        return _error(
+        return handleError(
           res,
           MIDDLEWARE.USER_NOT_FOUND,
-          _statuscode.UNAUTHORIZED,
-          {}
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.USER_NOT_FOUND
         );
       }
 
-      // Attach user info to request object
       req.user = {
         id: user.id,
         email: user.email,
         roleId: user?.roleId?.toString(),
+        isAdmin: false,
       };
 
       const isAdmin = await models.Roles.findOne({
@@ -90,11 +100,11 @@ export const authenticate = () => {
         },
       });
 
-      
-      if(isAdmin.name === ROLE.SUPER_ADMIN){
+      if (isAdmin.name === ROLE.SUPER_ADMIN) {
+        req.user.isAdmin = true;
         return next();
       }
-      
+
       if (!req.user) {
         return handleError(
           res,
@@ -105,18 +115,33 @@ export const authenticate = () => {
           MIDDLEWARE.UNAUTHORIZED
         );
       }
-      const path = req.originalUrl;
-      const permissionKey = `${path}`;
+      const fullPath = req.originalUrl;
+      const pathWithoutQuery = fullPath.split("?")[0];
+      const segments = pathWithoutQuery.split("/").filter(Boolean); // ['api', 'users', '16']
 
-      const permission = await models.Permissions.findOne({
+      const exactPath = pathWithoutQuery;
+
+      let dynamicPath: string | null = null;
+      const lastSegment = segments[segments.length - 1];
+
+      if (!isNaN(Number(lastSegment))) {
+        dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
+      }
+
+      const conditions = [{ key: exactPath }];
+      if (dynamicPath) {
+        conditions.push({ key: dynamicPath });
+      }
+
+      const permissions = await models.Permissions.findAll({
         where: {
-          key: permissionKey,
           isActive: true,
           deletedAt: null,
+          [Op.or]: conditions,
         },
       });
 
-      if (!permission) {
+      if (!permissions || permissions.length === 0) {
         return handleError(
           res,
           MIDDLEWARE.UNAUTHORIZED,
@@ -129,11 +154,13 @@ export const authenticate = () => {
       next();
     } catch (err) {
       console.error("Authentication error:", err);
-      return _error(
+      return handleError(
         res,
         MIDDLEWARE.AUTHENTICATION_ERROR,
+        req.body,
+        {},
         _statuscode.INTERNAL_SERVER_ERROR,
-        {}
+        MIDDLEWARE.AUTHENTICATION_ERROR
       );
     }
   };
@@ -156,7 +183,6 @@ export const authorize = () => {
 
       // Dynamically construct the key: METHOD + PATH
       const method = req.method.toUpperCase();
-      console.log("req.path", req.path);
       const path = req.originalUrl;
 
       const permissionKey = `${method}_${path}`;

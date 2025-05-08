@@ -13,10 +13,20 @@ const globalPlanSchema = {
     "string.base": "Description must be a text",
     "string.max": "Description should be at most 500 characters",
   }),
-  numberOfQa: Joi.number().integer().min(0).optional().messages({
+  numberOfQa: Joi.number().integer().min(0).required().messages({
     "number.base": "Number of Q&A must be a number",
     "number.integer": "Number of Q&A must be an integer",
     "number.min": "Number of Q&A cannot be negative",
+  }),
+  numberOfProject: Joi.number().integer().min(0).required().messages({
+    "number.base": "Number of Project must be a number",
+    "number.integer": "Number of Project must be an integer",
+    "number.min": "Number of Project cannot be negative",
+  }),
+  numberOfTestCases: Joi.number().integer().min(0).required().messages({
+    "number.base": "Number of Test Cases must be a number",
+    "number.integer": "Number of Test Cases must be an integer",
+    "number.min": "Number of Test Cases cannot be negative",
   }),
   isActive: Joi.boolean().optional().messages({
     "boolean.base": "isActive must be a boolean",
@@ -28,6 +38,8 @@ const createPlanSchema = Joi.object({
   name: globalPlanSchema.name,
   description: globalPlanSchema.description,
   numberOfQa: globalPlanSchema.numberOfQa,
+  numberOfProject: globalPlanSchema.numberOfProject,
+  numberOfTestCases: globalPlanSchema.numberOfTestCases,
   isActive: globalPlanSchema.isActive,
 });
 
@@ -36,12 +48,18 @@ const updatePlanSchema = Joi.object({
   name: globalPlanSchema.name.optional(),
   description: globalPlanSchema.description.optional(),
   numberOfQa: globalPlanSchema.numberOfQa.optional(),
+  numberOfProject: globalPlanSchema.numberOfProject.optional(),
+  numberOfTestCases: globalPlanSchema.numberOfTestCases.optional(),
   isActive: globalPlanSchema.isActive.optional(),
 })
-  .or("name", "description", "numberOfQa", "isActive")
+  .or("name", "description", "numberOfQa", "numberOfProject", "numberOfTestCases", "isActive")
   .messages({
     "object.missing":
-      "At least one field (name, description, numberOfQa, isActive) must be provided for update",
+      "At least one field (name, description, numberOfQa,numberOfProject, numberOfTestCases, isActive) must be provided for update",
   });
 
-export { createPlanSchema, updatePlanSchema };
+const updatePlanStatusSchema = Joi.object({
+  isActive: globalPlanSchema.isActive.required(),
+});
+
+export { createPlanSchema, updatePlanSchema, updatePlanStatusSchema };

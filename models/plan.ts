@@ -31,6 +31,18 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         field: "number_of_qa",
         defaultValue: 0,
       },
+      numberOfProject: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        field: "number_of_project",
+        defaultValue: 0,
+      },
+      numberOfTestCases: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        field: "number_of_testcases",
+        defaultValue: 0,
+      },
       createdBy: {
         type: DataTypes.BIGINT,
         allowNull: false,

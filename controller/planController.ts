@@ -11,6 +11,7 @@ import {
   CreatePlanRequest,
   PaginationParams,
   UpdatePlanRequest,
+  UpdatePlanStatus,
 } from "../types/plan";
 import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -41,6 +42,8 @@ export const createPlan = async (
       name: body.name,
       description: body.description,
       numberOfQa: body.numberOfQa,
+      numberOfProject: body.numberOfProject,
+      numberOfTestCases: body.numberOfTestCases,
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
       createdBy: +req.user?.id,
     });
@@ -50,7 +53,7 @@ export const createPlan = async (
       CONSTANT.PLAN.PLAN_CREATION_SUCCESS,
       {},
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create Plan"
     );
   } catch (error) {
@@ -111,7 +114,7 @@ export const listAllPlans = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -255,7 +258,22 @@ export const deletePlan = async (
 ) => {
   try {
     const { id } = req.params;
-
+    const checkAssignPlan = await models.UserPlans.count({
+      where: {
+        planId: id,
+        deletedAt: null
+      }
+    });
+    if (checkAssignPlan > 0) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.PLAN_ALREADY_ASSIGN,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Plan"
+      );
+    }
     const [affectedCount, [deletedPlan]] = await models.Plan.update(
       { deletedAt: new Date() },
       {
@@ -292,6 +310,60 @@ export const deletePlan = async (
       {},
       _statuscode.SERVER_ERROR,
       "Delete Plan"
+    );
+  }
+};
+
+export const updatePlanStatus = async (
+  req: Request<{ id: string }, {}, UpdatePlanStatus>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const body = req.body;
+
+    const [affectedCount, [updatedPlan]] = await models.Plan.update(body, {
+      where: { id: +id, deletedAt: null },
+      returning: true,
+    });
+
+    if (affectedCount === 0) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.PLAN_NOT_FOUND,
+        body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Plan status"
+      );
+    }
+
+    const planResponse = {
+      id: updatedPlan.id,
+      name: updatedPlan.name,
+      description: updatedPlan.description || undefined,
+      numberOfQa: updatedPlan.numberOfQa,
+      createdBy: updatedPlan.createdBy,
+      isActive: updatedPlan.isActive,
+    };
+
+    return handleSuccess(
+      res,
+      CONSTANT.PLAN.PLAN_STATUS_UPDATE_SUCCESS,
+      planResponse,
+      {},
+      _statuscode.SUCCESS,
+      "Update Plan status"
+    );
+  } catch (error: any) {
+    console.error("Error in Update Plan:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Update Plan"
     );
   }
 };

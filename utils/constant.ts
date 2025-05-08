@@ -57,9 +57,11 @@ export const CONSTANT = {
     PLAN_FETCH_BY_ID_FAILED: "Failed to fetch plan.",
     PLAN_NOT_FOUND: "Plan not found.",
     PLAN_UPDATE_SUCCESS: "Plan updated successfully.",
+    PLAN_STATUS_UPDATE_SUCCESS: "Plan status updated successfully.",
     PLAN_UPDATE_FAILED: "Failed to update plan.",
     PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
     PLAN_DELETE_FAILED: "Failed to delete plan.",
+    PLAN_ALREADY_ASSIGN: "Plan already assign to another users.",
   },
   PERMISSION: {
     PERMISSION_ALREADY_EXISTS: "Permission already exists.",
@@ -112,6 +114,25 @@ export const CONSTANT = {
     ROLE_DELETE_FAILED: "Failed to delete Role.",
     ROLE_SERVER_ERROR: "Internal server error.",
     ROLE_ALREADY_ASSIGNED: "Role Is alerady assigned to the user.",
+  },
+  USER: {
+    USER_ALREADY_EXISTS: "A user with this email already exists.",
+    USER_CREATION_SUCCESS: "User created successfully.",
+    USER_CREATION_FAILED: "Failed to create the user. Please try again.",
+    USER_UPDATED_SUCCESSFULLY: "User updated successfully.",
+    USER_UPDATE_FAILED: "Failed to update the user. Please try again.",
+    USER_NOT_FOUND: "User not found.",
+    UNAUTHORIZED_ROLE_UPDATE:
+      "You are not authorized to assign the super_admin role.",
+    UNAUTHORIZED_SUPER_ADMIN_DEMOTION:
+      "You are not authorized to change the role of a super_admin.",
+    USER_NOT_FOUND_OR_ALREADY_DELETED: "User not found or already deleted.",
+    USER_DELETED_SUCCESSFULLY: "User deleted successfully.",
+    USER_DELETION_FAILED: "Failed to delete the user. Please try again.",
+    USER_FETCHED_SUCCESSFULLY: "User fetched successfully.",
+    USER_FETCH_FAILED: "Failed to fetch the user.",
+    USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
+    USERS_FETCH_FAILED: "Failed to fetch users.",
   },
 };
 

@@ -72,7 +72,7 @@ export const createTestSuite = async (
       CONSTANT.TEST_SUITS.TEST_SUITS_CREATION_SUCCESS,
       newTestsuite,
       {},
-      _statuscode.SUCCESS,
+      _statuscode.CREATED,
       "Create New Test Suits"
     );
   } catch (err: any) {
