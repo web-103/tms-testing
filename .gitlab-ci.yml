@@ -36,6 +36,7 @@ dev-job:
         - git pull origin dev
         - npm i tsc
         - npm run build
+        - npm run copy-view
         - npx sequelize-cli db:migrate
         - npx sequelize-cli db:seed:all
         - sudo pm2 restart tas-one-api
