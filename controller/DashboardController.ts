@@ -101,12 +101,9 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
         break;
 
       case "qa":
-        dashboardData = await getQaDashboard(
-          whereCondition,
-          clientAdminRole.id,
-          qaRole.id,
-          req.user.id
-        );
+        console.log('req.user.id', req.user.id);
+        
+        dashboardData = await getQaDashboard(qaRole.id, req.user.id);
         break;
     }
     return handleSuccess(
@@ -177,92 +174,29 @@ async function getClientAdminDashboard(
     }),
   ]);
 
-  const [results] = await DB.sequelize.query(
-    `
-    SELECT COUNT(*) AS "testCaseCount"
-    FROM "test_case" tc
-    INNER JOIN "test_suites" ts ON tc."test_suite_id" = ts."id"
-    INNER JOIN "modules" m ON ts."module_id" = m."id"
-    INNER JOIN "project" p ON m."project_id" = p."id"
-    INNER JOIN "users" u ON p."created_by" = u."id"
-    WHERE u."role_id" = :clientAdminRoleId
-  `,
-    {
-      replacements: { clientAdminRoleId },
-      type: DB.Sequelize.QueryTypes.SELECT,
-    }
-  );
+  const [resultsQaTestSuites] = await Promise.all([
+    models.TestSuites.count({ where: { deletedAt: null, createdBy: userId } }),
+  ]);
+  
 
-  const [resultProject] = await DB.sequelize.query(
-    `
-    SELECT COUNT(*) AS "projectCount"
-    FROM "project" p
-    INNER JOIN "users" u ON p."created_by" = u."id"
-    WHERE u."role_id" = :clientAdminRoleId
-  `,
-    {
-      replacements: { clientAdminRoleId },
-      type: DB.Sequelize.QueryTypes.SELECT,
-    }
-  );
+  const [resultProject] = await Promise.all([
+    models.Projects.count({ where: { deletedAt: null, createdBy: userId } }),
+  ]);
+  
 
   return {
     activeUsers: active,
     inactiveUsers: inActive,
-    testCaseCount: Number(results?.testCaseCount || 0),
-    projectCount: Number(resultProject?.projectCount || 0),
+    testCaseCount: Number(resultsQaTestSuites || 0),
+    projectCount: Number(resultProject || 0),
   };
 }
 
-async function getQaDashboard(
-  whereCondition,
-  clientAdminRoleId,
-  qaRoleId,
-  userId
-) {
-  const [module] = await DB.sequelize.query(
-    `
-    SELECT COUNT(*) AS "moduleCount"
-    FROM "modules" m
-    INNER JOIN "users" u ON m."created_by" = u."id"
-    WHERE u."role_id" = :qaRoleId
-  `,
-    {
-      replacements: { qaRoleId },
-      type: DB.Sequelize.QueryTypes.SELECT,
-    }
-  );
-
-  // const [resultsQaTestCase] = await DB.sequelize.query(
-  //   `
-  //   SELECT COUNT(*) AS "testCaseCountQa"
-  //   FROM "test_case" tc
-  //   INNER JOIN "test_suites" ts ON tc."test_suite_id" = ts."id"
-  //   INNER JOIN "modules" m ON ts."module_id" = m."id"
-  //   INNER JOIN "project" p ON m."project_id" = p."id"
-  //   INNER JOIN "users" u ON p."created_by" = u."id"
-  //   WHERE u."role_id" = :clientAdminRoleId
-  // `,
-  //   {
-  //     replacements: { clientAdminRoleId },
-  //     type: DB.Sequelize.QueryTypes.SELECT,
-  //   }
-  // );
-
-  // const [resultsQaTestSuites] = await DB.sequelize.query(
-  //   `
-  //   SELECT COUNT(DISTINCT ts."id") AS "testSuiteCountQa"
-  //   FROM "test_suites" ts
-  //   INNER JOIN "modules" m ON ts."module_id" = m."id"
-  //   INNER JOIN "project" p ON m."project_id" = p."id"
-  //   INNER JOIN "users" u ON p."created_by" = u."id"
-  //   WHERE u."role_id" = :clientAdminRoleId
-  // `,
-  //   {
-  //     replacements: { clientAdminRoleId },
-  //     type: DB.Sequelize.QueryTypes.SELECT,
-  //   }
-  // );
+async function getQaDashboard(qaRoleId, userId) {
+ 
+  const [moduleQaCount] = await Promise.all([
+    await models.Modules.count({ where: { deletedAt: null, createdBy: userId } })
+  ]);
 
   const [resultsQaTestSuites] = await Promise.all([
     models.TestSuites.count({ where: { deletedAt: null, createdBy: userId } }),
@@ -273,7 +207,7 @@ async function getQaDashboard(
   ]);
 
   return {
-    moduleCount: Number(module?.moduleCount || 0),
+    moduleCount: Number(moduleQaCount || 0),
     testCaseCountQa: Number(testCaseCountQa || 0),
     testSuiteCountQa: Number(resultsQaTestSuites || 0),
   };
