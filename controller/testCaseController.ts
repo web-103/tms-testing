@@ -27,7 +27,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       include: [
         {
           model: models.Modules,
-          as: "module",
+          as: "modules",
           include: [
             {
               model: models.Projects,
@@ -50,19 +50,19 @@ export const createTestCase = async (req: Request, res: Response) => {
     }
 
     const tempName = `${
-      existingTestSuite.module.project.name.split(" ")[0]
+      existingTestSuite.modules.project.name.split(" ")[0]
     }-TC-temp`;
 
     const testCase = await models.TestCase.create({
       ...body,
-      moduleId: +existingTestSuite.module.id,
-      projectId: +existingTestSuite.module.project.id,
+      moduleId: +existingTestSuite.modules.id,
+      projectId: +existingTestSuite.modules.project.id,
       testCaseIdentifier: tempName,
       createdBy: +req.user.id,
     });
 
     const finalName = ` ${
-      existingTestSuite.module.project.name.split(" ")[0]
+      existingTestSuite.modules.project.name.split(" ")[0]
     }-TC-${testCase.id}`;
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
