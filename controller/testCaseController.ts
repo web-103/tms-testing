@@ -96,10 +96,15 @@ export const listTestCases = async (
     const { search, page, size, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
-    let whereCondition: any = {
-      deletedAt: null,
-      "$projects.deleted_at$": null,
-    };
+    let whereCondition: {
+      deletedAt: null;
+      created_by?: string;
+      "$projects.deleted_at$": null;
+    } = { deletedAt: null, "$projects.deleted_at$": null };
+
+    if (!req.user.isAdmin) {
+      whereCondition.created_by = req.user.id;
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -298,47 +303,6 @@ export const updateTestCase = async (req: Request, res: Response) => {
         );
       }
     }
-
-    // if (body.moduleId !== undefined && body.projectId) {
-    //   const module = await models.Modules.findOne({
-    //     where: {
-    //       id: body.moduleId,
-    //       createdBy: +userId,
-    //       deletedAt: null,
-    //       projectId: body.projectId,
-    //     },
-    //   });
-
-    //   if (!module) {
-    //     return handleError(
-    //       res,
-    //       "Module or Project not found.",
-    //       req.body,
-    //       {},
-    //       _statuscode.SERVER_ERROR,
-    //       "Update Test Case"
-    //     );
-    //   }
-    // } else if (body.moduleId !== undefined) {
-    //   const module = await models.Modules.findOne({
-    //     where: {
-    //       id: body.moduleId,
-    //       deletedAt: null,
-    //       projectId: testCaseToUpdate.projectId,
-    //     },
-    //   });
-
-    //   if (!module) {
-    //     return handleError(
-    //       res,
-    //       "Module does not exist in existing project.",
-    //       req.body,
-    //       {},
-    //       _statuscode.SERVER_ERROR,
-    //       "Update Test Case"
-    //     );
-    //   }
-    // }
 
     const [affectedCount, [updatedTestCase]] = await models.TestCase.update(
       body,

@@ -3,7 +3,6 @@ import { authenticate } from "../middlewares/authMiddleware";
 import {
   createProjectSchema,
   updateProjectSchema,
-  getProjectByIdSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -32,12 +31,7 @@ router.put(
 
 router.delete("/delete-project/:id", authenticate(), deleteProject);
 
-router.get(
-  "/:id",
-  authenticate(),
-  validateRequest(getProjectByIdSchema),
-  viewProject
-);
+router.get("/:id", authenticate(), viewProject);
 
 router.get("/", authenticate(), listProjects);
 
