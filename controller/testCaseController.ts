@@ -299,47 +299,6 @@ export const updateTestCase = async (req: Request, res: Response) => {
       }
     }
 
-    // if (body.moduleId !== undefined && body.projectId) {
-    //   const module = await models.Modules.findOne({
-    //     where: {
-    //       id: body.moduleId,
-    //       createdBy: +userId,
-    //       deletedAt: null,
-    //       projectId: body.projectId,
-    //     },
-    //   });
-
-    //   if (!module) {
-    //     return handleError(
-    //       res,
-    //       "Module or Project not found.",
-    //       req.body,
-    //       {},
-    //       _statuscode.SERVER_ERROR,
-    //       "Update Test Case"
-    //     );
-    //   }
-    // } else if (body.moduleId !== undefined) {
-    //   const module = await models.Modules.findOne({
-    //     where: {
-    //       id: body.moduleId,
-    //       deletedAt: null,
-    //       projectId: testCaseToUpdate.projectId,
-    //     },
-    //   });
-
-    //   if (!module) {
-    //     return handleError(
-    //       res,
-    //       "Module does not exist in existing project.",
-    //       req.body,
-    //       {},
-    //       _statuscode.SERVER_ERROR,
-    //       "Update Test Case"
-    //     );
-    //   }
-    // }
-
     const [affectedCount, [updatedTestCase]] = await models.TestCase.update(
       body,
       {

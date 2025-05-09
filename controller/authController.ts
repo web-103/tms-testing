@@ -444,7 +444,7 @@ export const changePassword = async (
 
     const isPasswordValid = await verifyPassword(
       currentPassword,
-      user.password!
+      user.password
     );
     if (!isPasswordValid) {
       return handleError(
