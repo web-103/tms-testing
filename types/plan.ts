@@ -20,13 +20,17 @@ export interface PaginationParams {
   limit?: number;
   page?: number;
   size?: number;
-  isActive?: boolean;
+  isActive?: string;
   name?: string;
   numberOfQa?: number;
   createdBy?: string;
   search?: string;
   sortby?: string;
   sortorder?: string;
+  isCompleted?: string;
+  project?: string;
+  module?: string;
+  testSuite?: string;
 }
 
 export interface UpdatePlanRequest {

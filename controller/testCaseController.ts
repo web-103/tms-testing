@@ -93,21 +93,52 @@ export const listTestCases = async (
   res: Response
 ) => {
   try {
-    const { search, page, size, sortby, sortorder } = req.query;
+    const {
+      search,
+      page,
+      size,
+      sortby,
+      sortorder,
+      isActive,
+      isCompleted,
+      project,
+      module,
+      testSuite
+    } = req.query;
+
     const { limit, offset } = getPagination(page, size);
 
-    let whereCondition: {
-      deletedAt: null;
-      created_by?: string;
-      "$projects.deleted_at$": null;
-    } = { deletedAt: null, "$projects.deleted_at$": null };
+    const whereCondition: any = {
+      deletedAt: null,
+      "$projects.deleted_at$": null,
+    };
+
+    if (isActive !== undefined) {
+      whereCondition.isActive = isActive === "true";
+    }
+
+    if (isCompleted !== undefined) {
+      whereCondition.isCompleted = isCompleted === "true";
+    }
+
+    if (project) {
+      whereCondition.projectId = project;
+    }
+
+    if (module) {
+      whereCondition.moduleId = module;
+    }
+
+    if (testSuite) {
+      whereCondition.testSuiteId = testSuite;
+    }
 
     if (!req.user.isAdmin) {
       whereCondition.created_by = req.user.id;
     }
 
-    if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
+    if (typeof search === "string" && search !== "") {
+      const searchValue = createSearchCondition(search, [
         "title",
         "description",
         "notes",
@@ -116,51 +147,42 @@ export const listTestCases = async (
         "$users.firstName$",
         "$users.email$",
       ]);
-      whereCondition = {
-        ...whereCondition,
-        ...searchValue,
-      };
+      Object.assign(whereCondition, searchValue);
     }
 
-    const sortByString: string | null =
-      typeof sortby === "string" ? sortby : null;
-    const sortOrderString: SortOrder | null =
+    const orderby: [string, SortOrder][] = [["createdAt", SortOrder.DESC]];
+    if (
+      typeof sortby === "string" &&
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
-        ? (sortorder as SortOrder)
-        : null;
-
-    let orderby: [string, SortOrder][] = [["createdAt", SortOrder.DESC]];
-
-    if (sortByString && sortOrderString) {
-      orderby = [[sortByString, sortOrderString]];
+      [SortOrder.ASC, SortOrder.DESC].includes(sortorder as SortOrder)
+    ) {
+      orderby[0] = [sortby, sortorder as SortOrder];
     }
 
     const testCases = await models.TestCase.findAndCountAll({
       where: whereCondition,
-      attributes: {
-        exclude: ["updatedAt", "deletedAt"],
-      },
+      attributes: { exclude: ["updatedAt", "deletedAt"] },
       include: [
         {
           model: models.Projects,
           as: "projects",
-          attributes: {
-            exclude: ["updatedAt", "deletedAt"],
-          },
+          attributes: { exclude: ["updatedAt", "deletedAt"] },
         },
         {
           model: models.Modules,
           as: "modules",
           required: false,
-          attributes: {
-            exclude: ["updatedAt", "deletedAt"],
-          },
+          attributes: { exclude: ["updatedAt", "deletedAt"] },
         },
         {
           model: models.Users,
           as: "users",
           attributes: ["email", "firstName", "lastName"],
+        },
+        {
+          model: models.TestSuites,
+          as: "testSuite",
+          attributes: ["id", "name"],
         },
       ],
       limit,
@@ -189,6 +211,7 @@ export const listTestCases = async (
     );
   }
 };
+
 
 export const viewTestCase = async (
   req: Request<{ id: string }>,
