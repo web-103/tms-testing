@@ -396,3 +396,55 @@ export const getAllUsers = async (
     );
   }
 };
+
+export const generateQAReport = async (req: Request, res: Response) => {
+  try {
+    const findQa = await models.Users.findAll({
+      where: {
+        clientId: req.user.id,
+        deletedAt: null,
+      },
+      attributes: [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "isActive",
+        "createdAt",
+      ],
+    });
+
+    const projectCount = await models.Projects.count({
+      where: {
+        deletedAt: null,
+        createdBy: req.user.id
+      },
+    });
+
+    const testCaseCount = await models.TestCase.count({
+      where: {
+        deletedAt: null,
+        createdBy: req.user.id
+      },
+    });
+    return handleSuccess(
+      res,
+      CONSTANT.USER.USER_CREATION_SUCCESS,
+      {findQa,projectCount,testCaseCount},
+      {},
+      _statuscode.CREATED,
+      "Create Qa Report"
+    );
+  } catch (error) {
+    console.log("error", error);
+
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Create Qa Report"
+    );
+  }
+};
