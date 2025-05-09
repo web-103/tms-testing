@@ -96,10 +96,15 @@ export const listTestCases = async (
     const { search, page, size, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
-    let whereCondition: any = {
-      deletedAt: null,
-      "$projects.deleted_at$": null,
-    };
+    let whereCondition: {
+      deletedAt: null;
+      created_by?: string;
+      "$projects.deleted_at$": null;
+    } = { deletedAt: null, "$projects.deleted_at$": null };
+
+    if (!req.user.isAdmin) {
+      whereCondition.created_by = req.user.id;
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
