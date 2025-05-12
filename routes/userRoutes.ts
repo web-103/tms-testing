@@ -6,12 +6,15 @@ import {
   deleteUser,
   getUser,
   getAllUsers,
+  getAllTags,
   generateQAReport
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import { createUserSchema, updateUserSchema } from "../validators/userValidator";
 
 const router = Router();
+
+router.get("/tags", authenticate(),  getAllTags);
 
 router.post("/create-user", validateRequest(createUserSchema), authenticate(), createUser);
 

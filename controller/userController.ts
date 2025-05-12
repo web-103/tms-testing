@@ -448,3 +448,76 @@ export const generateQAReport = async (req: Request, res: Response) => {
     );
   }
 };
+
+export const getAllTags = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    
+    const { page, size, search, sortby, sortorder } = req.query;
+    const { limit, offset } = getPagination(+page, +size);
+
+    let whereCondition: {
+      deletedAt: null;
+      client_id?: string;
+    } = { deletedAt: null };
+
+    if (!req.user.isAdmin) {
+      whereCondition.client_id = req.user.id;
+    }
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "value",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const users = await models.Tags.findAndCountAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt", "password"],
+      },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    handleSuccess(
+      res,
+      "Tags Fetched successfully",
+      getPaginationData({ ...users }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "Tags listing"
+    );
+  } catch (err: any) {    
+    console.error("Error Listing Tags Details", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get User List"
+    );
+  }
+};
