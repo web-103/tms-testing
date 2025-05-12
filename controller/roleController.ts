@@ -5,10 +5,7 @@ import {
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
-import {
-  CreateRoleRequest,
-  UpdateRoleRequest,
-} from "../types/roles";
+import { CreateRoleRequest, UpdateRoleRequest } from "../types/roles";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
 import { AUTH, CONSTANT } from "../utils/constant";
@@ -134,13 +131,12 @@ export const getRoles = async (
   }
 };
 
-export const listRoles = async(req: Request, res: Response) => {
-  
-  const roles = await models.Roles.findAndCountAll({
+export const listRoles = async (req: Request, res: Response) => {
+  const roles = await models.Roles.findAll({
     where: {
-      deletedAt: null
+      deletedAt: null,
     },
-  }); 
+  });
   return handleSuccess(
     res,
     CONSTANT.ROLE.ROLE_UPDATE_SUCCESS,
@@ -149,7 +145,7 @@ export const listRoles = async(req: Request, res: Response) => {
     _statuscode.SUCCESS,
     "List DropDown Role"
   );
-}
+};
 export const updateRole = async (
   req: Request<{ id: string }, {}, UpdateRoleRequest>,
   res: Response
