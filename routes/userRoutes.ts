@@ -6,11 +6,15 @@ import {
   deleteUser,
   getUser,
   getAllUsers,
+  getAllTags,
+  generateQAReport
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import { createUserSchema, updateUserSchema } from "../validators/userValidator";
 
 const router = Router();
+
+router.get("/tags", authenticate(),  getAllTags);
 
 router.post("/create-user", validateRequest(createUserSchema), authenticate(), createUser);
 
@@ -21,5 +25,7 @@ router.delete("/delete-user/:id", authenticate(), deleteUser);
 router.get("/:id", authenticate(), getUser);
 
 router.get("/", authenticate(),  getAllUsers);
+
+router.get("/qa/generate-report", authenticate(),  generateQAReport);
 
 export default router;
