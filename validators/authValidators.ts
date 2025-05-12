@@ -16,27 +16,27 @@ export const globalValidationSchema = {
     "string.max": "First name should be less than 50 characters",
   }),
 
-  lastName: Joi.string().min(2).max(50).required().messages({
+  lastName: Joi.string().min(2).max(50).optional().allow("").messages({
     "string.base": "Last name should be a type of text",
     "string.empty": "Last name is required",
     "any.required": "Last name is required",
     "string.min": "Last name should be at least 2 characters",
     "string.max": "Last name should be less than 50 characters",
   }),
-  
-  password: Joi.string()
-  .min(8)
-  .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_])/)
-  .required()
-  .messages({
-    "string.empty": "Password is required",
-    "any.required": "Password is required",
-    "string.min": "Password should be at least 8 characters",
-    "string.pattern.base":
-      "Password must include at least one lowercase, one uppercase letter, and one special character",
-  }),
 
-  roleId: Joi.string().required().messages({
+  password: Joi.string()
+    .min(8)
+    .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_])/)
+    .required()
+    .messages({
+      "string.empty": "Password is required",
+      "any.required": "Password is required",
+      "string.min": "Password should be at least 8 characters",
+      "string.pattern.base":
+        "Password must include at least one lowercase, one uppercase letter, and one special character",
+    }),
+
+  roleId: Joi.string().optional().messages({
     "string.base": "Role ID must be a string",
     "string.empty": "Role ID is required",
     "any.required": "Role ID is required",

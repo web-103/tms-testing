@@ -1,10 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/authMiddleware";
-import {
-  createProjectSchema,
-  updateProjectSchema,
-  getProjectByIdSchema,
-} from "../validators/index";
+import { createProjectSchema, updateProjectSchema } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
   createProject,
@@ -24,7 +20,7 @@ router.post(
 );
 
 router.put(
-  "/:id",
+  "/update-project/:id",
   authenticate(),
   validateRequest(updateProjectSchema),
   updateProject
@@ -32,12 +28,7 @@ router.put(
 
 router.delete("/delete-project/:id", authenticate(), deleteProject);
 
-router.get(
-  "/:id",
-  authenticate(),
-  validateRequest(getProjectByIdSchema),
-  viewProject
-);
+router.get("/:id", authenticate(), viewProject);
 
 router.get("/", authenticate(), listProjects);
 

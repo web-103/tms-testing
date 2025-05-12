@@ -23,12 +23,12 @@ router.post(
   createModule
 );
 
-router.get("/",   authenticate(), listModule);
+router.get("/", authenticate(), listModule);
 
 router.get(
   "/:id",
   authenticate(),
-  validateRequest(getModuleByIdSchema),
+  // validateRequest(getModuleByIdSchema),
   getModule
 );
 

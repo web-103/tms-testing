@@ -27,7 +27,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       include: [
         {
           model: models.Modules,
-          as: "module",
+          as: "modules",
           include: [
             {
               model: models.Projects,
@@ -50,19 +50,19 @@ export const createTestCase = async (req: Request, res: Response) => {
     }
 
     const tempName = `${
-      existingTestSuite.module.project.name.split(" ")[0]
+      existingTestSuite.modules.project.name.split(" ")[0]
     }-TC-temp`;
 
     const testCase = await models.TestCase.create({
       ...body,
-      moduleId: +existingTestSuite.module.id,
-      projectId: +existingTestSuite.module.project.id,
+      moduleId: +existingTestSuite.modules.id,
+      projectId: +existingTestSuite.modules.project.id,
       testCaseIdentifier: tempName,
       createdBy: +req.user.id,
     });
 
     const finalName = ` ${
-      existingTestSuite.module.project.name.split(" ")[0]
+      existingTestSuite.modules.project.name.split(" ")[0]
     }-TC-${testCase.id}`;
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
@@ -93,16 +93,52 @@ export const listTestCases = async (
   res: Response
 ) => {
   try {
-    const { search, page, size, sortby, sortorder } = req.query;
+    const {
+      search,
+      page,
+      size,
+      sortby,
+      sortorder,
+      isActive,
+      isCompleted,
+      project,
+      module,
+      testSuite
+    } = req.query;
+
     const { limit, offset } = getPagination(page, size);
 
-    let whereCondition: any = {
+    const whereCondition: any = {
       deletedAt: null,
       "$projects.deleted_at$": null,
     };
 
-    if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
+    if (isActive !== undefined) {
+      whereCondition.isActive = isActive === "true";
+    }
+
+    if (isCompleted !== undefined) {
+      whereCondition.isCompleted = isCompleted === "true";
+    }
+
+    if (project) {
+      whereCondition.projectId = project;
+    }
+
+    if (module) {
+      whereCondition.moduleId = module;
+    }
+
+    if (testSuite) {
+      whereCondition.testSuiteId = testSuite;
+    }
+
+    if (!req.user.isAdmin) {
+      whereCondition.created_by = req.user.id;
+    }
+
+    if (typeof search === "string" && search !== "") {
+      const searchValue = createSearchCondition(search, [
         "title",
         "description",
         "notes",
@@ -111,51 +147,42 @@ export const listTestCases = async (
         "$users.firstName$",
         "$users.email$",
       ]);
-      whereCondition = {
-        ...whereCondition,
-        ...searchValue,
-      };
+      Object.assign(whereCondition, searchValue);
     }
 
-    const sortByString: string | null =
-      typeof sortby === "string" ? sortby : null;
-    const sortOrderString: SortOrder | null =
+    const orderby: [string, SortOrder][] = [["createdAt", SortOrder.DESC]];
+    if (
+      typeof sortby === "string" &&
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
-        ? (sortorder as SortOrder)
-        : null;
-
-    let orderby: [string, SortOrder][] = [["createdAt", SortOrder.DESC]];
-
-    if (sortByString && sortOrderString) {
-      orderby = [[sortByString, sortOrderString]];
+      [SortOrder.ASC, SortOrder.DESC].includes(sortorder as SortOrder)
+    ) {
+      orderby[0] = [sortby, sortorder as SortOrder];
     }
 
     const testCases = await models.TestCase.findAndCountAll({
       where: whereCondition,
-      attributes: {
-        exclude: ["updatedAt", "deletedAt"],
-      },
+      attributes: { exclude: ["updatedAt", "deletedAt"] },
       include: [
         {
           model: models.Projects,
           as: "projects",
-          attributes: {
-            exclude: ["updatedAt", "deletedAt"],
-          },
+          attributes: { exclude: ["updatedAt", "deletedAt"] },
         },
         {
           model: models.Modules,
           as: "modules",
           required: false,
-          attributes: {
-            exclude: ["updatedAt", "deletedAt"],
-          },
+          attributes: { exclude: ["updatedAt", "deletedAt"] },
         },
         {
           model: models.Users,
           as: "users",
           attributes: ["email", "firstName", "lastName"],
+        },
+        {
+          model: models.TestSuites,
+          as: "testSuite",
+          attributes: ["id", "name"],
         },
       ],
       limit,
@@ -184,6 +211,7 @@ export const listTestCases = async (
     );
   }
 };
+
 
 export const viewTestCase = async (
   req: Request<{ id: string }>,
@@ -298,47 +326,6 @@ export const updateTestCase = async (req: Request, res: Response) => {
         );
       }
     }
-
-    // if (body.moduleId !== undefined && body.projectId) {
-    //   const module = await models.Modules.findOne({
-    //     where: {
-    //       id: body.moduleId,
-    //       createdBy: +userId,
-    //       deletedAt: null,
-    //       projectId: body.projectId,
-    //     },
-    //   });
-
-    //   if (!module) {
-    //     return handleError(
-    //       res,
-    //       "Module or Project not found.",
-    //       req.body,
-    //       {},
-    //       _statuscode.SERVER_ERROR,
-    //       "Update Test Case"
-    //     );
-    //   }
-    // } else if (body.moduleId !== undefined) {
-    //   const module = await models.Modules.findOne({
-    //     where: {
-    //       id: body.moduleId,
-    //       deletedAt: null,
-    //       projectId: testCaseToUpdate.projectId,
-    //     },
-    //   });
-
-    //   if (!module) {
-    //     return handleError(
-    //       res,
-    //       "Module does not exist in existing project.",
-    //       req.body,
-    //       {},
-    //       _statuscode.SERVER_ERROR,
-    //       "Update Test Case"
-    //     );
-    //   }
-    // }
 
     const [affectedCount, [updatedTestCase]] = await models.TestCase.update(
       body,

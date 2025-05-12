@@ -196,41 +196,29 @@ export const getRolePermissionById = async (
 };
 
 export const updateRolePermissionStatus = async (
-  req: Request<{ id: string }, {}, UpdateRolePermissionRequest>,
+  req: Request<{ roleId: string }, {}, UpdateRolePermissionRequest>,
   res: Response
 ) => {
   try {
-    const { id } = req.params;
-    const { isActive } = req.body;
+    const { roleId } = req.params;
 
-    const rp = await models.RolePermissions.findByPk(id);
-    if (!rp || rp.deletedAt) {
-      return handleError(
-        res,
-        CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.NOT_FOUND,
-        "Update RolePermission"
-      );
-    }
+    await models.RolePermissions.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          roleId,
+        },
+      }
+    );
 
-    await rp.update({
-      isActive: typeof isActive === "boolean" ? isActive : rp.isActive,
-    });
-
-    const payload: RolePermissionResponse = {
-      id: rp.id,
-      roleId: rp.roleId,
-      permissionId: rp.permissionId,
-      isActive: rp.isActive,
-      createdAt: rp.createdAt,
-    };
+    await models.RolePermissions.bulkCreate(req.body);
 
     return handleSuccess(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_UPDATE_SUCCESS,
-      payload,
+      {},
       {},
       _statuscode.SUCCESS,
       "Update RolePermission"
@@ -278,6 +266,44 @@ export const revokePermissionFromRole = async (
     );
   } catch (err: any) {
     return handleError(
+      res,
+      CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_DELETE_FAILED,
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete RolePermission"
+    );
+  }
+};
+
+export const getRolePermissionByRoleId = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const response = await models.RolePermissions.findAll({
+      where: {
+        roleId: req.params.roleId,
+        deletedAt: null,
+      },
+    });
+
+    const roles = await models.Roles.findOne({
+      where: {
+        id: req.params.roleId,
+      },
+    });
+
+    handleSuccess(
+      res,
+      "Permissions by role id success",
+      { response, roles },
+      {},
+      _statuscode.SUCCESS,
+      ""
+    );
+  } catch (error) {
+    handleError(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_DELETE_FAILED,
       {},
