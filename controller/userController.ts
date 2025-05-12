@@ -73,7 +73,6 @@ export const createUser = async (req: Request, res: Response) => {
       verificationTokenExpiry: tokenExpiry,
     });
 
-
     const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
     sendEmail(
       mails.VERIFY_EMAIL,
@@ -417,20 +416,20 @@ export const generateQAReport = async (req: Request, res: Response) => {
     const projectCount = await models.Projects.count({
       where: {
         deletedAt: null,
-        createdBy: req.user.id
+        createdBy: req.user.id,
       },
     });
 
     const testCaseCount = await models.TestCase.count({
       where: {
         deletedAt: null,
-        createdBy: req.user.id
+        createdBy: req.user.id,
       },
     });
     return handleSuccess(
       res,
       CONSTANT.USER.USER_CREATION_SUCCESS,
-      {findQa,projectCount,testCaseCount},
+      { findQa, projectCount, testCaseCount },
       {},
       _statuscode.CREATED,
       "Create Qa Report"
@@ -454,7 +453,6 @@ export const getAllTags = async (
   res: Response
 ) => {
   try {
-    
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
@@ -463,13 +461,11 @@ export const getAllTags = async (
       client_id?: string;
     } = { deletedAt: null };
 
-    if (!req.user.isAdmin) {
-      whereCondition.client_id = req.user.id;
-    }
+    // if (!req.user.isAdmin) {
+    //   whereCondition.client_id = req.user.id;
+    // }
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "value",
-      ]);
+      const searchValue = createSearchCondition(search.trim(), ["value"]);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -509,7 +505,7 @@ export const getAllTags = async (
       _statuscode.SUCCESS,
       "Tags listing"
     );
-  } catch (err: any) {    
+  } catch (err: any) {
     console.error("Error Listing Tags Details", err);
     return handleError(
       res,

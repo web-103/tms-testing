@@ -5,6 +5,7 @@ import {
   updateRole,
   deleteRole,
   listRoles,
+  getRoleId,
 } from "../controller/roleController";
 import { authenticate } from "../middlewares/authMiddleware";
 import { createRoleSchema, updateRoleSchema } from "../validators/index";
@@ -31,5 +32,7 @@ router.put(
 router.delete("/:id", authenticate(), deleteRole);
 
 router.get("/", listRoles);
+
+router.get("/get-role/:id", authenticate(), getRoleId);
 
 export default router;

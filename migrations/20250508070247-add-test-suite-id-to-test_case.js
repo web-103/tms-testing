@@ -5,7 +5,7 @@ module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.addColumn("test_case", "test_suite_id", {
       type: Sequelize.BIGINT,
-      allowNull: false,
+      allowNull: true,
     });
   },
 
