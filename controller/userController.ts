@@ -9,6 +9,7 @@ import {
 import {
   _getError,
   _statuscode,
+  comparePassword,
   createSearchCondition,
   generateRandomToken,
   hashPassword,
@@ -313,6 +314,85 @@ export const getUser = async (req: Request, res: Response) => {
       {},
       _statuscode.SERVER_ERROR,
       "AuthModule"
+    );
+  }
+};
+
+export const changePassword = async (req: Request, res: Response) => {
+  try {
+    const body = req.body;
+
+    const user = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+        deletedAt: null,
+      },
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        "User not found",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        ""
+      );
+    }
+    const passwordValidation = await comparePassword(
+      body.currentPassword,
+      user.password
+    );
+
+    if (!passwordValidation) {
+      return handleError(
+        res,
+        "Current Password doesnot match",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Change Password"
+      );
+    }
+
+    if (body.currentPassword === body.newPassword) {
+      return handleError(
+        res,
+        "Current Password cannot be same as new password",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Change Password"
+      );
+    }
+
+    await models.Users.update(
+      {
+        password: await hashPassword(body.newPassword),
+      },
+      {
+        where: {
+          id: req.user.id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      "Password change success",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Change Password"
+    );
+  } catch (error) {
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Change Password"
     );
   }
 };
