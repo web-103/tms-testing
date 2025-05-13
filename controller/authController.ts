@@ -23,7 +23,6 @@ import models from "../models/index";
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   const { firstName, lastName, email, password } = req.body;
   try {
-    
     const role = await models.Roles.findOne({
       where: {
         slug: slugDetails.CLIENT_ADMIN,
@@ -31,6 +30,18 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       attributes: ["id"],
     });
 
+    console.log('error for getting role', role);
+    
+    if (!role) {
+      return handleError(
+        res,
+        "Client Admin role not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Register"
+      );
+    }
     const roleId = role?.id;
 
     // Check existing user
@@ -151,7 +162,7 @@ export const login = async (
       where: { roleId: user.roleId, deletedAt: null },
       attributes: {
         exclude: ["updatedAt", "deletedAt", "createdAt"],
-      },
+      }
     });
 
     if (!user.isVerified) {
