@@ -67,10 +67,7 @@ export const mails = {
         </p>
       </div>
 
-      <!-- Footer -->
-      <div style="background-color: #f0f2f5; padding: 16px; text-align: center; font-size: 12pt; color: #888;">
-        &copy; {{year}} TMS One. All rights reserved.
-      </div>
+
     </div>
   </body>
 </html>
@@ -131,16 +128,6 @@ export const mails = {
               <td style="padding: 0 40px 30px;">
                 <p style="margin: 0; font-size: 14px; color: #888888;">
                   If you didn’t sign up for TMS, you can safely ignore this email.
-                </p>
-              </td>
-            </tr>
-
-            <!-- Footer -->
-            <tr>
-              <td style="padding: 20px 40px; text-align: center; background-color: #f9f9f9;">
-                <p style="margin: 0; font-size: 13px; color: #999999;">
-                  © 2025 TMS Inc. All rights reserved.<br />
-                  Need help? <a href="mailto:support@tms.com" style="color: #6772e5; text-decoration: none;">Contact Support</a>
                 </p>
               </td>
             </tr>

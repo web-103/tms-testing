@@ -16,27 +16,33 @@ import {
   verifyPassword,
 } from "../utils/helper";
 import { sendEmail } from "../services/emailService";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, slugDetails } from "../utils/constant";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import models from "../models/index";
 
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
-  const { firstName, lastName, email, password, roleId } = req.body;
+  const { firstName, lastName, email, password } = req.body;
   try {
-    const existingRole = await models.Roles.findOne({
-      where: { id: roleId },
+    const role = await models.Roles.findOne({
+      where: {
+        slug: slugDetails.CLIENT_ADMIN,
+      },
+      attributes: ["id"],
     });
 
-    if (!existingRole) {
+    console.log("error for getting role", role);
+
+    if (!role) {
       return handleError(
         res,
-        CONSTANT.ROLE.ROLE_NOT_FOUND,
+        "Client Admin role not found",
         req.body,
         {},
         _statuscode.BAD_REQUEST,
         "Register"
       );
     }
+    const roleId = role?.id;
 
     // Check existing user
     const existing = await models.Users.findOne({
