@@ -143,6 +143,7 @@ export const listModule = async (
               SELECT COUNT(*)
               FROM "test_suites" AS ts
               WHERE ts."module_id" = "ModuleModel"."id"
+              AND ts."deleted_at" IS NULL
             )`),
             'testSuitesCount'
           ]

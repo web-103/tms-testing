@@ -124,6 +124,7 @@ export const listProjects = async (
                       SELECT COUNT(*)
                       FROM "modules" AS md
                       WHERE md."project_id" = "ProjectModel"."id"
+                      AND md."deleted_at" IS NULL
                     )`),
             "modulesCount",
           ],
