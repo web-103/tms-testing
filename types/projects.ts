@@ -56,4 +56,5 @@ export interface PaginationParams {
   sortby?: string;
   sortorder?: string;
   moduleId?:number
+  projectId?:number
 }

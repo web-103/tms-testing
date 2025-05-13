@@ -19,7 +19,7 @@ export const mails = {
         </p>
 
         <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
-          We received a request to reset your password for your <strong>Tas One</strong> account.
+          We received a request to reset your password for your <strong>TMS One</strong> account.
           If you did not request this change, please ignore this email.
         </p>
 
@@ -58,7 +58,7 @@ export const mails = {
         </p>
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
-          Thank you for using <strong>Tas One</strong>!
+          Thank you for using <strong>TMS One</strong>!
         </p>
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 12px 0 0;">
@@ -68,6 +68,10 @@ export const mails = {
       </div>
 
 
+      <!-- Footer -->
+      <div style="background-color: #f0f2f5; padding: 16px; text-align: center; font-size: 12pt; color: #888;">
+        &copy; 2025 TMS One. All rights reserved.
+      </div>
     </div>
   </body>
 </html>
@@ -98,7 +102,7 @@ export const mails = {
             <tr>
               <td style="padding: 0 40px 10px;">
                 <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #555555;">
-                  Thanks for signing up for <strong>TMS</strong>! We’re thrilled to have you on board.
+                  Thanks for signing up for <strong>TMS One</strong>! We’re thrilled to have you on board.
                   To get started, please verify your email address by clicking the button below:
                 </p>
               </td>
@@ -127,8 +131,15 @@ export const mails = {
             <tr>
               <td style="padding: 0 40px 30px;">
                 <p style="margin: 0; font-size: 14px; color: #888888;">
-                  If you didn’t sign up for TMS, you can safely ignore this email.
+                  If you didn’t sign up for TMS One, you can safely ignore this email.
                 </p>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td align="center" style="padding: 16px; background-color: #f0f2f5; font-size: 12px; color: #888;">
+                &copy; 2025 TMS One. All rights reserved.
               </td>
             </tr>
 
@@ -143,6 +154,6 @@ export const mails = {
 };
 
 export const mailsSubject = {
-  FORGOT_PASSWORD: "Reset Your Password for Tas One",
-  VERIFY_MAIL: "Welcome to Tas One! Please Verify Your Email",
+  FORGOT_PASSWORD: "Reset Your Password for TMS One",
+  VERIFY_MAIL: "Welcome to TMS One! Please Verify Your Email",
 };
