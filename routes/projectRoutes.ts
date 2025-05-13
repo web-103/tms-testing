@@ -1,9 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/authMiddleware";
-import {
-  createProjectSchema,
-  updateProjectSchema,
-} from "../validators/index";
+import { createProjectSchema, updateProjectSchema } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
   createProject,
@@ -23,7 +20,7 @@ router.post(
 );
 
 router.put(
-  "/:id",
+  "/update-project/:id",
   authenticate(),
   validateRequest(updateProjectSchema),
   updateProject

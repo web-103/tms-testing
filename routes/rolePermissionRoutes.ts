@@ -27,13 +27,17 @@ router.get("/", authenticate(), getRolePermissions);
 
 // Update status of a role-permission mapping
 router.put(
-  "/update-rolepermission/:id",
+  "/update-rolepermission/:roleId",
   authenticate(),
-  validateRequest(updateRolePermissionSchema),
+  validateRequest(assignRolePermissionSchema),
   updateRolePermissionStatus
 );
 
 // Soft delete (revoke) a permission from a role
-router.delete("/revoke-permission/:id", authenticate(), revokePermissionFromRole);
+router.delete(
+  "/revoke-permission/:id",
+  authenticate(),
+  revokePermissionFromRole
+);
 
 export default router;

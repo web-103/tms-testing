@@ -25,7 +25,12 @@ router.post(
 
 router.get("/", authenticate(), listModule);
 
-router.get("/:id", authenticate(), getModule);
+router.get(
+  "/:id",
+  authenticate(),
+  // validateRequest(getModuleByIdSchema),
+  getModule
+);
 
 router.put(
   "/update-module/:id",

@@ -9,6 +9,7 @@ import {
 import {
   _getError,
   _statuscode,
+  comparePassword,
   createSearchCondition,
   generateRandomToken,
   hashPassword,
@@ -72,7 +73,6 @@ export const createUser = async (req: Request, res: Response) => {
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
     });
-
 
     const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
     sendEmail(
@@ -318,6 +318,85 @@ export const getUser = async (req: Request, res: Response) => {
   }
 };
 
+export const changePassword = async (req: Request, res: Response) => {
+  try {
+    const body = req.body;
+
+    const user = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+        deletedAt: null,
+      },
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        "User not found",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        ""
+      );
+    }
+    const passwordValidation = await comparePassword(
+      body.currentPassword,
+      user.password
+    );
+
+    if (!passwordValidation) {
+      return handleError(
+        res,
+        "Current Password doesnot match",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Change Password"
+      );
+    }
+
+    if (body.currentPassword === body.newPassword) {
+      return handleError(
+        res,
+        "Current Password cannot be same as new password",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Change Password"
+      );
+    }
+
+    await models.Users.update(
+      {
+        password: await hashPassword(body.newPassword),
+      },
+      {
+        where: {
+          id: req.user.id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      "Password change success",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Change Password"
+    );
+  } catch (error) {
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Change Password"
+    );
+  }
+};
+
 /**
  * Get all users with pagination
  * @param req Request object with optional query params (page, limit)
@@ -393,6 +472,128 @@ export const getAllUsers = async (
       {},
       _statuscode.ERROR,
       "Get Module List"
+    );
+  }
+};
+
+export const generateQAReport = async (req: Request, res: Response) => {
+  try {
+    const findQa = await models.Users.findAll({
+      where: {
+        clientId: req.user.id,
+        deletedAt: null,
+      },
+      attributes: [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "isActive",
+        "createdAt",
+      ],
+    });
+
+    const projectCount = await models.Projects.count({
+      where: {
+        deletedAt: null,
+        createdBy: req.user.id,
+      },
+    });
+
+    const testCaseCount = await models.TestCase.count({
+      where: {
+        deletedAt: null,
+        createdBy: req.user.id,
+      },
+    });
+    return handleSuccess(
+      res,
+      CONSTANT.USER.USER_CREATION_SUCCESS,
+      { findQa, projectCount, testCaseCount },
+      {},
+      _statuscode.CREATED,
+      "Create Qa Report"
+    );
+  } catch (error) {
+    console.log("error", error);
+
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Create Qa Report"
+    );
+  }
+};
+
+export const getAllTags = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const { page, size, search, sortby, sortorder } = req.query;
+    const { limit, offset } = getPagination(+page, +size);
+
+    let whereCondition: {
+      deletedAt: null;
+      client_id?: string;
+    } = { deletedAt: null };
+
+    // if (!req.user.isAdmin) {
+    //   whereCondition.client_id = req.user.id;
+    // }
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), ["value"]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const users = await models.Tags.findAndCountAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt", "password"],
+      },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    handleSuccess(
+      res,
+      "Tags Fetched successfully",
+      getPaginationData({ ...users }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "Tags listing"
+    );
+  } catch (err: any) {
+    console.error("Error Listing Tags Details", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get User List"
     );
   }
 };

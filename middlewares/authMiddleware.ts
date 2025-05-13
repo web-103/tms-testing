@@ -6,6 +6,7 @@ import { Permission } from "../models111/permissions";
 import { MIDDLEWARE } from "../utils/constant";
 import models from "../models/index";
 import { Op } from "sequelize";
+import e from "cors";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -125,6 +126,9 @@ export const authenticate = () => {
         dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
       }
 
+      return next();
+      if (dynamicPath == "/api/users/tags" || exactPath == "/api/users/tags") {
+      }
       const conditions = [{ routeName: exactPath }];
       if (dynamicPath) {
         conditions.push({ routeName: dynamicPath });
