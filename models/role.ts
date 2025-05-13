@@ -26,6 +26,18 @@ export default function (sequelize: Sequelize): typeof RoleModel {
         type: DataTypes.STRING(50),
         allowNull: false,
       },
+      displayLogin: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: false,
+        field: "display_login",
+      },
+      displayRegister: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: false,
+        field: "display_register",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

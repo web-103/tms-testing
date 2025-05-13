@@ -41,6 +41,8 @@ export const createRole = async (
       name,
       description,
       slug: name.replace(/\s+/g, "_"),
+      displayRegister: false,
+      displayLogin: false,
     });
 
     return handleSuccess(
