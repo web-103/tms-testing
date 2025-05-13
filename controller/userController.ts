@@ -122,21 +122,24 @@ export const createUser = async (req: Request, res: Response) => {
 export const updateUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, isActive, email, roleId, phoneNumber } =
-      req.body;
+    const { firstName, lastName, isActive, roleId, phoneNumber } = req.body;
 
-    const whereCondition: {
-      id: string;
-      deletedAt: null;
-      client_id?: string;
-    } = {
-      id: id, // Use the id from req.params
+    // const whereCondition: {
+    //   id: string;
+    //   deletedAt: null;
+    //   client_id?: string;
+    // } = {
+    //   id: id, // Use the id from req.params
+    //   deletedAt: null,
+    // };
+    const whereCondition = {
+      id: req.user.id,
       deletedAt: null,
     };
 
-    if (!req.user.isAdmin) {
-      whereCondition.client_id = req.user.id;
-    }
+    // if (!req.user.isAdmin) {
+    //   whereCondition.client_id = req.user.id;
+    // }
 
     const userToUpdate = await models.Users.findOne({
       where: whereCondition,
@@ -156,7 +159,6 @@ export const updateUser = async (req: Request, res: Response) => {
     // Update allowed fields
     if (firstName) userToUpdate.firstName = firstName;
     if (lastName) userToUpdate.lastName = lastName;
-    if (email) userToUpdate.email = email;
     if (roleId) userToUpdate.roleId = roleId;
     if (phoneNumber) userToUpdate.phoneNumber = phoneNumber;
 
@@ -166,7 +168,7 @@ export const updateUser = async (req: Request, res: Response) => {
     await userToUpdate.save();
 
     const userResponse = {
-      id: userToUpdate._id,
+      id: userToUpdate.id,
       firstName: userToUpdate.firstName,
       lastName: userToUpdate.lastName,
       email: userToUpdate.email,
@@ -179,7 +181,7 @@ export const updateUser = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "USER_UPDATE_SUCCESS",
+      CONSTANT.USER.USERS_UPDATE_SUCCESS,
       userResponse,
       {},
       _statuscode.SUCCESS,
@@ -232,10 +234,16 @@ export const deleteUser = async (req: Request, res: Response) => {
       );
     }
 
-    // Perform soft delete
-    // user.deleted_at = new Date();
-    user.isActive = false;
-    await user.save();
+     await models.Users.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    );
 
     handleSuccess(
       res,
@@ -295,7 +303,7 @@ export const getUser = async (req: Request, res: Response) => {
       isVerified: user.isVerified,
       isActive: user.isActive,
       roleId: user.roleId,
-      phoneNumber: user.phone_number,
+      phoneNumber: user.phoneNumber,
     };
 
     handleSuccess(
@@ -407,13 +415,17 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, roleId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
+      roleId: string;
       client_id?: string;
-    } = { deletedAt: null };
+    } = {
+      deletedAt: null,
+      roleId: roleId,
+    };
 
     if (!req.user.isAdmin) {
       whereCondition.client_id = req.user.id;
@@ -457,11 +469,11 @@ export const getAllUsers = async (
 
     handleSuccess(
       res,
-      "Module Fetched successfully",
+      "Users Fetched successfully",
       getPaginationData({ ...users }, +page, limit),
       {},
       _statuscode.SUCCESS,
-      "Module listing"
+      "User listing"
     );
   } catch (err: any) {
     console.error("Error Listing Module Details", err);
@@ -471,10 +483,11 @@ export const getAllUsers = async (
       req.body,
       {},
       _statuscode.ERROR,
-      "Get Module List"
+      "Get User List"
     );
   }
 };
+
 
 export const generateQAReport = async (req: Request, res: Response) => {
   try {

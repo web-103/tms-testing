@@ -101,13 +101,18 @@ export const listTestSuite = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, moduleId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
       createdBy?: string;
+      moduleId?: number;
     } = { deletedAt: null };
+
+    if (moduleId) {
+      whereCondition.moduleId = moduleId;
+    }
 
     if (!req.user.isAdmin) {
       whereCondition.createdBy = req.user.id;
@@ -147,13 +152,29 @@ export const listTestSuite = async (
             Sequelize.literal(`(
               SELECT COUNT(*)
               FROM "test_case" AS tc
-              WHERE tc."test_suite_id" = "TestSuiteModel"."id"
+              WHERE tc."test_suite_id" = "TestSuiteModel"."id" 
             )`),
             "testCasesCount",
           ],
         ],
       },
-      include: ["modules"],
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          where: {
+            deletedAt: null,
+          },
+        },
+        {
+          model: models.TestCase,
+          as: "testCases",
+          where: {
+            deletedAt: null,
+          },
+          required: false,
+        },
+      ],
       limit,
       offset,
       order: orderby,
@@ -263,7 +284,7 @@ export const updateTestSuite = async (
 
     // Optionally include module details
     const updatedTestSuite = await models.TestSuites.findByPk(id, {
-      include: [{ model: models.Modules, as: "module" }],
+      include: [{ model: models.Modules, as: "modules" }],
     });
 
     const response = {

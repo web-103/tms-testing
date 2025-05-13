@@ -79,8 +79,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       verificationTokenExpiry: tokenExpiry,
     });
 
-    // Send verification email
-    const confirmationLink = `${process.env.BACKEND_URL}/tas-one/verify-email/${confirmEmailToken}`;
+    const confirmationLink = `${process.env.FRONTED_BASE_URL}/verify-email/${confirmEmailToken}`;
     sendEmail(
       mails.VERIFY_EMAIL,
       {
@@ -97,10 +96,6 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       firstName: newUser.firstName,
       lastName: newUser.lastName,
       email: newUser.email,
-      verificationToken: newUser.verificationToken,
-      verificationTokenExpiry: newUser.verificationTokenExpiry,
-      forgotToken: newUser.forgotToken,
-      forgotTokenExpiry: newUser.forgotTokenExpiry,
     };
 
     return handleSuccess(
@@ -157,6 +152,13 @@ export const login = async (
       );
     }
 
+    const permissions = await models.RolePermissions.findAll({
+      where: { roleId: user.roleId, deletedAt: null },
+      attributes: {
+        exclude: ["updatedAt", "deletedAt", "createdAt"],
+      },
+    });
+
     if (!user.isVerified) {
       return handleError(
         res,
@@ -178,6 +180,7 @@ export const login = async (
         lastName: user.lastName,
         roleId: user.roleId,
       },
+      permissions: permissions,
     };
 
     return handleSuccess(
@@ -308,7 +311,7 @@ export const forgotPassword = async (
     user.forgotTokenExpiry = tokenExpiry;
     await user.save();
 
-    const resetLink = `${process.env.BACKEND_URL}/tas-one/reset-password/${resetToken}`;
+    const resetLink = `${process.env.FRONTED_BASE_URL}/reset-password/${resetToken}`;
     sendEmail(
       mails.FORGOT_PASSWORD,
       { firstname: user.firstName, tokenMail: resetLink, email },
