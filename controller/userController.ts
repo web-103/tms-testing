@@ -122,21 +122,24 @@ export const createUser = async (req: Request, res: Response) => {
 export const updateUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, isActive, email, roleId, phoneNumber } =
-      req.body;
+    const { firstName, lastName, isActive, roleId, phoneNumber } = req.body;
 
-    const whereCondition: {
-      id: string;
-      deletedAt: null;
-      client_id?: string;
-    } = {
-      id: id, // Use the id from req.params
+    // const whereCondition: {
+    //   id: string;
+    //   deletedAt: null;
+    //   client_id?: string;
+    // } = {
+    //   id: id, // Use the id from req.params
+    //   deletedAt: null,
+    // };
+    const whereCondition = {
+      id: req.user.id,
       deletedAt: null,
     };
 
-    if (!req.user.isAdmin) {
-      whereCondition.client_id = req.user.id;
-    }
+    // if (!req.user.isAdmin) {
+    //   whereCondition.client_id = req.user.id;
+    // }
 
     const userToUpdate = await models.Users.findOne({
       where: whereCondition,
@@ -156,7 +159,6 @@ export const updateUser = async (req: Request, res: Response) => {
     // Update allowed fields
     if (firstName) userToUpdate.firstName = firstName;
     if (lastName) userToUpdate.lastName = lastName;
-    if (email) userToUpdate.email = email;
     if (roleId) userToUpdate.roleId = roleId;
     if (phoneNumber) userToUpdate.phoneNumber = phoneNumber;
 
@@ -166,7 +168,7 @@ export const updateUser = async (req: Request, res: Response) => {
     await userToUpdate.save();
 
     const userResponse = {
-      id: userToUpdate._id,
+      id: userToUpdate.id,
       firstName: userToUpdate.firstName,
       lastName: userToUpdate.lastName,
       email: userToUpdate.email,

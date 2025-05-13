@@ -153,7 +153,23 @@ export const listTestSuite = async (
           ],
         ],
       },
-      include: ["modules"],
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          where: {
+            deletedAt: null,
+          },
+        },
+        {
+          model: models.TestCase,
+          as: "testCases",
+          where: {
+            deletedAt: null,
+          },
+          required: false,
+        },
+      ],
       limit,
       offset,
       order: orderby,
@@ -263,7 +279,7 @@ export const updateTestSuite = async (
 
     // Optionally include module details
     const updatedTestSuite = await models.TestSuites.findByPk(id, {
-      include: [{ model: models.Modules, as: "module" }],
+      include: [{ model: models.Modules, as: "modules" }],
     });
 
     const response = {
