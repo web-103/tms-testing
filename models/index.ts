@@ -14,6 +14,7 @@ import RolePermissionModel from "./rolePermissions";
 import UserPlanModel from "./userPlan";
 import TestCaseModels from "./testCase";
 import TagsModels from "./tags";
+import TagsPriorityModel from "./tagsPriority";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -64,6 +65,7 @@ const DB: any = {
   UserPlans: UserPlanModel(sequelize),
   TestCase: TestCaseModels(sequelize),
   Tags: TagsModels(sequelize),
+  TestPriority: TagsPriorityModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
