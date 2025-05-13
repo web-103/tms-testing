@@ -60,7 +60,7 @@ const transporter = nodemailer.createTransport({
 // Make transporter available globally
 (global as any).transporter = transporter;
 
-app.use("/api", apiRouter);
+app.use("/api/v1/", apiRouter);
 
 // Define a health check endpoint
 app.get(

@@ -409,13 +409,17 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, roleId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
+      roleId: string;
       client_id?: string;
-    } = { deletedAt: null };
+    } = {
+      deletedAt: null,
+      roleId: roleId,
+    };
 
     if (!req.user.isAdmin) {
       whereCondition.client_id = req.user.id;
@@ -459,11 +463,11 @@ export const getAllUsers = async (
 
     handleSuccess(
       res,
-      "Module Fetched successfully",
+      "Users Fetched successfully",
       getPaginationData({ ...users }, +page, limit),
       {},
       _statuscode.SUCCESS,
-      "Module listing"
+      "User listing"
     );
   } catch (err: any) {
     console.error("Error Listing Module Details", err);
@@ -473,10 +477,11 @@ export const getAllUsers = async (
       req.body,
       {},
       _statuscode.ERROR,
-      "Get Module List"
+      "Get User List"
     );
   }
 };
+
 
 export const generateQAReport = async (req: Request, res: Response) => {
   try {
