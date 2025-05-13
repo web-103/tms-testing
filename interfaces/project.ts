@@ -6,9 +6,10 @@ export interface IProject extends BaseModelAttributes {
   description?: string | null;
   startDate: Date;
   endDate: Date;
-  tags: string[];
+  tags?: string[];
   createdBy: string;
   isArchive?: boolean;
+  assignUser?: string[]
 }
 
 // Allow omission of `id` on creation
@@ -23,7 +24,8 @@ export class ProjectModel
   description!: string | null;
   startDate!: Date;
   endDate!: Date;
-  tags!: string[];
+  tags?: string[];
+  assignUser: string[]
   createdBy!: string;
   isArchive!: boolean;
   deletedAt!: Date | null;
