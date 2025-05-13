@@ -157,6 +157,13 @@ export const login = async (
       );
     }
 
+    const permissions = await models.RolePermissions.findAll({
+      where: { roleId: user.roleId, deletedAt: null },
+      attributes: {
+        exclude: ["updatedAt", "deletedAt", "createdAt"],
+      },
+    });
+
     if (!user.isVerified) {
       return handleError(
         res,
@@ -178,6 +185,7 @@ export const login = async (
         lastName: user.lastName,
         roleId: user.roleId,
       },
+      permissions: permissions,
     };
 
     return handleSuccess(
