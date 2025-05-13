@@ -4,6 +4,7 @@ import {
   getPermissions,
   updatePermission,
   deletePermission,
+  getAllPermissions,
 } from "../controller/permissionController";
 import { authenticate } from "../middlewares/authMiddleware";
 import {
@@ -11,6 +12,7 @@ import {
   updatePermissionSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
+import { getRolePermissionByRoleId } from "../controller/rolePermissionController";
 
 const router = Router();
 
@@ -28,5 +30,13 @@ router.put(
   updatePermission
 );
 router.delete("/delete-permission/:id", authenticate(), deletePermission);
+
+router.get("/getAllPermissions", authenticate(), getAllPermissions);
+
+router.get(
+  "/getRolePermissionByRoleId/:roleId",
+  authenticate(),
+  getRolePermissionByRoleId
+);
 
 export default router;

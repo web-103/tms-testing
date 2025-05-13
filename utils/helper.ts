@@ -81,6 +81,10 @@ export const hashPassword = async (plainPassword: string): Promise<string> => {
   return await bcrypt.hash(plainPassword, saltRounds);
 };
 
+export const comparePassword = async (oldPassword, newPassword) => {
+  return await bcrypt.compare(oldPassword, newPassword);
+};
+
 export const verifyPassword = async (
   plainPassword: string,
   hashedPassword: string

@@ -1,4 +1,6 @@
 import { Request, Response } from "express";
+import _ from "lodash";
+
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import models from "../models/index";
 import {
@@ -21,7 +23,6 @@ export const createPermission = async (
   res: Response
 ) => {
   try {
-    console.log("req.body  ", req.body);
     const { subModuleName } = req.body;
 
     const per = await models.Permissions.findOne({
@@ -282,6 +283,37 @@ export const deletePermission = async (
       {},
       _statuscode.SERVER_ERROR,
       "Delete Permission"
+    );
+  }
+};
+
+export const getAllPermissions = async (req: Request, res: Response) => {
+  try {
+    const allPermissions = await models.Permissions.findAll({
+      where: {
+        deletedAt: null,
+      },
+    });
+
+    const results = _.groupBy(allPermissions, "mainModule");
+
+    handleSuccess(
+      res,
+      "Permissions fetched success",
+      results,
+      {},
+      _statuscode.SUCCESS,
+      "Get All Permissions"
+    );
+  } catch (error) {
+    console.log("Error in getting all permissions", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get All Permissions"
     );
   }
 };

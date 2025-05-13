@@ -5,10 +5,7 @@ import {
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
-import {
-  CreateRoleRequest,
-  UpdateRoleRequest,
-} from "../types/roles";
+import { CreateRoleRequest, UpdateRoleRequest } from "../types/roles";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
 import { AUTH, CONSTANT } from "../utils/constant";
@@ -43,6 +40,7 @@ export const createRole = async (
     const newRole = await models.Roles.create({
       name,
       description,
+      slug: name.replace(/\s+/g, "_"),
     });
 
     return handleSuccess(
@@ -75,7 +73,9 @@ export const getRoles = async (
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
-    let whereCondition = {};
+    let whereCondition = {
+      deletedAt: null,
+    };
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -134,13 +134,12 @@ export const getRoles = async (
   }
 };
 
-export const listRoles = async(req: Request, res: Response) => {
-  
-  const roles = await models.Roles.findAndCountAll({
+export const listRoles = async (req: Request, res: Response) => {
+  const roles = await models.Roles.findAll({
     where: {
-      deletedAt: null
+      deletedAt: null,
     },
-  }); 
+  });
   return handleSuccess(
     res,
     CONSTANT.ROLE.ROLE_UPDATE_SUCCESS,
@@ -149,7 +148,7 @@ export const listRoles = async(req: Request, res: Response) => {
     _statuscode.SUCCESS,
     "List DropDown Role"
   );
-}
+};
 export const updateRole = async (
   req: Request<{ id: string }, {}, UpdateRoleRequest>,
   res: Response
@@ -278,6 +277,35 @@ export const deleteRole = async (
       {},
       _statuscode.SERVER_ERROR,
       "List Role"
+    );
+  }
+};
+
+export const getRoleId = async (req: Request, res: Response) => {
+  try {
+    const roleData = await models.Roles.findOne({
+      where: {
+        id: req.params.id,
+        deletedAt: null,
+      },
+    });
+
+    handleSuccess(
+      res,
+      "Role fetched success",
+      roleData,
+      {},
+      _statuscode.SUCCESS,
+      ""
+    );
+  } catch (error) {
+    return handleError(
+      res,
+      CONSTANT.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get Role by id"
     );
   }
 };

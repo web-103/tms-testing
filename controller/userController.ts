@@ -9,6 +9,7 @@ import {
 import {
   _getError,
   _statuscode,
+  comparePassword,
   createSearchCondition,
   generateRandomToken,
   hashPassword,
@@ -72,7 +73,6 @@ export const createUser = async (req: Request, res: Response) => {
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
     });
-
 
     const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
     sendEmail(
@@ -318,6 +318,85 @@ export const getUser = async (req: Request, res: Response) => {
   }
 };
 
+export const changePassword = async (req: Request, res: Response) => {
+  try {
+    const body = req.body;
+
+    const user = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+        deletedAt: null,
+      },
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        "User not found",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        ""
+      );
+    }
+    const passwordValidation = await comparePassword(
+      body.currentPassword,
+      user.password
+    );
+
+    if (!passwordValidation) {
+      return handleError(
+        res,
+        "Current Password doesnot match",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Change Password"
+      );
+    }
+
+    if (body.currentPassword === body.newPassword) {
+      return handleError(
+        res,
+        "Current Password cannot be same as new password",
+        body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Change Password"
+      );
+    }
+
+    await models.Users.update(
+      {
+        password: await hashPassword(body.newPassword),
+      },
+      {
+        where: {
+          id: req.user.id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      "Password change success",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Change Password"
+    );
+  } catch (error) {
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Change Password"
+    );
+  }
+};
+
 /**
  * Get all users with pagination
  * @param req Request object with optional query params (page, limit)
@@ -422,20 +501,20 @@ export const generateQAReport = async (req: Request, res: Response) => {
     const projectCount = await models.Projects.count({
       where: {
         deletedAt: null,
-        createdBy: req.user.id
+        createdBy: req.user.id,
       },
     });
 
     const testCaseCount = await models.TestCase.count({
       where: {
         deletedAt: null,
-        createdBy: req.user.id
+        createdBy: req.user.id,
       },
     });
     return handleSuccess(
       res,
       CONSTANT.USER.USER_CREATION_SUCCESS,
-      {findQa,projectCount,testCaseCount},
+      { findQa, projectCount, testCaseCount },
       {},
       _statuscode.CREATED,
       "Create Qa Report"
@@ -459,7 +538,6 @@ export const getAllTags = async (
   res: Response
 ) => {
   try {
-    
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
@@ -468,13 +546,11 @@ export const getAllTags = async (
       client_id?: string;
     } = { deletedAt: null };
 
-    if (!req.user.isAdmin) {
-      whereCondition.client_id = req.user.id;
-    }
+    // if (!req.user.isAdmin) {
+    //   whereCondition.client_id = req.user.id;
+    // }
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "value",
-      ]);
+      const searchValue = createSearchCondition(search.trim(), ["value"]);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -514,7 +590,7 @@ export const getAllTags = async (
       _statuscode.SUCCESS,
       "Tags listing"
     );
-  } catch (err: any) {    
+  } catch (err: any) {
     console.error("Error Listing Tags Details", err);
     return handleError(
       res,

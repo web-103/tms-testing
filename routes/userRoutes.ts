@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authenticate,  } from "../middlewares/authMiddleware";
+import { authenticate } from "../middlewares/authMiddleware";
 import {
   createUser,
   updateUser,
@@ -7,25 +7,47 @@ import {
   getUser,
   getAllUsers,
   getAllTags,
-  generateQAReport
+  generateQAReport,
+  changePassword,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
-import { createUserSchema, updateUserSchema } from "../validators/userValidator";
+import {
+  createUserSchema,
+  updateUserSchema,
+} from "../validators/userValidator";
+import { changePasswordSchema } from "../validators/index";
 
 const router = Router();
 
-router.get("/tags", authenticate(),  getAllTags);
+router.get("/tags", authenticate(), getAllTags);
 
-router.post("/create-user", validateRequest(createUserSchema), authenticate(), createUser);
+router.post(
+  "/create-user",
+  validateRequest(createUserSchema),
+  authenticate(),
+  createUser
+);
 
-router.put("/update-user/:id", validateRequest(updateUserSchema), authenticate(), updateUser);
+router.put(
+  "/update-user/:id",
+  validateRequest(updateUserSchema),
+  authenticate(),
+  updateUser
+);
 
 router.delete("/delete-user/:id", authenticate(), deleteUser);
 
 router.get("/:id", authenticate(), getUser);
 
-router.get("/", authenticate(),  getAllUsers);
+router.put(
+  "/changePassword",
+  authenticate(),
+  validateRequest(changePasswordSchema),
+  changePassword
+);
 
-router.get("/qa/generate-report", authenticate(),  generateQAReport);
+router.get("/", authenticate(), getAllUsers);
+
+router.get("/qa/generate-report", authenticate(), generateQAReport);
 
 export default router;

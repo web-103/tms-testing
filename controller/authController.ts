@@ -80,7 +80,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     });
 
     // Send verification email
-    const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
+    const confirmationLink = `${process.env.BACKEND_URL}/tas-one/verify-email/${confirmEmailToken}`;
     sendEmail(
       mails.VERIFY_EMAIL,
       {
@@ -308,8 +308,8 @@ export const forgotPassword = async (
     user.forgotTokenExpiry = tokenExpiry;
     await user.save();
 
-    const resetLink = `${process.env.BACKEND_URL}/reset-password/${resetToken}`;
-    await sendEmail(
+    const resetLink = `${process.env.BACKEND_URL}/tas-one/reset-password/${resetToken}`;
+    sendEmail(
       mails.FORGOT_PASSWORD,
       { firstname: user.firstName, tokenMail: resetLink, email },
       mailsSubject.FORGOT_PASSWORD
