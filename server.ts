@@ -8,6 +8,8 @@ import nodemailer from "nodemailer";
 import http from "http";
 
 import apiRouter from "./routes";
+import { getClientData } from "./utils/redis";
+getClientData();
 
 const app = express(); // Create an instance of the Express application
 app.use(cors());

@@ -25,6 +25,7 @@ export const CONSTANT = {
     OLD_PASSWORD_INCORRECT: "The current password is incorrect.",
     PASSWORD_CHANGED: "Password changed successfully.",
     PASSWORD_CHANGED_SUCCESS: "Your password has been updated successfully.",
+    USER_NOT_REGISTERED: "User is not registered",
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",

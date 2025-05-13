@@ -4,3 +4,7 @@ const client = asyncRedis.createClient({
   host: process.env.REDIS_HOST, // replace with your hostanme or IP address
   password: process.env.REDIS_PASSWORD, // replace with your password
 });
+
+export const getClientData = () => {
+  console.log("Get client data  ", client.get("demo"));
+};

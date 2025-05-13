@@ -300,7 +300,7 @@ export const forgotPassword = async (
     if (!user) {
       return handleError(
         res,
-        CONSTANT.AUTH.USER_NOT_FOUND,
+        CONSTANT.AUTH.USER_NOT_REGISTERED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
