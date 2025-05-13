@@ -38,7 +38,6 @@ const createProjectSchema = Joi.object({
   description: globalValidationSchema.description,
   startDate: globalValidationSchema.startDate,
   endDate: globalValidationSchema.endDate,
-  tags: globalValidationSchema.tags,
   isArchive: globalValidationSchema.isArchive,
 });
 

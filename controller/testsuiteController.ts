@@ -153,6 +153,7 @@ export const listTestSuite = async (
               SELECT COUNT(*)
               FROM "test_case" AS tc
               WHERE tc."test_suite_id" = "TestSuiteModel"."id" 
+              AND ts."deletedAt" IS NULL
             )`),
             "testCasesCount",
           ],
