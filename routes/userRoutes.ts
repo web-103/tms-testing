@@ -35,6 +35,13 @@ router.put(
   updateUser
 );
 
+router.put(
+  "/updates-users/:id",
+  validateRequest(updateUserSchema),
+  authenticate(),
+  updateUser
+);
+
 router.delete("/delete-user/:id", authenticate(), deleteUser);
 
 router.get("/:id", authenticate(), getUser);
