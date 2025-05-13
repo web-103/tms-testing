@@ -16,27 +16,33 @@ import {
   verifyPassword,
 } from "../utils/helper";
 import { sendEmail } from "../services/emailService";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, slugDetails } from "../utils/constant";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import models from "../models/index";
 
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
-  const { firstName, lastName, email, password, roleId } = req.body;
+  const { firstName, lastName, email, password } = req.body;
   try {
-    const existingRole = await models.Roles.findOne({
-      where: { id: roleId },
+    const role = await models.Roles.findOne({
+      where: {
+        slug: slugDetails.CLIENT_ADMIN,
+      },
+      attributes: ["id"],
     });
 
-    if (!existingRole) {
+    console.log('error for getting role', role);
+    
+    if (!role) {
       return handleError(
         res,
-        CONSTANT.ROLE.ROLE_NOT_FOUND,
+        "Client Admin role not found",
         req.body,
         {},
         _statuscode.BAD_REQUEST,
         "Register"
       );
     }
+    const roleId = role?.id;
 
     // Check existing user
     const existing = await models.Users.findOne({
@@ -79,8 +85,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       verificationTokenExpiry: tokenExpiry,
     });
 
-    // Send verification email
-    const confirmationLink = `${process.env.BACKEND_URL}/tas-one/verify-email/${confirmEmailToken}`;
+    const confirmationLink = `${process.env.FRONTED_BASE_URL}/verify-email/${confirmEmailToken}`;
     sendEmail(
       mails.VERIFY_EMAIL,
       {
@@ -97,10 +102,6 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       firstName: newUser.firstName,
       lastName: newUser.lastName,
       email: newUser.email,
-      verificationToken: newUser.verificationToken,
-      verificationTokenExpiry: newUser.verificationTokenExpiry,
-      forgotToken: newUser.forgotToken,
-      forgotTokenExpiry: newUser.forgotTokenExpiry,
     };
 
     return handleSuccess(
@@ -161,7 +162,7 @@ export const login = async (
       where: { roleId: user.roleId, deletedAt: null },
       attributes: {
         exclude: ["updatedAt", "deletedAt", "createdAt"],
-      },
+      }
     });
 
     if (!user.isVerified) {
@@ -316,7 +317,7 @@ export const forgotPassword = async (
     user.forgotTokenExpiry = tokenExpiry;
     await user.save();
 
-    const resetLink = `${process.env.BACKEND_URL}/tas-one/reset-password/${resetToken}`;
+    const resetLink = `${process.env.FRONTED_BASE_URL}/reset-password/${resetToken}`;
     sendEmail(
       mails.FORGOT_PASSWORD,
       { firstname: user.firstName, tokenMail: resetLink, email },

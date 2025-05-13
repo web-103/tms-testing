@@ -181,7 +181,7 @@ export const updateUser = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "USER_UPDATE_SUCCESS",
+      CONSTANT.USER.USERS_UPDATE_SUCCESS,
       userResponse,
       {},
       _statuscode.SUCCESS,
@@ -234,10 +234,16 @@ export const deleteUser = async (req: Request, res: Response) => {
       );
     }
 
-    // Perform soft delete
-    // user.deleted_at = new Date();
-    user.isActive = false;
-    await user.save();
+     await models.Users.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    );
 
     handleSuccess(
       res,
@@ -297,7 +303,7 @@ export const getUser = async (req: Request, res: Response) => {
       isVerified: user.isVerified,
       isActive: user.isActive,
       roleId: user.roleId,
-      phoneNumber: user.phone_number,
+      phoneNumber: user.phoneNumber,
     };
 
     handleSuccess(

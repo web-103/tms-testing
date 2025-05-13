@@ -1,266 +1,142 @@
 export const mails = {
-  FORGOT_PASSWORD: `<html>
-    <head>
-      <title></title>
-    </head>
-    <body>
-      <div class="row" style="display: flex">
-        <div
-          class="col-xl-6 box_view"
-          style="
-            width: 585px;
-            display: flex;
-            justify-content: center;
-            margin-left: auto;
-            margin-right: auto;
-            margin-top: auto;
-            margin-bottom: auto;
-            justify-content: center !important;
-            align-items: center;
-            background-color: #f6f9fc;
-            border-radius: 10px;
-          "
-        >
-          <div
-            class="instruction_message"
-            style="background-color: #f6f9fc; padding: 15px"
-          >
-            <p
-              style="
-                font-family: 'Basic', sans-serif;
-                font-size: 12pt;
-                line-height: 20pt;
-                color: black;
-              "
-            >
-              <b>Hello {{firstname}}</b>,
-            </p>
-            <p
-              style="
-                font-family: 'Basic', sans-serif;
-                font-size: 12pt;
-                line-height: 20pt;
-                color: black;
-              "
-            >
-              We received a request to reset your password for your Tas One account. If you did not make this request, please ignore this email.             
-            </p>
-            <p
-              style="
-                font-family: 'Basic', sans-serif;
-                font-size: 12pt;
-                line-height: 20pt;
-                color: black;
-              "
-            >
-            To reset your password, please click the button below:
-            </p>
-            <div
-              class="text-center mb-3"
-              style="
-                justify-content: center;
-                text-align: center;
-                margin-top: auto;
-                margin-bottom: auto;
-                width: max-content;
-                margin: auto;
-                padding-bottom: 15px;
-                padding-top: 15px;
-              "
-            >
-              <a
-                href="{{tokenMail}}"
-                class="button_display"
-                style="
-                  background-color: rgb(103, 114, 229);
-                  padding: 12px 30px;
-                  text-align: center;
-                  border-radius: 50px;
-                  color: white;
-                  border: none;
-                  max-width: 100%;
-                  width: 100%;
-                  margin: 0 auto;
-                  font-family: 'Basic', sans-serif;
-                  font-size: 14pt;
-                  text-decoration: none;
-                "
-              >
-                Reset My Password
-              </a>
-              </div>
-            <p
-              style="
-                font-weight: 300;
-                color: #54596c;
-                font-family: 'Basic', sans-serif;
-                font-size: 12pt;
-                line-height: 20pt;
-                color: black;
-              "
-            >
-              For security reasons, this link will expire in 24 hours.
-            </p>
-            <p
-              style="
-                font-weight: 300;
-                color: #54596c;
-                font-family: 'Basic', sans-serif;
-                font-size: 12pt;
-                line-height: 20pt;
-                color: black;
-              "
-            >
-              If you have any questions or need further assistance, please contact our support team at 
-              <a 
-                href="mailto:support@tasone.com" 
-                style="color: #007BFF; text-decoration: none; font-weight: bold;"
-              >
-                support@test.com
-              </a>
-            </p>
-            <p
-              style="
-                font-weight: 300;
-                color: #54596c;
-                font-family: 'Basic', sans-serif;
-                font-size: 12pt;
-                line-height: 20pt;
-                color: black;
-              "
-            >
-                Thank you for using Tas One!
-            </p>
-            <p
-              style="
-                font-weight: 300;
-                color: #54596c;
-                font-family: 'Basic', sans-serif;
-                font-size: 12pt;
-                line-height: 20pt;
-                color: black;
-              "
-            >
-              Best regards, Tas One Team
-            </p>
-          </div>
-        </div>
-      </div>
-    </body>
-  </html>
-  `,
-  VERIFY_EMAIL: `<html>
+  FORGOT_PASSWORD: `<!DOCTYPE html>
+<html lang="en">
   <head>
-    <title></title>
+    <meta charset="UTF-8" />
+    <title>Reset Your Password</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   </head>
-  <body>
-    <div class="row" style="display: flex">
-      <div
-        class="col-xl-6 box_view"
-        style="
-          width: 585px;
-          display: flex;
-          justify-content: center;
-          margin-left: auto;
-          margin-right: auto;
-          margin-top: auto;
-          margin-bottom: auto;
-          justify-content: center !important;
-          align-items: center;
-          background-color: #f6f9fc;
-          border-radius: 10px;
-        "
-      >
-        <div
-          class="instruction_message"
-          style="background-color: #f6f9fc; padding: 15px"
-        >
-          <p
-            style="
-              font-family: 'Basic', sans-serif;
-              font-size: 12pt;
-              line-height: 20pt;
-              color: black;
-            "
-          >
-            <b>Hi {{firstname}}</b>,
-          </p>
-          <p
-            style="
-              font-family: 'Basic', sans-serif;
-              font-size: 12pt;
-              line-height: 20pt;
-              color: black;
-            "
-          >
-            Thanks for changing email to Tas One! We're excited to have you
-            join us.
-            <br />
-            <br />
-            Please click the link below to verify your email address and
-            complete your verification.
-          </p>
+  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Segoe UI', sans-serif; color: #333;">
+    <div style="max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);">
+      
 
-          <div
-            class="text-center mb-3"
-            style="
-              justify-content: center;
-              text-align: center;
-              margin-top: auto;
-              margin-bottom: auto;
-              width: max-content;
-              margin: auto;
-              padding-bottom: 15px;
-            "
-          >
-            <a
-              href="{{verify_link}}"
-              class="button_display"
-              style="
-                background-color: rgb(103, 114, 229);
-                padding: 12px 30px;
-                text-align: center;
-                border-radius: 50px;
-                color: white;
-                border: none;
-                max-width: 100%;
-                width: 100%;
-                margin: 0 auto;
-                font-family: 'Basic', sans-serif;
-                font-size: 14pt;
-                text-decoration: none;
-              "
-            >
-              Verification Link
-            </a>
-          </div>
+      <!-- Body -->
+      <div style="padding: 32px 24px;">
+        <h2 style="font-size: 20pt; margin-top: 0; margin-bottom: 16px;">Reset Your Password</h2>
 
-          <p
-            style="
-              font-family: 'Basic', sans-serif;
-              font-size: 12pt;
-              line-height: 20pt;
-              color: black;
-            "
-          >
-            Looking forward to having you with us!
-            <br />
-          </p>
+        <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
+          <strong>Hello {{firstname}},</strong>
+        </p>
 
-          <p
+        <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
+          We received a request to reset your password for your <strong>Tas One</strong> account.
+          If you did not request this change, please ignore this email.
+        </p>
+
+        <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 24px;">
+          To proceed with resetting your password, simply click the button below:
+        </p>
+
+        <!-- Reset Button -->
+        <div style="text-align: center; margin: 30px 0;">
+          <a
+            href="{{tokenMail}}"
             style="
-              font-family: 'Basic', sans-serif;
-              font-size: 12pt;
-              line-height: 20pt;
-              color: black;
+              background-color: #6772e5;
+              color: #fff;
+              text-decoration: none;
+              padding: 14px 32px;
+              border-radius: 50px;
+              font-size: 15pt;
+              font-weight: 600;
+              display: inline-block;
+              transition: background-color 0.3s ease;
             "
           >
-            Best, Tas One Team
-            <br />
-          </p>
+            Reset My Password
+          </a>
         </div>
+
+        <!-- Info -->
+        <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
+          For security reasons, this link will expire in 24 hours.
+        </p>
+
+        <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
+          If you have any questions or need help, please reach out to our support team at
+          <a href="mailto:support@test.com" style="color: #007BFF; font-weight: 500; text-decoration: none;">support@tms.com</a>.
+        </p>
+
+        <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
+          Thank you for using <strong>Tas One</strong>!
+        </p>
+
+        <p style="font-size: 13pt; line-height: 1.6; margin: 12px 0 0;">
+          Best regards,<br />
+          <strong>The TMS Team</strong>
+        </p>
       </div>
+
+
     </div>
+  </body>
+</html>
+
+  `,
+  VERIFY_EMAIL: `
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verify Your Email</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+      <tr>
+        <td align="center" style="padding: 40px 20px;">
+          <!-- Email container -->
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); overflow: hidden;">
+            
+            <!-- Greeting -->
+            <tr>
+              <td style="padding: 30px 40px 10px;">
+                <h2 style="margin: 0; color: #333333; font-size: 24px;">Welcome, {{firstname}} 👋</h2>
+              </td>
+            </tr>
+
+            <!-- Message -->
+            <tr>
+              <td style="padding: 0 40px 10px;">
+                <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #555555;">
+                  Thanks for signing up for <strong>TMS</strong>! We’re thrilled to have you on board.
+                  To get started, please verify your email address by clicking the button below:
+                </p>
+              </td>
+            </tr>
+
+            <!-- Button -->
+            <tr>
+              <td align="center" style="padding: 10px 40px 20px;">
+                <a href="{{verify_link}}" target="_blank" style="
+                    background-color: #6772e5;
+                    color: #ffffff;
+                    padding: 12px 28px;
+                    border-radius: 30px;
+                    font-size: 16px;
+                    text-decoration: none;
+                    font-weight: 600;
+                    display: inline-block;
+                    box-shadow: 0 2px 6px rgba(103, 114, 229, 0.3);
+                  ">
+                  Verify Email
+                </a>
+              </td>
+            </tr>
+
+            <!-- Optional note -->
+            <tr>
+              <td style="padding: 0 40px 30px;">
+                <p style="margin: 0; font-size: 14px; color: #888888;">
+                  If you didn’t sign up for TMS, you can safely ignore this email.
+                </p>
+              </td>
+            </tr>
+
+          </table>
+          <!-- End email container -->
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
   `,
