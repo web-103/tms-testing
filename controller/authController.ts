@@ -157,6 +157,13 @@ export const login = async (
       attributes: {
         exclude: ["updatedAt", "deletedAt", "createdAt"],
       },
+      include: [
+        {
+          model: models.Permissions,
+          as: "role_permissions",
+          attributes: ["id", "displayName", "routeName", "subModuleName"],
+        },
+      ],
     });
 
     if (!user.isVerified) {
