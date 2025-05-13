@@ -37,14 +37,14 @@ export const createModule = async (
         PROJECT.PROJECT_NOT_FOUND
       );
     }
-    
+
     const existingModule = await models.Modules.findOne({
       where: {
         name,
         deletedAt: null,
       },
     });
-    
+
     if (existingModule) {
       return handleError(
         res,
@@ -63,13 +63,13 @@ export const createModule = async (
       description,
       projectId,
       createdBy: +userId,
-      moduleIdentifier: tempName
+      moduleIdentifier: tempName,
     });
-       
+
     const finalName = `${project.name.split(" ")[0]}-M-${result.id}`;
-    result.moduleIdentifier = finalName
+    result.moduleIdentifier = finalName;
     await result.save();
-    
+
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
@@ -96,13 +96,18 @@ export const listModule = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, projectId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
       created_by?: string;
+      projectId?: number;
     } = { deletedAt: null };
+
+    if (projectId) {
+      whereCondition.projectId = projectId;
+    }
 
     if (!req.user.isAdmin) {
       whereCondition.created_by = req.user.id;
@@ -136,7 +141,7 @@ export const listModule = async (
     const modules = await models.Modules.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ['updatedAt', 'deletedAt'],
+        exclude: ["updatedAt", "deletedAt"],
         include: [
           [
             Sequelize.literal(`(
@@ -145,13 +150,13 @@ export const listModule = async (
               WHERE ts."module_id" = "ModuleModel"."id"
               AND ts."deleted_at" IS NULL
             )`),
-            'testSuitesCount'
-          ]
-        ]
+            "testSuitesCount",
+          ],
+        ],
       },
       include: [
         {
-          association: 'project', 
+          association: "project",
         },
       ],
       limit,
