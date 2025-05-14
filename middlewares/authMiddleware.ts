@@ -99,7 +99,18 @@ export const authenticate = () => {
         },
       });
 
-      if (isAdmin.slug == "super_admin") {
+      if (isAdmin.slug === undefined || isAdmin.slug === null) {
+        return handleError(
+          res,
+          "User role not found",
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          ""
+        );
+      }
+
+      if (isAdmin?.slug == "super_admin") {
         req.user.isAdmin = true;
         return next();
       }

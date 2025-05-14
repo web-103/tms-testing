@@ -234,7 +234,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       );
     }
 
-     await models.Users.update(
+    await models.Users.update(
       {
         deletedAt: new Date(),
       },
@@ -488,6 +488,69 @@ export const getAllUsers = async (
   }
 };
 
+export const listUsers = async (
+  req: Request<{}, {}, {}, { search?: string; roleId: string }>,
+  res: Response
+) => {
+  try {
+    const { search, roleId } = req.query;
+
+    let whereCondition: {
+      deletedAt: null;
+      roleId: string;
+      client_id?: string;
+      isVerified?: boolean;
+      isActive?: boolean;
+    } = {
+      deletedAt: null,
+      roleId: roleId,
+      isVerified: true,
+      isActive: true,
+    };
+
+    if (!req.user.isAdmin) {
+      whereCondition.client_id = req.user.id;
+    }
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "first_name",
+        "last_name",
+        "email",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const users = await models.Users.findAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt", "password"],
+      },
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
+      users,
+      {},
+      _statuscode.SUCCESS,
+      "User listing"
+    );
+  } catch (err: any) {
+    console.error("Error Listing All Users", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Failed to fetch all users`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get All User List"
+    );
+  }
+};
 
 export const generateQAReport = async (req: Request, res: Response) => {
   try {

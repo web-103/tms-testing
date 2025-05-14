@@ -9,6 +9,7 @@ import {
   getAllTags,
   generateQAReport,
   changePassword,
+  listUsers,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -20,6 +21,8 @@ import { changePasswordSchema } from "../validators/index";
 const router = Router();
 
 router.get("/tags", authenticate(), getAllTags);
+
+router.get("/list", authenticate(), listUsers);
 
 router.post(
   "/create-user",
