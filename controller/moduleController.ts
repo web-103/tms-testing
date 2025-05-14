@@ -66,7 +66,15 @@ export const createModule = async (
       moduleIdentifier: tempName,
     });
 
-    const finalName = `${project.name.split(" ")[0]}-M-${result.id}`;
+    let namePart = "";
+    if (project.name && project.name.trim().length > 0) {
+      const parts = project.name.trim().split(" ");
+      if (parts.length > 0 && parts[0]) {
+        namePart = parts[0];
+      }
+    }
+    const finalName = `${namePart}-M-${result.id}`;
+
     result.moduleIdentifier = finalName;
     await result.save();
 

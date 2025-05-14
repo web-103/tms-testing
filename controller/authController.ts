@@ -30,8 +30,6 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       attributes: ["id"],
     });
 
-    console.log("error for getting role", role);
-
     if (!role) {
       return handleError(
         res,
