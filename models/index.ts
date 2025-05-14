@@ -89,6 +89,7 @@ DB.Permissions.hasMany(DB.RolePermissions, {
 
 DB.RolePermissions.belongsTo(DB.Roles, {
   foreignKey: "roleId",
+  as: "roles",
 });
 
 DB.Roles.hasMany(DB.RolePermissions, {

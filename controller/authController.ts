@@ -167,6 +167,11 @@ export const login = async (
           as: "role_permissions",
           attributes: ["id", "displayName", "routeName", "subModuleName"],
         },
+        {
+          model: models.Roles,
+          as: "roles",
+          attributes: ["id", "name", "slug"],
+        },
       ],
     });
 

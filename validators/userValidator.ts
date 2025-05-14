@@ -57,7 +57,7 @@ export const createUserSchema = Joi.object({
   email: globalValidationSchema.email,
   password: globalValidationSchema.password,
   roleId: globalValidationSchema.roleId,
-  phoneNumber: globalValidationSchema.phoneNumber,
+  phoneNumber: globalValidationSchema.phoneNumber.optional(),
 });
 
 export const updateUserSchema = Joi.object({
