@@ -103,7 +103,7 @@ export const listTestCases = async (
       isCompleted,
       project,
       module,
-      testSuite
+      testSuite,
     } = req.query;
 
     const { limit, offset } = getPagination(page, size);
@@ -212,7 +212,6 @@ export const listTestCases = async (
   }
 };
 
-
 export const viewTestCase = async (
   req: Request<{ id: string }>,
   res: Response
@@ -235,7 +234,7 @@ export const viewTestCase = async (
           include: [
             {
               model: models.Modules,
-              as: "module",
+              as: "modules",
               include: [
                 {
                   model: models.Projects,

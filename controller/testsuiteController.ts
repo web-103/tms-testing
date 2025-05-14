@@ -101,7 +101,8 @@ export const listTestSuite = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, moduleId } = req.query;
+    const { page, size, search, sortby, sortorder, moduleId, projectId } =
+      req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
@@ -150,9 +151,10 @@ export const listTestSuite = async (
         include: [
           [
             Sequelize.literal(`(
-              SELECT COUNT(*)
-              FROM "test_case" AS tc
-              WHERE tc."test_suite_id" = "TestSuiteModel"."id" 
+                SELECT COUNT(*)
+                FROM "test_case" AS tc
+                WHERE tc."test_suite_id" = "TestSuiteModel"."id"
+                AND tc."deleted_at" IS NULL
               )`),
             "testCasesCount",
           ],
@@ -164,6 +166,7 @@ export const listTestSuite = async (
           as: "modules",
           where: {
             deletedAt: null,
+            ...(projectId && { projectId }),
           },
         },
         {

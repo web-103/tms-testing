@@ -17,6 +17,7 @@ export interface CreateProjectRequest {
   startDate: Date;
   endDate: Date;
   tags?: string[];
+  assignUser?: string[];
   isArchive?: Boolean;
 }
 export interface UpdateProjectRequest {
@@ -26,6 +27,7 @@ export interface UpdateProjectRequest {
   endDate: Date;
   tags?: string[];
   isArchive?: Boolean;
+  removeUser?: string[];
 }
 
 export interface ProjectResponse {
@@ -56,4 +58,5 @@ export interface PaginationParams {
   sortby?: string;
   sortorder?: string;
   moduleId?:number
+  projectId?:number
 }

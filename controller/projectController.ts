@@ -124,6 +124,7 @@ export const listProjects = async (
                       SELECT COUNT(*)
                       FROM "modules" AS md
                       WHERE md."project_id" = "ProjectModel"."id"
+                      AND md."deleted_at" IS NULL
                     )`),
             "modulesCount",
           ],
@@ -249,13 +250,20 @@ export const deleteProject = async (
 };
 
 export const updateProject = async (
-  req: Request<{ id: string }, {}, UpdateProjectRequest>,
+  req: Request<
+    { id: string },
+    {},
+    UpdateProjectRequest & { removeUser?: number[] }
+  >,
   res: Response<ProjectResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
-
-    const body = req.body;
+    const { removeUser = [], ...body } = req.body;
+    
+    const removeUserIds: number[] = Array.isArray(removeUser)
+      ? removeUser.map(Number)
+      : [];
 
     const project = await models.Projects.findOne({
       where: {
@@ -275,9 +283,19 @@ export const updateProject = async (
       );
     }
 
+    let updatedAssignUser = project.assignUser;
+
+    
+    if (Array.isArray(removeUserIds) && removeUserIds.length > 0) {
+      updatedAssignUser = project.assignUser.filter(
+        (userId: number) => !removeUserIds.includes(userId)
+      );
+    }
+
     await models.Projects.update(
       {
         ...body,
+        assignUser: updatedAssignUser,
       },
       {
         where: {

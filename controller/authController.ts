@@ -30,8 +30,6 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       attributes: ["id"],
     });
 
-    console.log('error for getting role', role);
-    
     if (!role) {
       return handleError(
         res,
@@ -162,7 +160,14 @@ export const login = async (
       where: { roleId: user.roleId, deletedAt: null },
       attributes: {
         exclude: ["updatedAt", "deletedAt", "createdAt"],
-      }
+      },
+      include: [
+        {
+          model: models.Permissions,
+          as: "role_permissions",
+          attributes: ["id", "displayName", "routeName", "subModuleName"],
+        },
+      ],
     });
 
     if (!user.isVerified) {
