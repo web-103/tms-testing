@@ -13,7 +13,7 @@ const createTestCaseSchema = Joi.object()
     isActive: Joi.boolean().allow(true, false),
     isCompleted: Joi.boolean().allow(true, false).optional(),
     statusPriorityId: Joi.number().required(),
-    steps: Joi.number().required().min(1),
+    // steps: Joi.number().optional().min(1),
     tagsId: Joi.number().required(),
     title: Joi.string().required(),
   })
@@ -33,7 +33,7 @@ const updateTestCaseSchema = Joi.object()
     isActive: Joi.boolean().allow(true, false).optional(),
     isCompleted: Joi.boolean().allow(true, false).optional(),
     statusPriorityId: Joi.number().optional(),
-    steps: Joi.number().min(1).optional(),
+    // steps: Joi.number().min(1).optional(),
     tagsId: Joi.number().optional(),
     title: Joi.string().optional(),
   })
