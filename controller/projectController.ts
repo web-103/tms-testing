@@ -260,10 +260,14 @@ export const updateProject = async (
 ) => {
   try {
     const { id } = req.params;
-    const { removeUser = [], ...body } = req.body;
+    const { removeUser = [], assignUser: rawAssign = [], ...body } = req.body;
 
     const removeUserIds: number[] = Array.isArray(removeUser)
       ? removeUser.map(Number)
+      : [];
+
+    const assignUserIds: number[] = Array.isArray(rawAssign)
+      ? rawAssign.map((u) => Number(u))
       : [];
 
     const project = await models.Projects.findOne({
@@ -284,12 +288,22 @@ export const updateProject = async (
       );
     }
 
-    let updatedAssignUser = project.assignUser;
+    let updatedAssignUser: number[] = Array.isArray(project.assignUser)
+      ? project.assignUser
+      : [];
 
     if (Array.isArray(removeUserIds) && removeUserIds.length > 0) {
       updatedAssignUser = project.assignUser.filter(
         (userId: number) => !removeUserIds.includes(userId)
       );
+    }
+
+    if (assignUserIds.length > 0) {
+      assignUserIds.forEach((userId) => {
+        if (!updatedAssignUser.includes(userId)) {
+          updatedAssignUser.push(userId);
+        }
+      });
     }
 
     await models.Projects.update(

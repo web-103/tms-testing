@@ -50,7 +50,8 @@ const updateProjectSchema = Joi.object({
   endDate: globalValidationSchema.endDate.optional(),
   tags: globalValidationSchema.tags.optional(),
   isArchive: globalValidationSchema.isArchive.optional(),
-  removeUser: Joi.array().items(Joi.number()).optional()
+  assignUser: Joi.array().items(Joi.number()).optional(),
+  removeUser: Joi.array().items(Joi.number()).optional(),
 })
   .min(1)
   .messages({

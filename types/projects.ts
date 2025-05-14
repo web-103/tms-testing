@@ -28,6 +28,7 @@ export interface UpdateProjectRequest {
   tags?: string[];
   isArchive?: Boolean;
   removeUser?: string[];
+  assignUser?: string[];
 }
 
 export interface ProjectResponse {

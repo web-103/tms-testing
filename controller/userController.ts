@@ -36,6 +36,7 @@ export const createUser = async (req: Request, res: Response) => {
     const existingUser = await models.Users.findOne({
       where: {
         email: email,
+        deletedAt: null,
       },
     });
 
@@ -74,7 +75,7 @@ export const createUser = async (req: Request, res: Response) => {
       verificationTokenExpiry: tokenExpiry,
     });
 
-    const confirmationLink = `${process.env.BACKEND_URL}/auth/verify-email/${confirmEmailToken}`;
+    const confirmationLink = `${process.env.FRONTED_BASE_URL}/verify-email/${confirmEmailToken}`;
     sendEmail(
       mails.VERIFY_EMAIL,
       {
@@ -133,7 +134,7 @@ export const updateUser = async (req: Request, res: Response) => {
     //   deletedAt: null,
     // };
     const whereCondition = {
-      id: req.user.id,
+      id: id,
       deletedAt: null,
     };
 
@@ -163,6 +164,19 @@ export const updateUser = async (req: Request, res: Response) => {
     if (phoneNumber) userToUpdate.phoneNumber = phoneNumber;
 
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
+
+    console.log("userToUpdate", userToUpdate);
+
+    await models.Users.update(
+      {
+        userToUpdate,
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    );
 
     // userToUpdate.updated_at = new Date();
     await userToUpdate.save();
