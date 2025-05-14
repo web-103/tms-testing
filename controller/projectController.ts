@@ -31,6 +31,7 @@ export const createProject = async (
       where: {
         name: body.name,
         deletedAt: null,
+        createdBy: req.user.id,
       },
     });
 
@@ -260,7 +261,7 @@ export const updateProject = async (
   try {
     const { id } = req.params;
     const { removeUser = [], ...body } = req.body;
-    
+
     const removeUserIds: number[] = Array.isArray(removeUser)
       ? removeUser.map(Number)
       : [];
@@ -285,7 +286,6 @@ export const updateProject = async (
 
     let updatedAssignUser = project.assignUser;
 
-    
     if (Array.isArray(removeUserIds) && removeUserIds.length > 0) {
       updatedAssignUser = project.assignUser.filter(
         (userId: number) => !removeUserIds.includes(userId)

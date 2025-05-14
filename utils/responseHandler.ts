@@ -53,7 +53,7 @@ export const _error = (
  */
 export const handleError = async (
   res: Response | any,
-  errorKey: string,
+  errorKey: string | any,
   reqBody: any,
   apiLogsObject: any,
   statusCode: number,

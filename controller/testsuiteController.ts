@@ -47,6 +47,7 @@ export const createTestSuite = async (
       where: {
         name,
         deletedAt: null,
+        moduleId,
       },
     });
 
@@ -261,17 +262,18 @@ export const updateTestSuite = async (
         where: {
           name,
           deletedAt: null,
+          moduleId: testSuiteToUpdate.moduleId,
         },
       });
 
       if (existing && String(existing.id) !== String(id)) {
         return handleError(
           res,
-          CONSTANT.MODULE.MODULE_ALREADY_EXISTS,
+          CONSTANT.TEST_SUITS.TEST_SUITS_ALREADY_EXISTS,
           req.body,
           {},
           _statuscode.BAD_REQUEST,
-          CONSTANT.MODULE.MODULE_ALREADY_EXISTS
+          CONSTANT.TEST_SUITS.TEST_SUITS_ALREADY_EXISTS
         );
       }
 

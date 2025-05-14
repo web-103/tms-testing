@@ -38,14 +38,14 @@ export const CONSTANT = {
     MODULE_CREATION_FAILED: "Module Creation Failed",
   },
   TEST_SUITS: {
-    TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suits.",
-    TEST_SUITS_FETCH_SUCCESS: "Test Suits fetched successfully.",
-    TEST_SUITS_NOT_FOUND: "Test Suits not found.",
-    TEST_SUITS_DELETE_SUCCESS: "Test Suits deleted successfully.",
-    TEST_SUITS_DELETE_FAILED: "Failed to delete Test Suits.",
-    TEST_SUITS_ALREADY_EXISTS: "A Test Suits with that name already exists.",
-    TEST_SUITS_CREATION_SUCCESS: "Test Suits created successfully.",
-    TEST_SUITS_UPDATE_SUCCESS: "Test Suits updated successfully.",
+    TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suites.",
+    TEST_SUITS_FETCH_SUCCESS: "Test Suites fetched successfully.",
+    TEST_SUITS_NOT_FOUND: "Test Suites not found.",
+    TEST_SUITS_DELETE_SUCCESS: "Test Suites deleted successfully.",
+    TEST_SUITS_DELETE_FAILED: "Failed to delete Test Suites.",
+    TEST_SUITS_ALREADY_EXISTS: "A Test Suite with that name already exists.",
+    TEST_SUITS_CREATION_SUCCESS: "Test Suites created successfully.",
+    TEST_SUITS_UPDATE_SUCCESS: "Test Suites updated successfully.",
   },
   PLAN: {
     PLAN_ALREADY_EXISTS: "Plan already exists.",
@@ -156,6 +156,7 @@ export const _statuscode = {
   ERROR: 500,
   BAD_REQUEST: 400,
   NOT_FOUND: 404,
+  VALIDATON_ERROR: 422,
 };
 
 export const USER = {

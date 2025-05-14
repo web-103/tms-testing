@@ -42,6 +42,7 @@ export const createModule = async (
       where: {
         name,
         deletedAt: null,
+        projectId: +projectId,
       },
     });
 
@@ -250,6 +251,7 @@ export const updateModule = async (
         where: {
           name,
           deletedAt: null,
+          projectId: +projectId,
         },
       });
 
@@ -346,7 +348,7 @@ export const deleteModule = async (
     console.error("Error Deleting Module", err);
     return handleError(
       res,
-      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_DELETE_SUCCESS}`,
       req.body,
       {},
       _statuscode.ERROR,
@@ -406,7 +408,7 @@ export const getModule = async (
     console.error("Error fetching Module By Id:", error);
     return handleError(
       res,
-      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
       req.body,
       {},
       _statuscode.ERROR,

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { Schema } from "joi";
-import { JOIVALIDATION } from "../utils/constant";
-import { _error } from "../utils/responseHandler";
+import { _statuscode, JOIVALIDATION } from "../utils/constant";
+import { _error, handleError } from "../utils/responseHandler";
 
 export const validateRequest = (schema: Schema) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -31,12 +31,26 @@ export const validateRequest = (schema: Schema) => {
           message: detail.message.replace(/"/g, ""),
         }));
 
-        return _error(res, JOIVALIDATION.VALIDATION_ERROR, 422, { errors });
+        return handleError(
+          res,
+          errors,
+          req.body,
+          {},
+          _statuscode.VALIDATON_ERROR,
+          "Validation Error"
+        );
       }
-      req.body = schemaError.value; 
+      req.body = schemaError.value;
       next();
     } catch (err) {
-      return _error(res, JOIVALIDATION.INTERNAL_SERVER_ERROR, 500, {});
+      return handleError(
+        res,
+        JOIVALIDATION.INTERNAL_SERVER_ERROR,
+        req.body,
+        {},
+        _statuscode.ERROR,
+        "Validation Error"
+      );
     }
   };
 };

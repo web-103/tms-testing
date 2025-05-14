@@ -159,6 +159,26 @@ export const updateRole = async (
     const { id } = req.params;
     const { name, description, isActive } = req.body;
 
+    if (name !== undefined || name !== null) {
+      const existingRole = await models.Roles.findOne({
+        where: {
+          name: name,
+          deletedAt: null,
+        },
+      });
+
+      if (existingRole) {
+        return handleError(
+          res,
+          CONSTANT.ROLE.ROLE_ALREADY_EXISTS,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          CONSTANT.ROLE.ROLE_ALREADY_EXISTS
+        );
+      }
+    }
+
     const updatedRole = await models.Roles.update(
       { name, description, isActive },
       {
