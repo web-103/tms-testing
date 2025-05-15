@@ -83,7 +83,7 @@ export const listProjects = async (
     let whereCondition: {
       deletedAt: null;
       createdBy?: string;
-      assignUser?: string | { [key: symbol]: any };
+      assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
     const role = await models.Roles.findOne({

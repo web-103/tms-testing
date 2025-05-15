@@ -161,7 +161,7 @@ export const updateUser = async (req: Request, res: Response) => {
     if (firstName) userToUpdate.firstName = firstName;
     if (lastName) userToUpdate.lastName = lastName;
     if (roleId) userToUpdate.roleId = roleId;
-    if (phoneNumber) userToUpdate.phoneNumber = phoneNumber;
+    if (phoneNumber !== undefined) userToUpdate.phoneNumber = phoneNumber;
     if (isActive) userToUpdate.isActive = isActive;
 
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
@@ -214,7 +214,6 @@ export const deleteUser = async (req: Request, res: Response) => {
     const whereCondition: any = {
       id: id,
       deletedAt: null,
-      isActive: true,
     };
 
     if (!req.user.isAdmin) {
@@ -225,16 +224,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       where: whereCondition,
     });
 
-    if (!user.isActive) {
-      return handleError(
-        res,
-        CONSTANT.USER.USER_CANNOT_DELETE,
-        {},
-        {},
-        _statuscode.NOT_FOUND,
-        "Delete User"
-      );
-    }
+
     if (!user) {
       return handleError(
         res,

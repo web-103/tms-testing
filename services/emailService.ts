@@ -71,7 +71,7 @@ export const formatEmail = async (
   emailContent: string,
   data: Record<string, any>
 ): Promise<string> => {
-  const rex = /{{([^}]+)}}/g;
+  const rex = /{{(.*?)}}/g;
   let key;
   if ("object" in data) {
     data = data.object;

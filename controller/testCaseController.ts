@@ -16,13 +16,11 @@ import { CONSTANT, slugDetails } from "../utils/constant";
 export const createTestCase = async (req: Request, res: Response) => {
   try {
     const body: TestCaseRequest = req.body;
-    const userId = req.user?.id;
 
     const existingTestSuite = await models.TestSuites.findOne({
       where: {
         id: body.testSuiteId,
         deletedAt: null,
-        createdBy: userId,
       },
       include: [
         {
