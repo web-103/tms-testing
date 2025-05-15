@@ -110,8 +110,6 @@ export const authenticate = () => {
         );
       }
 
-      console.log("isAdmin==> ", isAdmin);
-
       if (isAdmin?.slug == "super_admin") {
         req.user.isAdmin = true;
         return next();

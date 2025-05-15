@@ -239,10 +239,21 @@ export const viewTestCase = async (
                 {
                   model: models.Projects,
                   as: "project",
+                  exclude: ["assignUser"],
                 },
               ],
             },
           ],
+        },
+        {
+          model: models.TestPriority,
+          as: "statusPriority",
+          attributes: ["id", "isActive", "slug", "value"],
+        },
+        {
+          model: models.Tags,
+          as: "tag",
+          attributes: ["id", "isActive", "slug", "value"],
         },
       ],
     });
@@ -327,7 +338,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
     }
 
     const [affectedCount, [updatedTestCase]] = await models.TestCase.update(
-      body,
+      { ...body, updatedAt: new Date() },
       {
         where: { id: +id, deletedAt: null },
         returning: true,

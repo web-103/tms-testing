@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { _error, handleError, handleSuccess } from "../utils/responseHandler";
 
 import models from "../models/index";
-import { PROJECT } from "../utils/constant";
+import { PROJECT, slugDetails } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import {
   _getError,
@@ -17,8 +17,7 @@ import {
   UpdateProjectRequest,
 } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { model } from "mongoose";
-import { Sequelize } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
@@ -84,11 +83,27 @@ export const listProjects = async (
     let whereCondition: {
       deletedAt: null;
       createdBy?: string;
+      assignUser?: string | { [key: symbol]: any };
     } = { deletedAt: null };
 
+    const role = await models.Roles.findOne({
+      where: {
+        id: req.user.roleId,
+      },
+      attributes: ["id", "slug"],
+    });
+
     if (!req.user.isAdmin) {
-      whereCondition.createdBy = req.user.id;
+      if (role.slug === slugDetails.CLIENT_ADMIN) {
+        whereCondition.createdBy = req.user.id;
+      }
+      if (role.slug === slugDetails.QA) {
+        whereCondition.assignUser = {
+          [Op.contains]: [req.user.id],
+        };
+      }
     }
+
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "name",
@@ -118,7 +133,7 @@ export const listProjects = async (
     const projects = await models.Projects.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ["updatedAt", "deletedAt"],
+        exclude: ["assignUser","updatedAt", "deletedAt"],
         include: [
           [
             Sequelize.literal(`(
@@ -260,10 +275,14 @@ export const updateProject = async (
 ) => {
   try {
     const { id } = req.params;
-    const { removeUser = [], ...body } = req.body;
+    const { removeUser = [], assignUser: rawAssign = [], ...body } = req.body;
 
     const removeUserIds: number[] = Array.isArray(removeUser)
       ? removeUser.map(Number)
+      : [];
+
+    const assignUserIds: number[] = Array.isArray(rawAssign)
+      ? rawAssign.map((u) => Number(u))
       : [];
 
     const project = await models.Projects.findOne({
@@ -284,12 +303,22 @@ export const updateProject = async (
       );
     }
 
-    let updatedAssignUser = project.assignUser;
+    let updatedAssignUser: number[] = Array.isArray(project.assignUser)
+      ? project.assignUser
+      : [];
 
     if (Array.isArray(removeUserIds) && removeUserIds.length > 0) {
       updatedAssignUser = project.assignUser.filter(
         (userId: number) => !removeUserIds.includes(userId)
       );
+    }
+
+    if (assignUserIds.length > 0) {
+      assignUserIds.forEach((userId) => {
+        if (!updatedAssignUser.includes(userId)) {
+          updatedAssignUser.push(userId);
+        }
+      });
     }
 
     await models.Projects.update(

@@ -144,6 +144,17 @@ export const login = async (
       );
     }
 
+    if (!user.isActive) {
+      return handleError(
+        res,
+        CONSTANT.AUTH.USER_NOT_ACTIVE,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Login"
+      );
+    }
+
     const isPasswordValid = await verifyPassword(password, user.password);
     if (!isPasswordValid) {
       return handleError(

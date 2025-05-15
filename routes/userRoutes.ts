@@ -32,7 +32,7 @@ router.post(
 );
 
 router.put(
-  "/update-user",
+  "/update-user/:id",
   validateRequest(updateUserSchema),
   authenticate(),
   updateUser

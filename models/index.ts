@@ -121,4 +121,16 @@ DB.TestSuites.hasMany(DB.TestCase, {
   as: "testCases",
 });
 
+DB.TestSuites.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "user",
+});
+
+DB.Users.hasMany(DB.TestSuites, {
+  foreignKey: 'createdBy',
+  as: 'createdTestsuites',
+});
+DB.TestCase.belongsTo(DB.TestPriority, { as: 'statusPriority', foreignKey: 'statusPriorityId' });
+DB.TestCase.belongsTo(DB.Tags, { as: 'tag', foreignKey: 'tagsId' });
+
 export default DB;

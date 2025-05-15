@@ -10,6 +10,7 @@ export const CONSTANT = {
     SUCCESS_USER_LOGIN: "User login successful.",
     INTERNAL_SERVER_ERROR: "Internal server error.",
     USER_NOT_VERIFIED: "User is not verified.",
+    USER_NOT_ACTIVE:"User is Not Active",
     INVALID_EMAIL_OR_PASSWORD: "Invalid email or password.",
     TOKEN_REQUIRED: "Token is required.",
     INVALID_TOKEN: "Invalid or expired token.",
@@ -177,6 +178,7 @@ export const USER = {
   USER_FETCH_FAILED: "Failed to fetch the user.",
   USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
   USERS_FETCH_FAILED: "Failed to fetch users.",
+  UNAUTHORIZED_USER_UPDATE: "Unauthorized to update this user"
 };
 
 export const AUTH = {

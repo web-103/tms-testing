@@ -65,6 +65,7 @@ export const updateUserSchema = Joi.object({
   lastName: globalValidationSchema.lastName.optional(),
   roleId: globalValidationSchema.roleId.optional(),
   phoneNumber: globalValidationSchema.phoneNumber.optional(),
+  isActive: Joi.boolean().allow(true, false).optional()
 })
   .min(1)
   .messages({
