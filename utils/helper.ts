@@ -1,7 +1,6 @@
 import { randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { IUser } from "../models111/users";
 import { Op } from "sequelize";
 import { IUser as IUserNew } from "../interfaces/users";
 
@@ -50,18 +49,6 @@ export const generateRandomToken = (): string => {
   return randomBytes(25).toString("hex");
 };
 
-export const generateToken = (user: IUser): string => {
-  console.log("user.roleId", user.roleId);
-  return jwt.sign(
-    {
-      id: user._id,
-      email: user.email,
-      roleId: user.roleId._id,
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
-  );
-};
 
 // Generate JWT token
 export const _generateToken = (user: IUserNew): string => {
