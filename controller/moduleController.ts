@@ -1,14 +1,11 @@
 import { Request, Response } from "express";
-import { Sequelize } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode } from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode, slugDetails } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
-import {
-  ModuleRequest,
-  UpdateModuleRequest,
-} from "../types/module";
+import { ModuleRequest, UpdateModuleRequest } from "../types/module";
 import { createSearchCondition, SortOrder } from "../utils/helper";
 
 export const createModule = async (
@@ -111,16 +108,26 @@ export const listModule = async (
       deletedAt: null;
       created_by?: string;
       projectId?: number;
+      assignUser?: string | { [key: symbol]: any };
     } = { deletedAt: null };
 
     if (projectId) {
       whereCondition.projectId = projectId;
     }
 
-    if (!req.user.isAdmin) {
-      whereCondition.created_by = req.user.id;
-    }
+    const role = await models.Roles.findOne({
+      where: {
+        id: req.user.roleId,
+      },
+      attributes: ["id", "slug"],
+    });
 
+    if (!req.user.isAdmin) {
+      if (role.slug === slugDetails.CLIENT_ADMIN) {
+        whereCondition.created_by = req.user.id;
+      }
+    }
+    
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "name",

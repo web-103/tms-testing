@@ -11,7 +11,7 @@ import models from "../models/index";
 import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, slugDetails } from "../utils/constant";
 
 export const createTestCase = async (req: Request, res: Response) => {
   try {
@@ -133,9 +133,19 @@ export const listTestCases = async (
       whereCondition.testSuiteId = testSuite;
     }
 
-    if (!req.user.isAdmin) {
-      whereCondition.created_by = req.user.id;
-    }
+    // const role = await models.Roles.findOne({
+    //   where: {
+    //     id: req.user.roleId,
+    //   },
+    //   attributes: ["id", "slug"],
+    // });
+
+    // if (!req.user.isAdmin) {
+    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
+    //     whereCondition.createdBy = req.user.id;
+    //   }
+    // }
+    
 
     if (typeof search === "string" && search !== "") {
       const searchValue = createSearchCondition(search, [
