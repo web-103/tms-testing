@@ -378,6 +378,18 @@ export const getTestSuiteById = async (req: Request, res: Response) => {
         id: id,
         deletedAt: null,
       },
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          attributes: ["id", "name"],
+        },
+        {
+          model: models.Users,
+          as: "user", 
+          attributes: ["id", "firstName", "lastName", "email"],
+        },
+      ],
     });
 
     if (!module) {
@@ -393,7 +405,7 @@ export const getTestSuiteById = async (req: Request, res: Response) => {
 
     handleSuccess(
       res,
-      CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
+      CONSTANT.TEST_SUITS.TEST_SUITS_FETCH_SUCCESS,
       module,
       {},
       _statuscode.SUCCESS,

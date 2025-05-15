@@ -125,27 +125,15 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, roleId, phoneNumber } = req.body;
 
-    // const whereCondition: {
-    //   id: string;
-    //   deletedAt: null;
-    //   client_id?: string;
-    // } = {
-    //   id: id, // Use the id from req.params
-    //   deletedAt: null,
-    // };
-    const whereCondition = {
-      id: id,
-      deletedAt: null,
-    };
-
-    // if (!req.user.isAdmin) {
-    //   whereCondition.client_id = req.user.id;
-    // }
-
+    // Get user by ID
     const userToUpdate = await models.Users.findOne({
-      where: whereCondition,
+      where: {
+        id,
+        deletedAt: null,
+      },
     });
 
+    // If not found
     if (!userToUpdate) {
       return handleError(
         res,
@@ -157,30 +145,36 @@ export const updateUser = async (req: Request, res: Response) => {
       );
     }
 
+    // Authorization Logic
+    if (!req.user.isAdmin) {
+      const isSelf = userToUpdate.id === req.user.id;
+      const isClient = userToUpdate.clientId === req.user.id;
+
+      if (!isSelf && !isClient) {
+        return handleError(
+          res,
+          CONSTANT.USER.UNAUTHORIZED_ROLE_UPDATE,
+          req.body,
+          {},
+          _statuscode.UNAUTHORIZED,
+          "Permission denied"
+        );
+      }
+    }
+
     // Update allowed fields
     if (firstName) userToUpdate.firstName = firstName;
     if (lastName) userToUpdate.lastName = lastName;
     if (roleId) userToUpdate.roleId = roleId;
     if (phoneNumber) userToUpdate.phoneNumber = phoneNumber;
+    if (isActive) userToUpdate.isActive = isActive;
 
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
 
-    console.log("userToUpdate", userToUpdate);
-
-    await models.Users.update(
-      {
-        userToUpdate,
-      },
-      {
-        where: {
-          id,
-        },
-      }
-    );
-
-    // userToUpdate.updated_at = new Date();
+    // Save update
     await userToUpdate.save();
 
+    // Prepare response
     const userResponse = {
       id: userToUpdate.id,
       firstName: userToUpdate.firstName,
@@ -190,7 +184,6 @@ export const updateUser = async (req: Request, res: Response) => {
       isActive: userToUpdate.isActive,
       roleId: userToUpdate.roleId,
       phoneNumber: userToUpdate.phoneNumber,
-      // updated_at: userToUpdate.updated_at,
     };
 
     return handleSuccess(
@@ -490,10 +483,10 @@ export const getAllUsers = async (
       "User listing"
     );
   } catch (err: any) {
-    console.error("Error Listing Module Details", err);
+    console.error("Error Listing User Details", err);
     return handleError(
       res,
-      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.USER.USER_FETCH_FAILED}`,
       req.body,
       {},
       _statuscode.ERROR,
