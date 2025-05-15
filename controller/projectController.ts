@@ -133,7 +133,7 @@ export const listProjects = async (
     const projects = await models.Projects.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ["assignUser","updatedAt", "deletedAt"],
+        exclude: ["assignUser", "updatedAt", "deletedAt"],
         include: [
           [
             Sequelize.literal(`(
@@ -269,27 +269,21 @@ export const updateProject = async (
   req: Request<
     { id: string },
     {},
-    UpdateProjectRequest & { removeUser?: number[] }
+    UpdateProjectRequest & { assignUser?: number[] }
   >,
   res: Response<ProjectResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
-    const { removeUser = [], assignUser: rawAssign = [], ...body } = req.body;
+    const { assignUser, ...body } = req.body;
 
-    const removeUserIds: number[] = Array.isArray(removeUser)
-      ? removeUser.map(Number)
-      : [];
-
-    const assignUserIds: number[] = Array.isArray(rawAssign)
-      ? rawAssign.map((u) => Number(u))
-      : [];
+    // Convert assignUser elements to numbers if assignUser is present
+    const assignUserIds: number[] = Array.isArray(assignUser)
+      ? assignUser.map((u) => Number(u))
+      : undefined;
 
     const project = await models.Projects.findOne({
-      where: {
-        id,
-        deletedAt: null,
-      },
+      where: { id, deletedAt: null },
     });
 
     if (!project) {
@@ -303,35 +297,13 @@ export const updateProject = async (
       );
     }
 
-    let updatedAssignUser: number[] = Array.isArray(project.assignUser)
-      ? project.assignUser
-      : [];
+    // Prepare update data, assignUser will overwrite if defined
+    const updateData = {
+      ...body,
+      ...(assignUserIds !== undefined && { assignUser: assignUserIds }),
+    };
 
-    if (Array.isArray(removeUserIds) && removeUserIds.length > 0) {
-      updatedAssignUser = project.assignUser.filter(
-        (userId: number) => !removeUserIds.includes(userId)
-      );
-    }
-
-    if (assignUserIds.length > 0) {
-      assignUserIds.forEach((userId) => {
-        if (!updatedAssignUser.includes(userId)) {
-          updatedAssignUser.push(userId);
-        }
-      });
-    }
-
-    await models.Projects.update(
-      {
-        ...body,
-        assignUser: updatedAssignUser,
-      },
-      {
-        where: {
-          id,
-        },
-      }
-    );
+    await models.Projects.update(updateData, { where: { id } });
 
     handleSuccess(
       res,

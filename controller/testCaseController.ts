@@ -12,6 +12,7 @@ import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { CONSTANT, slugDetails } from "../utils/constant";
+import { Op } from "sequelize";
 
 export const createTestCase = async (req: Request, res: Response) => {
   try {
@@ -143,7 +144,6 @@ export const listTestCases = async (
     //     whereCondition.createdBy = req.user.id;
     //   }
     // }
-    
 
     if (typeof search === "string" && search !== "") {
       const searchValue = createSearchCondition(search, [
@@ -226,12 +226,10 @@ export const viewTestCase = async (
 ) => {
   try {
     const { id } = req.params;
-    const userId = req.user?.id;
 
     const testCase = await models.TestCase.findOne({
       where: {
         id,
-        createdBy: +userId,
         deletedAt: null,
       },
       include: [
@@ -308,10 +306,33 @@ export const updateTestCase = async (req: Request, res: Response) => {
     const testCaseToUpdate = await models.TestCase.findOne({
       where: {
         id,
-        createdBy: +userId,
         deletedAt: null,
       },
     });
+
+    //     let whereCondition: {
+    //   deletedAt: null;
+    //   createdBy?: string;
+    //   assignUser?: string | { [key: symbol]: string[] };
+    // } = { deletedAt: null };
+
+    // const role = await models.Roles.findOne({
+    //   where: {
+    //     id: req.user.roleId,
+    //   },
+    //   attributes: ["id", "slug"],
+    // });
+
+    // if (!req.user.isAdmin) {
+    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
+    //     whereCondition.createdBy = req.user.id;
+    //   }
+    //   if (role.slug === slugDetails.QA) {
+    //     whereCondition.assignUser = {
+    //       [Op.contains]: [req.user.id],
+    //     };
+    //   }
+    // }
 
     if (!testCaseToUpdate) {
       return handleError(
@@ -329,7 +350,6 @@ export const updateTestCase = async (req: Request, res: Response) => {
         where: {
           id: body.testSuiteId,
           deletedAt: null,
-          createdBy: userId,
         },
       });
 

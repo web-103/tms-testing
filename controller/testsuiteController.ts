@@ -7,7 +7,7 @@ import { createSearchCondition, SortOrder } from "../utils/helper";
 import { _statuscode, CONSTANT, slugDetails } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
-import { Sequelize } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import { ITestSuite } from "../interfaces/testsuite";
 
 export const createTestSuite = async (
@@ -124,7 +124,6 @@ export const listTestSuite = async (
     //     whereCondition.createdBy = req.user.id;
     //   }
     // }
-    
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -223,11 +222,33 @@ export const updateTestSuite = async (
     const testSuiteToUpdate = await models.TestSuites.findOne({
       where: {
         id,
-        createdBy: req.user.id,
         deletedAt: null,
       },
     });
 
+    let whereCondition: {
+      deletedAt: null;
+      createdBy?: string;
+      assignUser?: string | { [key: symbol]: string[] };
+    } = { deletedAt: null };
+
+    const role = await models.Roles.findOne({
+      where: {
+        id: req.user.roleId,
+      },
+      attributes: ["id", "slug"],
+    });
+
+    if (!req.user.isAdmin) {
+      if (role.slug === slugDetails.CLIENT_ADMIN) {
+        whereCondition.createdBy = req.user.id;
+      }
+      if (role.slug === slugDetails.QA) {
+        whereCondition.assignUser = {
+          [Op.contains]: [req.user.id],
+        };
+      }
+    }
     if (!testSuiteToUpdate) {
       return handleError(
         res,
@@ -392,7 +413,7 @@ export const getTestSuiteById = async (req: Request, res: Response) => {
         },
         {
           model: models.Users,
-          as: "user", 
+          as: "user",
           attributes: ["id", "firstName", "lastName", "email"],
         },
       ],
