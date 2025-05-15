@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Op, Sequelize } from "sequelize";
+import { Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode, slugDetails } from "../utils/constant";

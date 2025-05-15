@@ -1,4 +1,4 @@
-import { Model, Optional, Sequelize, DataTypes } from "sequelize";
+import { Model, Optional } from "sequelize";
 import { BaseModelAttributes } from "./common";
 
 export interface IProject extends BaseModelAttributes {
