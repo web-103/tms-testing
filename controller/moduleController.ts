@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Sequelize } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode, slugDetails } from "../utils/constant";
@@ -115,19 +115,26 @@ export const listModule = async (
       whereCondition.projectId = projectId;
     }
 
-    const role = await models.Roles.findOne({
-      where: {
-        id: req.user.roleId,
-      },
-      attributes: ["id", "slug"],
-    });
+    // const role = await models.Roles.findOne({
+    //   where: {
+    //     id: req.user.roleId,
+    //   },
+    //   attributes: ["id", "slug"],
+    // });
 
-    if (!req.user.isAdmin) {
-      if (role.slug === slugDetails.CLIENT_ADMIN) {
-        whereCondition.created_by = req.user.id;
-      }
-    }
+    // console.log('this si the wehwe condition', whereCondition);
     
+    // if (!req.user.isAdmin) {
+    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
+    //     whereCondition.created_by = req.user.id;
+    //   }
+    //   if (role.slug === slugDetails.QA) {
+    //     whereCondition.assignUser = {
+    //       [Op.contains]: [req.user.id],
+    //     };
+    //   }
+    // }
+
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "name",
@@ -213,11 +220,34 @@ export const updateModule = async (
     const moduleToUpdate = await models.Modules.findOne({
       where: {
         id,
-        createdBy: +userId,
         deletedAt: null,
       },
       include: [{ model: models.Projects, as: "project" }],
     });
+    
+    let whereCondition: {
+      deletedAt: null;
+      createdBy?: string;
+      assignUser?: string | { [key: symbol]: string[] };
+    } = { deletedAt: null };
+
+    const role = await models.Roles.findOne({
+      where: {
+        id: req.user.roleId,
+      },
+      attributes: ["id", "slug"],
+    });
+
+    if (!req.user.isAdmin) {
+      if (role.slug === slugDetails.CLIENT_ADMIN) {
+        whereCondition.createdBy = req.user.id;
+      }
+      if (role.slug === slugDetails.QA) {
+        whereCondition.assignUser = {
+          [Op.contains]: [req.user.id],
+        };
+      }
+    }
 
     if (!moduleToUpdate) {
       return handleError(
