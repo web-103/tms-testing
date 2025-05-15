@@ -54,6 +54,7 @@ export const createPermission = async (
       "Create Permission"
     );
   } catch (err: any) {
+    console.error("Error updating role:", err); 
     return handleError(
       res,
       CONSTANT.PERMISSION.PERMISSION_CREATION_FAILED,

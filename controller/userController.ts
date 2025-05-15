@@ -1,11 +1,5 @@
 import { Request, Response } from "express";
-import { User } from "../models111/users";
-import {
-  _error,
-  _success,
-  handleError,
-  handleSuccess,
-} from "../utils/responseHandler";
+import { handleError, handleSuccess } from "../utils/responseHandler";
 import {
   _getError,
   _statuscode,
@@ -230,6 +224,16 @@ export const deleteUser = async (req: Request, res: Response) => {
       where: whereCondition,
     });
 
+    if (!user.isActive) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_CANNOT_DELETE,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete User"
+      );
+    }
     if (!user) {
       return handleError(
         res,

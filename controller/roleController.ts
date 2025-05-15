@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import {
-  _success,
-  _error,
+
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
@@ -151,6 +150,7 @@ export const listRoles = async (req: Request, res: Response) => {
     "List DropDown Role"
   );
 };
+
 export const updateRole = async (
   req: Request<{ id: string }, {}, UpdateRoleRequest>,
   res: Response
@@ -159,10 +159,10 @@ export const updateRole = async (
     const { id } = req.params;
     const { name, description, isActive } = req.body;
 
-    if (name !== undefined || name !== null) {
+    if (name != null) {
       const existingRole = await models.Roles.findOne({
         where: {
-          name: name,
+          name,
           deletedAt: null,
         },
       });
@@ -179,16 +179,14 @@ export const updateRole = async (
       }
     }
 
-    const updatedRole = await models.Roles.update(
+    const [affectedRows] = await models.Roles.update(
       { name, description, isActive },
       {
-        where: {
-          id: id,
-        },
+        where: { id },
       }
     );
 
-    if (!updatedRole) {
+    if (affectedRows === 0) {
       return handleError(
         res,
         CONSTANT.ROLE.ROLE_NOT_FOUND,
@@ -207,14 +205,15 @@ export const updateRole = async (
       _statuscode.SUCCESS,
       "Update Role"
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    console.error("Error updating role:", err);
     return handleError(
       res,
-      `${CONSTANT.INTERNAL_SERVER_ERROR} -  Updating Role`,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Updating Role`,
       req.body,
       {},
       _statuscode.SERVER_ERROR,
-      "List Role"
+      "Update Role"
     );
   }
 };
@@ -240,7 +239,7 @@ export const deleteRole = async (
         req.body,
         {},
         _statuscode.NOT_FOUND,
-        "delete Role"
+        "Delete Role"
       );
     }
 
@@ -257,7 +256,7 @@ export const deleteRole = async (
         req.body,
         {},
         _statuscode.BAD_REQUEST,
-        "delete Role"
+        "Delete Role"
       );
     }
 
@@ -292,16 +291,19 @@ export const deleteRole = async (
       "Delete Role"
     );
   } catch (err: any) {
+    console.error("Error in deleteRole:", err);
+
     return handleError(
       res,
       CONSTANT.INTERNAL_SERVER_ERROR,
       req.body,
       {},
       _statuscode.SERVER_ERROR,
-      "List Role"
+      "Delete Role"
     );
   }
 };
+
 
 export const getRoleId = async (req: Request, res: Response) => {
   try {
@@ -312,7 +314,7 @@ export const getRoleId = async (req: Request, res: Response) => {
       },
     });
 
-    handleSuccess(
+    return handleSuccess(
       res,
       "Role fetched success",
       roleData,
@@ -321,6 +323,8 @@ export const getRoleId = async (req: Request, res: Response) => {
       ""
     );
   } catch (error) {
+    console.error("Error in getRoleId:", error);
+
     return handleError(
       res,
       CONSTANT.INTERNAL_SERVER_ERROR,

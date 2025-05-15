@@ -1,22 +1,20 @@
 import { Request, Response } from "express";
 import {
-  _success,
-  _error,
   handleSuccess,
   handleError,
 } from "../utils/responseHandler";
-import { TestSuits, ITestSuits } from "../models111/TestSuites";
-import { Module } from "../models111/module";
+
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { createSearchCondition, SortOrder } from "../utils/helper";
 import { _statuscode, CONSTANT } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
-import { Op, Sequelize } from "sequelize";
+import { Sequelize } from "sequelize";
+import { ITestSuite } from "../interfaces/testsuite";
 
 export const createTestSuite = async (
-  req: Request<{}, {}, ITestSuits>,
+  req: Request<{}, {}, ITestSuite>,
   res: Response
 ) => {
   try {

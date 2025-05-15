@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Op, Sequelize } from "sequelize";
+import { Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode } from "../utils/constant";
@@ -7,7 +7,6 @@ import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import {
   ModuleRequest,
-  ModuleResponse,
   UpdateModuleRequest,
 } from "../types/module";
 import { createSearchCondition, SortOrder } from "../utils/helper";

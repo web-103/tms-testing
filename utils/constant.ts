@@ -134,7 +134,8 @@ export const CONSTANT = {
     USER_FETCH_FAILED: "Failed to fetch the user.",
     USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
     USERS_FETCH_FAILED: "Failed to fetch users.",
-    USERS_UPDATE_SUCCESS:"User Updated Successfully."
+    USERS_UPDATE_SUCCESS:"User Updated Successfully.",
+    USER_CANNOT_DELETE:"User Cannot be delted."
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
