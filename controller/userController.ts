@@ -97,7 +97,8 @@ export const createUser = async (req: Request, res: Response) => {
       _statuscode.CREATED,
       "Create User admin"
     );
-  } catch (error) {
+  } catch (err: unknown) {
+    console.error("Error Create User:", err);
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
@@ -325,7 +326,9 @@ export const getUser = async (req: Request, res: Response) => {
       _statuscode.SUCCESS,
       "Get User module"
     );
-  } catch (error) {
+  } catch (err: unknown) {
+    console.error("Error Get User By Id:", err);
+
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
@@ -404,7 +407,9 @@ export const changePassword = async (req: Request, res: Response) => {
       _statuscode.SUCCESS,
       "Change Password"
     );
-  } catch (error) {
+  } catch (err: unknown) {
+    console.error("Error Change User Password:", err);
+
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
@@ -628,9 +633,6 @@ export const getAllTags = async (
       client_id?: string;
     } = { deletedAt: null };
 
-    // if (!req.user.isAdmin) {
-    //   whereCondition.client_id = req.user.id;
-    // }
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), ["value"]);
       whereCondition = {

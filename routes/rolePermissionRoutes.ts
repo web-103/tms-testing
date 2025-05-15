@@ -8,7 +8,6 @@ import {
 import { authenticate } from "../middlewares/authMiddleware";
 import {
   assignRolePermissionSchema,
-  updateRolePermissionSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 

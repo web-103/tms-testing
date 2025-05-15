@@ -1,8 +1,5 @@
 import { Request, Response } from "express";
-import {
-  handleSuccess,
-  handleError,
-} from "../utils/responseHandler";
+import { handleSuccess, handleError } from "../utils/responseHandler";
 
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -83,7 +80,8 @@ export const createTestSuite = async (
       _statuscode.CREATED,
       "Create New Test Suits"
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    console.error("Error Create Test Suite:", err);
     return handleError(
       res,
       `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_CREATION_FAILED}`,

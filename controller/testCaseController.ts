@@ -8,14 +8,14 @@ import {
 } from "../utils/helper";
 
 import models from "../models/index";
-import { testCaseRequest, updateTestCaseRequest } from "../types/testcase";
+import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { CONSTANT } from "../utils/constant";
 
 export const createTestCase = async (req: Request, res: Response) => {
   try {
-    const body: testCaseRequest = req.body;
+    const body: TestCaseRequest = req.body;
     const userId = req.user?.id;
 
     const existingTestSuite = await models.TestSuites.findOne({
@@ -292,7 +292,7 @@ export const viewTestCase = async (
 
 export const updateTestCase = async (req: Request, res: Response) => {
   try {
-    const body: updateTestCaseRequest = req.body;
+    const body: UpdateTestCaseRequest = req.body;
 
     const { id } = req.params;
     const userId = req.user?.id;

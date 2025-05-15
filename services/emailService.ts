@@ -44,7 +44,7 @@ export const sendEmail = async (
             console.error("Email sending error:", error);
             resolve({
               status: 0,
-              message: error.message || "Failed to  email",
+              message: error.message ?? "Failed to  email",
             });
           } else {
             resolve({

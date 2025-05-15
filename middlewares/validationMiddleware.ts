@@ -42,7 +42,8 @@ export const validateRequest = (schema: Schema) => {
       }
       req.body = schemaError.value;
       next();
-    } catch (err) {
+    } catch (err: unknown) {
+      console.error("Error Validate Request Midddeware:", err);
       return handleError(
         res,
         JOIVALIDATION.INTERNAL_SERVER_ERROR,

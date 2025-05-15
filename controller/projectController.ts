@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { _error, handleError, handleSuccess } from "../utils/responseHandler";
+import { handleError, handleSuccess } from "../utils/responseHandler";
 
 import models from "../models/index";
 import { PROJECT, slugDetails } from "../utils/constant";

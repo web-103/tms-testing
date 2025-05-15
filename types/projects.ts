@@ -1,12 +1,10 @@
-import { string } from "joi";
-
 export interface Project {
   name: string;
   description?: string;
   startDate: Date;
   endDate: Date;
   tags: string[];
-  isArchive?: Boolean;
+  isArchive?: boolean;
   createdBy: string;
   deletedAt?: Date;
 }
@@ -18,7 +16,7 @@ export interface CreateProjectRequest {
   endDate: Date;
   tags?: string[];
   assignUser?: string[];
-  isArchive?: Boolean;
+  isArchive?: boolean;
 }
 export interface UpdateProjectRequest {
   // name: string;
@@ -26,7 +24,7 @@ export interface UpdateProjectRequest {
   startDate: Date;
   endDate: Date;
   tags?: string[];
-  isArchive?: Boolean;
+  isArchive?: boolean;
   removeUser?: string[];
   assignUser?: string[];
 }
@@ -38,7 +36,7 @@ export interface ProjectResponse {
   startDate: Date;
   endDate: Date;
   tags: string[];
-  isArchive?: Boolean;
+  isArchive?: boolean;
   createdBy: string;
 }
 

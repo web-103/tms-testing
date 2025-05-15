@@ -225,7 +225,7 @@ export const updatePlan = async (
     const planResponse = {
       id: updatedPlan.id,
       name: updatedPlan.name,
-      description: updatedPlan.description || undefined,
+      description: updatedPlan.description ?? undefined,
       numberOfQa: updatedPlan.numberOfQa,
       createdBy: updatedPlan.createdBy,
       isActive: updatedPlan.isActive,
@@ -341,7 +341,7 @@ export const updatePlanStatus = async (
     const planResponse = {
       id: updatedPlan.id,
       name: updatedPlan.name,
-      description: updatedPlan.description || undefined,
+      description: updatedPlan.description ?? undefined,
       numberOfQa: updatedPlan.numberOfQa,
       createdBy: updatedPlan.createdBy,
       isActive: updatedPlan.isActive,
