@@ -10,7 +10,6 @@ import { authenticate } from "../middlewares/authMiddleware";
 import {
   createTestSuitsSchema,
   updateTestSuitsSchema,
-  getTestSuitsByIdSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 

@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import {
-  _getError,
   _statuscode,
   createSearchCondition,
   SortOrder,

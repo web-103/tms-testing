@@ -48,7 +48,7 @@ export interface UpdateProjectRequest {
   startDate: Date;
   endDate: Date;
   tags?: string[];
-  isArchive?: Boolean;
+  isArchive?: boolean;
 }
 export interface RoleResponse {
   id: string;

@@ -1,17 +1,11 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import models from "../models/index";
-import {
-  _getError,
-  _statuscode,
-  createSearchCondition,
-  SortOrder,
-} from "../utils/helper";
+import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import {
   CreateRolePermissionRequest,
   UpdateRolePermissionRequest,
-  RolePermissionResponse,
   PaginationParams,
 } from "../types/rolePermission";
 import { CONSTANT } from "../utils/constant";
@@ -183,7 +177,8 @@ export const getRolePermissionById = async (
       _statuscode.SUCCESS,
       "Get RolePermission"
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    console.error("Error Get Role Permission By Id:", err);
     return handleError(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_BY_ID_FAILED,
@@ -223,7 +218,9 @@ export const updateRolePermissionStatus = async (
       _statuscode.SUCCESS,
       "Update RolePermission"
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    console.error("Error Update RolePermission Status:", err);
+
     return handleError(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_UPDATE_FAILED,
@@ -264,7 +261,9 @@ export const revokePermissionFromRole = async (
       _statuscode.SUCCESS,
       "Delete RolePermission"
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    console.error("Error Update Revoke Permission From Role:", err);
+
     return handleError(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_DELETE_FAILED,
@@ -302,7 +301,8 @@ export const getRolePermissionByRoleId = async (
       _statuscode.SUCCESS,
       ""
     );
-  } catch (error) {
+  } catch (err: unknown) {
+    console.error("Error Get Role Permission By Role Id:", err);
     handleError(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_DELETE_FAILED,

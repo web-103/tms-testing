@@ -9,7 +9,6 @@ import {
 import { authenticate } from "../middlewares/authMiddleware";
 import {
   createModuleSchema,
-  getModuleByIdSchema,
   updateModuleSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
@@ -28,7 +27,6 @@ router.get("/", authenticate(), listModule);
 router.get(
   "/:id",
   authenticate(),
-  // validateRequest(getModuleByIdSchema),
   getModule
 );
 

@@ -41,9 +41,8 @@ export const globalValidationSchema = {
     "any.required": "Role ID is required",
   }),
 
-  phoneNumber: Joi.string().required().messages({
+  phoneNumber: Joi.string().allow("").required().messages({
     "string.base": "phoneNumber must be a string",
-    "string.empty": "phoneNumber is required",
     "any.required": "phoneNumber is required",
   }),
 };
@@ -65,7 +64,7 @@ export const updateUserSchema = Joi.object({
   lastName: globalValidationSchema.lastName.optional(),
   roleId: globalValidationSchema.roleId.optional(),
   phoneNumber: globalValidationSchema.phoneNumber.optional(),
-  isActive: Joi.boolean().allow(true, false).optional()
+  isActive: Joi.boolean().allow(true, false).optional(),
 })
   .min(1)
   .messages({

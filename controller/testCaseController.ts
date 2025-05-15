@@ -8,14 +8,14 @@ import {
 } from "../utils/helper";
 
 import models from "../models/index";
-import { testCaseRequest, updateTestCaseRequest } from "../types/testcase";
+import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, slugDetails } from "../utils/constant";
 
 export const createTestCase = async (req: Request, res: Response) => {
   try {
-    const body: testCaseRequest = req.body;
+    const body: TestCaseRequest = req.body;
     const userId = req.user?.id;
 
     const existingTestSuite = await models.TestSuites.findOne({
@@ -133,9 +133,19 @@ export const listTestCases = async (
       whereCondition.testSuiteId = testSuite;
     }
 
-    if (!req.user.isAdmin) {
-      whereCondition.created_by = req.user.id;
-    }
+    // const role = await models.Roles.findOne({
+    //   where: {
+    //     id: req.user.roleId,
+    //   },
+    //   attributes: ["id", "slug"],
+    // });
+
+    // if (!req.user.isAdmin) {
+    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
+    //     whereCondition.createdBy = req.user.id;
+    //   }
+    // }
+    
 
     if (typeof search === "string" && search !== "") {
       const searchValue = createSearchCondition(search, [
@@ -292,7 +302,7 @@ export const viewTestCase = async (
 
 export const updateTestCase = async (req: Request, res: Response) => {
   try {
-    const body: updateTestCaseRequest = req.body;
+    const body: UpdateTestCaseRequest = req.body;
 
     const { id } = req.params;
     const userId = req.user?.id;
