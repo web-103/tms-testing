@@ -12,7 +12,6 @@ import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { CONSTANT, slugDetails } from "../utils/constant";
-import { Op } from "sequelize";
 
 export const createTestCase = async (req: Request, res: Response) => {
   try {
