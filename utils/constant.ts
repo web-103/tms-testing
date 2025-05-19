@@ -10,7 +10,7 @@ export const CONSTANT = {
     SUCCESS_USER_LOGIN: "User login successful.",
     INTERNAL_SERVER_ERROR: "Internal server error.",
     USER_NOT_VERIFIED: "User is not verified.",
-    USER_NOT_ACTIVE:"User is Not Active",
+    USER_NOT_ACTIVE: "User is Not Active",
     INVALID_EMAIL_OR_PASSWORD: "Invalid email or password.",
     TOKEN_REQUIRED: "Token is required.",
     INVALID_TOKEN: "Invalid or expired token.",
@@ -26,6 +26,7 @@ export const CONSTANT = {
     OLD_PASSWORD_INCORRECT: "The current password is incorrect.",
     PASSWORD_CHANGED: "Password changed successfully.",
     PASSWORD_CHANGED_SUCCESS: "Your password has been updated successfully.",
+    CLIENT_DEACTIVATED: "Client Admin account has been deactivated.",
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
@@ -134,8 +135,8 @@ export const CONSTANT = {
     USER_FETCH_FAILED: "Failed to fetch the user.",
     USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
     USERS_FETCH_FAILED: "Failed to fetch users.",
-    USERS_UPDATE_SUCCESS:"User Updated Successfully.",
-    USER_CANNOT_DELETE:"User Cannot be deleted."
+    USERS_UPDATE_SUCCESS: "User Updated Successfully.",
+    USER_CANNOT_DELETE: "User Cannot be deleted.",
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -144,14 +145,24 @@ export const CONSTANT = {
     TEST_CASE_FETCH_SUCCESS: "Test Case fetched successfully.",
     TEST_CASE_UPDATE_SUCCESS: "Test Case updated successfully.",
     TEST_CASE_DELETE_SUCCESS: "Test case deleted successfully.",
+    TEST_CASE_ALREADY_EXISTS:"Test Case already exists.",
+  },
+  TAGS: {
+    TAG_ALREADY_EXISTS: "Tag already exists.",
+    TAG_CREATION_SUCCESS: "Tag created successfully.",
+    TAG_FETCH_SUCCESS: "Tags fetched successfully.",
+    TAG_FETCH_BY_ID_SUCCESS: "Tag fetched by ID successfully.",
+    TAG_UPDATE_SUCCESS: "Tag updated successfully.",
+    TAG_DELETE_SUCCESS: "Tag deleted successfully.",
+    TAG_NOT_FOUND: "Tag not found.",
   },
 };
 
-export const slugDetails = { 
-  SUPER_ADMIN:'super_admin',
-  CLIENT_ADMIN:'client_admin',
-  QA:'qa'
-}
+export const slugDetails = {
+  SUPER_ADMIN: "super_admin",
+  CLIENT_ADMIN: "client_admin",
+  QA: "qa",
+};
 export const _statuscode = {
   SUCCESS: 200,
   CREATED: 201,
@@ -179,7 +190,7 @@ export const USER = {
   USER_FETCH_FAILED: "Failed to fetch the user.",
   USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
   USERS_FETCH_FAILED: "Failed to fetch users.",
-  UNAUTHORIZED_USER_UPDATE: "Unauthorized to update this user"
+  UNAUTHORIZED_USER_UPDATE: "Unauthorized to update this user",
 };
 
 export const AUTH = {
@@ -218,7 +229,8 @@ export const MIDDLEWARE = {
   PERMISSION_NOT_FOUND: "Permission not found",
   FORBIDDEN: "Access forbidden",
   AUTHORIZATION_ERROR: "Authorization error",
-  USER_PLAN_CHECK: "No active plan found. Access denied."
+  USER_PLAN_CHECK: "No active plan found. Access denied.",
+  RATE_LIMIT_EXCEEDED: "Too many requests, please try again later.",
 };
 
 export const JOIVALIDATION = {

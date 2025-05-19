@@ -18,7 +18,7 @@ export const createTag = async (
     const body = req.body;
 
     const existing = await models.Tags.findOne({
-      where: { slug: body.slug, deletedAt: null },
+      where: { slug: body.slug, deletedAt: null, createdBy: req.user.id },
     });
 
     if (existing) {
@@ -36,6 +36,7 @@ export const createTag = async (
       slug: body.slug,
       value: body.value,
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
+      createdBy: +req.user.id,
     });
 
     return handleSuccess(
@@ -64,18 +65,10 @@ export const listAllTags = async (
   res: Response
 ) => {
   try {
-    const {
-      page,
-      size,
-      isActive,
-      slug,
-      search,
-      sortby,
-      sortorder,
-    } = req.query;
+    const { page, size, isActive, slug, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
-    let whereCondition: any = { deletedAt: null };
+    let whereCondition: any = { deletedAt: null, createdBy: +req.user.id };
 
     if (typeof isActive !== "undefined") {
       whereCondition.isActive = isActive;
@@ -85,7 +78,10 @@ export const listAllTags = async (
     }
 
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), ["slug", "value"]);
+      const searchValue = createSearchCondition(search.trim(), [
+        "slug",
+        "value",
+      ]);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -96,7 +92,7 @@ export const listAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -143,7 +139,7 @@ export const getTagById = async (
     const { id } = req.params;
 
     const tag = await models.Tags.findOne({
-      where: { id: +id, deletedAt: null },
+      where: { id: +id, deletedAt: null, createdBy: +req.user.id },
       attributes: { exclude: ["updatedAt", "deletedAt"] },
     });
 
@@ -180,15 +176,34 @@ export const getTagById = async (
 };
 
 export const updateTag = async (
-  req: Request<{ id: string }, {}, { slug?: string; value?: string; isActive?: boolean }>,
+  req: Request<
+    { id: string },
+    {},
+    { slug?: string; value?: string; isActive?: boolean }
+  >,
   res: Response
 ) => {
   try {
     const { id } = req.params;
     const body = req.body;
 
+    const tags = await models.Tags.findOne({
+      where: { id, deletedAt: null, createdBy: +req.user.id },
+    });
+
+    if (!tags) {
+      return handleError(
+        res,
+        CONSTANT.TAGS.TAG_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.SUCCESS,
+        "Update Tag"
+      );
+    }
+
     const [affectedCount, [updatedTag]] = await models.Tags.update(body, {
-      where: { id: +id, deletedAt: null },
+      where: { id: +id, deletedAt: null, createdBy: +req.user.id },
       returning: true,
     });
 
@@ -230,11 +245,24 @@ export const deleteTag = async (
 ) => {
   try {
     const { id } = req.params;
+    const tags = await models.Tags.findOne({
+      where: { id, deletedAt: null, createdBy: +req.user.id },
+    });
 
+    if (!tags) {
+      return handleError(
+        res,
+        CONSTANT.TAGS.TAG_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.SUCCESS,
+        "Update Tag"
+      );
+    }
     const [affectedCount, [deletedTag]] = await models.Tags.update(
       { deletedAt: new Date() },
       {
-        where: { id: +id, deletedAt: null },
+        where: { id: +id, deletedAt: null, createdBy: +req.user.id },
         returning: true,
       }
     );

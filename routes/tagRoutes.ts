@@ -9,7 +9,6 @@ import {
 } from "../controller/tagController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import { createTagSchema, updateTagSchema } from "../validators/tagValidators";
-import { rateLimiterMiddleware } from "../middlewares/rateLimitMiddleware";
 
 const router = Router();
 
@@ -19,7 +18,6 @@ router.post(
   "/create-tag",
   validateRequest(createTagSchema),
   authenticate(),
-  rateLimiterMiddleware(),
   createTag
 );
 

@@ -5,6 +5,7 @@ export interface ITags extends BaseModelAttributes {
   isActive: boolean;
   slug: string;
   value: string;
+  createdBy: number;
 }
 
 export type TagsAttributes = Optional<ITags, "id">;
@@ -20,4 +21,5 @@ export class TagsModel
   slug: string | null;
   updatedAt: Date | null;
   value: string | null;
+  createdBy: number | null;
 }

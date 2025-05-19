@@ -19,6 +19,7 @@ import { sendEmail } from "../services/emailService";
 import { CONSTANT, slugDetails } from "../utils/constant";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import models from "../models/index";
+import { Op } from "sequelize";
 
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   const { firstName, lastName, email, password } = req.body;
@@ -155,6 +156,25 @@ export const login = async (
       );
     }
 
+    if (user.clientId) {
+      const clientAdmin = await models.Users.findOne({
+        where: {
+          id: user.clientId,
+          [Op.or]: [{ isActive: false }, { deletedAt: { [Op.not]: null } }],
+        },
+      });
+
+      if (clientAdmin) {
+        return handleError(
+          res,
+          CONSTANT.AUTH.CLIENT_DEACTIVATED,
+          req.body,
+          {},
+          _statuscode.FORBIDDEN,
+          "Login"
+        );
+      }
+    }
     const isPasswordValid = await verifyPassword(password, user.password);
     if (!isPasswordValid) {
       return handleError(

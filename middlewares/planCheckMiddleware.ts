@@ -4,7 +4,7 @@ import { MIDDLEWARE } from "../utils/constant";
 import { _statuscode } from "../utils/helper";
 import { handleError } from "../utils/responseHandler";
 
-export function checkPlanFeature(featureKey: string) {
+export const checkPlanFeature = (featureKey: string) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = req.user?.id;

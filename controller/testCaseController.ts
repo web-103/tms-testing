@@ -17,6 +17,23 @@ export const createTestCase = async (req: Request, res: Response) => {
   try {
     const body: TestCaseRequest = req.body;
 
+    const isTestcaseExist = await models.TestCase.findOne({
+      where: {
+        title: body.title,
+        deletedAt: null,
+      }
+    })
+
+    if(isTestcaseExist){
+      return handleError(
+        res,
+        CONSTANT.TEST_CASE.TEST_CASE_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Test Case"
+      );
+    }
     const existingTestSuite = await models.TestSuites.findOne({
       where: {
         id: body.testSuiteId,
@@ -36,6 +53,13 @@ export const createTestCase = async (req: Request, res: Response) => {
       ],
     });
 
+    const testSuitesCount = await models.TestCase.findAndCountAll({
+      where: {
+        testSuiteId: +body.testSuiteId,
+        deletedAt: null,
+      },
+    });
+
     if (!existingTestSuite) {
       return handleError(
         res,
@@ -47,9 +71,13 @@ export const createTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    const tempName = `${
-      existingTestSuite.modules.project.name.split(" ")[0]
-    }-TC-temp`;
+    const initials = existingTestSuite.modules.project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
+
+    const tempName = `${initials}-TC-temp`;
 
     const testCase = await models.TestCase.create({
       ...body,
@@ -59,9 +87,8 @@ export const createTestCase = async (req: Request, res: Response) => {
       createdBy: +req.user.id,
     });
 
-    const finalName = ` ${
-      existingTestSuite.modules.project.name.split(" ")[0]
-    }-TC-${testCase.id}`;
+    const finalName = `${initials}-TC-${testSuitesCount.count + 1}`;
+
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
 
