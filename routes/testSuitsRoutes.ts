@@ -5,6 +5,7 @@ import {
   getTestSuiteById,
   deleteTestSuite,
   updateTestSuite,
+  listTestSuiteDropdown,
 } from "../controller/testsuiteController";
 import { authenticate } from "../middlewares/authMiddleware";
 import {
@@ -23,6 +24,8 @@ router.post(
 );
 
 router.get("/", authenticate(), listTestSuite);
+
+router.get("/dropdown", authenticate(), listTestSuiteDropdown);
 
 router.put(
   "/update-testsuite/:id",

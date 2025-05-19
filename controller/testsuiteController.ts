@@ -17,6 +17,13 @@ export const createTestSuite = async (
   try {
     const { name, description, moduleId } = req.body;
 
+    const moduleCount = await models.TestSuites.findAndCountAll({
+      where: {
+        moduleId: +moduleId,
+        deletedAt: null,
+      },
+    });
+
     const isModuleExist = await models.Modules.findOne({
       where: {
         id: moduleId,
@@ -56,7 +63,14 @@ export const createTestSuite = async (
         CONSTANT.TEST_SUITS.TEST_SUITS_ALREADY_EXISTS
       );
     }
-    const tempName = `${isModuleExist.project.name.split(" ")[0]}-TS-temp`;
+
+    const initials = isModuleExist.project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
+
+    const tempName = `${initials}-TS-temp`;
 
     const newTestsuite = await models.TestSuites.create({
       name,
@@ -66,9 +80,8 @@ export const createTestSuite = async (
       testsuiteIdentifier: tempName,
     });
 
-    const finalName = `${isModuleExist.project.name.split(" ")[0]}-TS-${
-      newTestsuite.id
-    }`;
+    const finalName = `${initials}-TS-${moduleCount.count + 1}`;
+
     newTestsuite.testsuiteIdentifier = finalName;
     await newTestsuite.save();
 
@@ -207,6 +220,89 @@ export const listTestSuite = async (
       {},
       _statuscode.ERROR,
       "Get Module List"
+    );
+  }
+};
+
+export const listTestSuiteDropdown = async (req: Request, res: Response) => {
+  try {
+    const { search, moduleId, sortby, sortorder, testsuiteIdentifier } =
+      req.query;
+
+    let whereCondition: {
+      deletedAt: null;
+      createdBy?: string;
+      moduleId?: number;
+      testsuiteIdentifier?: string;
+    } = { deletedAt: null };
+
+    if (moduleId) {
+      whereCondition.moduleId = Number(moduleId);
+    }
+    if (typeof testsuiteIdentifier === "string") {
+      whereCondition.testsuiteIdentifier = testsuiteIdentifier;
+    }
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const testSuites = await models.TestSuites.findAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt"],
+        include: [
+          [
+            Sequelize.literal(`(
+                SELECT COUNT(*)
+                FROM "test_case" AS tc
+                WHERE tc."test_suite_id" = "TestSuiteModel"."id"
+                AND tc."deleted_at" IS NULL
+              )`),
+            "testCasesCount",
+          ],
+        ],
+      },
+      order: orderby,
+    });
+
+    handleSuccess(
+      res,
+      "Testsuites fetched successfully",
+      testSuites,
+      {},
+      _statuscode.SUCCESS,
+      "Testsuites list"
+    );
+  } catch (err: any) {
+    console.error("Error Listing TestSuites", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get TestSuite List"
     );
   }
 };

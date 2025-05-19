@@ -23,6 +23,7 @@ export const _statuscode: Record<string, number> = {
   EXPIRED_STATUS_CODE: 410,
   NO_CONTENT: 204,
   NOT_FOUND: 404,
+  TOO_MANY_REQUESTS: 429,
 };
 
 export const _getError = (error: any): string => {

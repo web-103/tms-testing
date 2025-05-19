@@ -33,6 +33,12 @@ export const createModule = async (
         PROJECT.PROJECT_NOT_FOUND
       );
     }
+    const projectCount = await models.Modules.findAndCountAll({
+      where: {
+        projectId: +projectId,
+        deletedAt: null,
+      },
+    });
 
     const existingModule = await models.Modules.findOne({
       where: {
@@ -52,8 +58,13 @@ export const createModule = async (
         CONSTANT.MODULE.MODULE_ALREADY_EXISTS
       );
     }
+    const initials = project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
 
-    const tempName = `${project.name.split(" ")[0]}-M-temp`;
+    const tempName = `${initials}-M-temp`;
 
     const result = await models.Modules.create({
       name: name,
@@ -63,14 +74,7 @@ export const createModule = async (
       moduleIdentifier: tempName,
     });
 
-    let namePart = "";
-    if (project.name && project.name.trim().length > 0) {
-      const parts = project.name.trim().split(" ");
-      if (parts.length > 0 && parts[0]) {
-        namePart = parts[0];
-      }
-    }
-    const finalName = `${namePart}-M-${result.id}`;
+    const finalName = `${initials}-M-${projectCount.count + 1}`;
 
     result.moduleIdentifier = finalName;
     await result.save();
@@ -207,6 +211,52 @@ export const listModule = async (
     );
   }
 };
+
+export const listModuleDropdown = async (req: Request, res: Response) => {
+  try {
+    const whereCondition: {
+      deletedAt: null;
+      projectId?: number;
+      moduleIdentifier?: any;
+    } = { deletedAt: null };
+
+    if (req.query.projectId) {
+      whereCondition.projectId = Number(req.query.projectId);
+    }
+
+    if (req.query.moduleIdentifier) {
+      whereCondition.moduleIdentifier = {
+        [Op.iLike]: `%${req.query.moduleIdentifier}%`,
+      };
+    }
+
+    const modules = await models.Modules.findAll({
+      where: whereCondition,
+      attributes: ["id", "name", "moduleIdentifier"],
+      order: [["name", "ASC"]],
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
+      modules,
+      {},
+      _statuscode.SUCCESS,
+      "Module dropdown"
+    );
+  } catch (err: any) {
+    console.error("Error fetching module dropdown", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get Module Dropdown"
+    );
+  }
+};
+
 
 export const updateModule = async (
   req: Request<{ id: string }, {}, UpdateModuleRequest>,
