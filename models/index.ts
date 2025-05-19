@@ -15,6 +15,9 @@ import UserPlanModel from "./userPlan";
 import TestCaseModels from "./testCase";
 import TagsModels from "./tags";
 import TagsPriorityModel from "./tagsPriority";
+import CollectionModel from "./collection";
+import ApiRequestModel from "./apiRequest";
+
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -66,6 +69,8 @@ const DB: any = {
   TestCase: TestCaseModels(sequelize),
   Tags: TagsModels(sequelize),
   TestPriority: TagsPriorityModel(sequelize),
+  Collections: CollectionModel(sequelize),
+  ApiRequest: ApiRequestModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
