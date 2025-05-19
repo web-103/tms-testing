@@ -9,7 +9,6 @@ export const mails = {
   <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Segoe UI', sans-serif; color: #333;">
     <div style="max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);">
       
-
       <!-- Body -->
       <div style="padding: 32px 24px;">
         <h2 style="font-size: 20pt; margin-top: 0; margin-bottom: 16px;">Reset Your Password</h2>
@@ -32,7 +31,7 @@ export const mails = {
           <a
             href="{{tokenMail}}"
             style="
-              background-color: #6772e5;
+              background-color: #1677ff;
               color: #fff;
               text-decoration: none;
               padding: 14px 32px;
@@ -41,6 +40,7 @@ export const mails = {
               font-weight: 600;
               display: inline-block;
               transition: background-color 0.3s ease;
+              box-shadow: 0 2px 6px rgba(22, 119, 255, 0.3);
             "
           >
             Reset My Password
@@ -54,7 +54,7 @@ export const mails = {
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
           If you have any questions or need help, please reach out to our support team at
-          <a href="mailto:support@test.com" style="color: #007BFF; font-weight: 500; text-decoration: none;">support@tms.com</a>.
+          <a href="mailto:support@test.com" style="color: #1677ff; font-weight: 500; text-decoration: none;">support@tms.com</a>.
         </p>
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
@@ -67,16 +67,13 @@ export const mails = {
         </p>
       </div>
 
-
       <!-- Footer -->
       <div style="background-color: #f0f2f5; padding: 16px; text-align: center; font-size: 12pt; color: #888;">
         &copy; 2025 TMS One. All rights reserved.
       </div>
     </div>
   </body>
-</html>
-
-  `,
+</html>`,
   VERIFY_EMAIL: `
 <html lang="en">
   <head>
@@ -102,7 +99,7 @@ export const mails = {
             <tr>
               <td style="padding: 0 40px 10px;">
                 <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #555555;">
-                  Thanks for signing up for <strong>TMS One</strong>! We’re thrilled to have you on board.
+                  Thanks for signing up for <strong style="color: #1677ff;">TMS One</strong>! We’re thrilled to have you on board.
                   To get started, please verify your email address by clicking the button below:
                 </p>
               </td>
@@ -112,7 +109,7 @@ export const mails = {
             <tr>
               <td align="center" style="padding: 10px 40px 20px;">
                 <a href="{{verify_link}}" target="_blank" style="
-                    background-color: #6772e5;
+                    background-color: #1677ff;
                     color: #ffffff;
                     padding: 12px 28px;
                     border-radius: 30px;
@@ -120,7 +117,7 @@ export const mails = {
                     text-decoration: none;
                     font-weight: 600;
                     display: inline-block;
-                    box-shadow: 0 2px 6px rgba(103, 114, 229, 0.3);
+                    box-shadow: 0 2px 6px rgba(22, 119, 255, 0.3);
                   ">
                   Verify Email
                 </a>
@@ -139,7 +136,7 @@ export const mails = {
             <!-- Footer -->
             <tr>
               <td align="center" style="padding: 16px; background-color: #f0f2f5; font-size: 12px; color: #888;">
-                &copy; 2025 TMS One. All rights reserved.
+                &copy; 2025 <span style="color: #1677ff;">TMS One</span>. All rights reserved.
               </td>
             </tr>
 

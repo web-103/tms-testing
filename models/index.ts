@@ -133,4 +133,13 @@ DB.Users.hasMany(DB.TestSuites, {
 DB.TestCase.belongsTo(DB.TestPriority, { as: 'statusPriority', foreignKey: 'statusPriorityId' });
 DB.TestCase.belongsTo(DB.Tags, { as: 'tag', foreignKey: 'tagsId' });
 
+DB.UserPlans.belongsTo(DB.Plan, {
+  foreignKey: 'planId',
+  as: 'plan',
+});
+
+DB.Plan.hasMany(DB.UserPlans, {
+  foreignKey: 'planId',
+  as: 'userPlans',
+});
 export default DB;

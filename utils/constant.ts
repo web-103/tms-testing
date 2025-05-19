@@ -218,6 +218,7 @@ export const MIDDLEWARE = {
   PERMISSION_NOT_FOUND: "Permission not found",
   FORBIDDEN: "Access forbidden",
   AUTHORIZATION_ERROR: "Authorization error",
+  USER_PLAN_CHECK: "No active plan found. Access denied."
 };
 
 export const JOIVALIDATION = {
