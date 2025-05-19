@@ -11,6 +11,7 @@ import planRoutes from "./planRoutes";
 import dashboardRoutes from "./dashboardRoutes";
 import testCaseRoutes from "./testCaseRoutes";
 import testPriority from "./testPriorityRoutes";
+import apiTestRunner from "./apiTestRunnerRoutes";
 import tagsRoutes from "./tagRoutes";
 
 const router: Router = express.Router();
@@ -27,6 +28,7 @@ router.use("/plans", planRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/test-case", testCaseRoutes);
 router.use("/test-priority", testPriority);
+router.use("/api-test-runner", apiTestRunner);
 router.use("/tags", tagsRoutes);
 
 export default router;
