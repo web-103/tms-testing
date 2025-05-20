@@ -25,22 +25,15 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         field: "is_active",
         defaultValue: null,
       },
+      features: {
+        type: DataTypes.JSON,
+        allowNull: true,
+        defaultValue: {},
+      },
       numberOfQa: {
         type: DataTypes.INTEGER,
         allowNull: true,
         field: "number_of_qa",
-        defaultValue: 0,
-      },
-      numberOfProject: {
-        type: DataTypes.INTEGER,
-        allowNull: true,
-        field: "number_of_project",
-        defaultValue: 0,
-      },
-      numberOfTestCases: {
-        type: DataTypes.INTEGER,
-        allowNull: true,
-        field: "number_of_testcases",
         defaultValue: 0,
       },
       createdBy: {
@@ -51,6 +44,10 @@ export default function (sequelize: Sequelize): typeof PlanModel {
           model: "users",
           key: "id",
         },
+      },
+      price: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
       },
       createdAt: {
         type: DataTypes.DATE,

@@ -5,6 +5,7 @@ import {
   updateModule,
   deleteModule,
   listModule,
+  listModuleDropdown,
 } from "../controller/moduleController";
 import { authenticate } from "../middlewares/authMiddleware";
 import {
@@ -23,6 +24,8 @@ router.post(
 );
 
 router.get("/", authenticate(), listModule);
+
+router.get("/dropdown", authenticate(), listModuleDropdown);
 
 router.get(
   "/:id",

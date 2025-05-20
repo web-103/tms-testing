@@ -1,0 +1,56 @@
+// src/models/collection.model.ts
+import { CollectionModel } from '../interfaces/collection';
+import { DataTypes, Sequelize } from 'sequelize';
+
+export default function (sequelize: Sequelize): typeof CollectionModel {
+  CollectionModel.init(
+    {
+      id: {
+        type: DataTypes.BIGINT,
+        autoIncrement: true,
+        primaryKey: true,
+      },
+      name: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      projectId: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        field: 'project_id',
+        references: {
+          model: 'project',
+          key: 'id',
+        },
+      },
+      createdBy: {
+        type: DataTypes.BIGINT,
+        field: 'created_by',
+      },
+      createdAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+        field: 'created_at',
+      },
+      deletedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        field: 'deleted_at',
+      },
+      updatedAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+        field: 'updated_at',
+      },
+    },
+    {
+      sequelize,
+      tableName: 'collections',
+      timestamps: false,
+    }
+  );
+
+  return CollectionModel;
+}

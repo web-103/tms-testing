@@ -10,7 +10,7 @@ export const CONSTANT = {
     SUCCESS_USER_LOGIN: "User login successful.",
     INTERNAL_SERVER_ERROR: "Internal server error.",
     USER_NOT_VERIFIED: "User is not verified.",
-    USER_NOT_ACTIVE:"User is Not Active",
+    USER_NOT_ACTIVE: "User is Not Active",
     INVALID_EMAIL_OR_PASSWORD: "Invalid email or password.",
     TOKEN_REQUIRED: "Token is required.",
     INVALID_TOKEN: "Invalid or expired token.",
@@ -26,6 +26,12 @@ export const CONSTANT = {
     OLD_PASSWORD_INCORRECT: "The current password is incorrect.",
     PASSWORD_CHANGED: "Password changed successfully.",
     PASSWORD_CHANGED_SUCCESS: "Your password has been updated successfully.",
+    CLIENT_DEACTIVATED: "Client Admin account has been deactivated.",
+    USER_NOT_REGISTERED: "User is not registered",
+    CANNOT_DELETE_LAST_SUPER_ADMIN: "Cannot delete the last Super Admin.",
+    CANNOT_DELETE_LAST_CLIENT_ADMIN: "Cannot delete the last Client Admin.",
+    CANNOT_DELETE_LAST_QA: "Cannot delete the last Qa.",
+    TEMP_PASSS_NOT_MATCH: "Temporary password does not match.",
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
@@ -123,6 +129,7 @@ export const CONSTANT = {
     USER_UPDATED_SUCCESSFULLY: "User updated successfully.",
     USER_UPDATE_FAILED: "Failed to update the user. Please try again.",
     USER_NOT_FOUND: "User not found.",
+    USER_TYPE_FOUND: "User type found.",
     UNAUTHORIZED_ROLE_UPDATE:
       "You are not authorized to assign the super_admin role.",
     UNAUTHORIZED_SUPER_ADMIN_DEMOTION:
@@ -134,8 +141,8 @@ export const CONSTANT = {
     USER_FETCH_FAILED: "Failed to fetch the user.",
     USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
     USERS_FETCH_FAILED: "Failed to fetch users.",
-    USERS_UPDATE_SUCCESS:"User Updated Successfully.",
-    USER_CANNOT_DELETE:"User Cannot be deleted."
+    USERS_UPDATE_SUCCESS: "User Updated Successfully.",
+    USER_CANNOT_DELETE: "User Cannot be deleted.",
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -144,14 +151,32 @@ export const CONSTANT = {
     TEST_CASE_FETCH_SUCCESS: "Test Case fetched successfully.",
     TEST_CASE_UPDATE_SUCCESS: "Test Case updated successfully.",
     TEST_CASE_DELETE_SUCCESS: "Test case deleted successfully.",
+    TEST_CASE_ALREADY_EXISTS: "Test Case already exists.",
+    FILE_UPLOAD_SUCCESS: "File uploaded successfully.",
+    FILE_UPLOAD_FAILED: "Failed to upload file.",
+    FILE_NOT_FOUND: "File not found.",
+    FILE_UPLOAD_ERROR: "File upload error",
+    FILE_SIZE_EXCEEDED: "File size exceeded the limit.",
+    FILE_TYPE_NOT_SUPPORTED: "File type not supported.",
+    FILE_SIZE_LIMIT_EXCEEDED: "File size limit exceeded.",
+  },
+  TAGS: {
+    TAG_ALREADY_EXISTS: "Tag already exists.",
+    TAG_CREATION_SUCCESS: "Tag created successfully.",
+    TAG_FETCH_SUCCESS: "Tags fetched successfully.",
+    TAG_FETCH_BY_ID_SUCCESS: "Tag fetched by ID successfully.",
+    TAG_UPDATE_SUCCESS: "Tag updated successfully.",
+    TAG_DELETE_SUCCESS: "Tag deleted successfully.",
+    TAG_NOT_FOUND: "Tag not found.",
   },
 };
 
-export const slugDetails = { 
-  SUPER_ADMIN:'super_admin',
-  CLIENT_ADMIN:'client_admin',
-  QA:'qa'
-}
+export const USERTYPES = {
+  SUPER_ADMIN: "super_admin",
+  CLIENT_ADMIN: "client_admin",
+  QA: "qa_user",
+};
+
 export const _statuscode = {
   SUCCESS: 200,
   CREATED: 201,
@@ -179,7 +204,7 @@ export const USER = {
   USER_FETCH_FAILED: "Failed to fetch the user.",
   USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
   USERS_FETCH_FAILED: "Failed to fetch users.",
-  UNAUTHORIZED_USER_UPDATE: "Unauthorized to update this user"
+  UNAUTHORIZED_USER_UPDATE: "Unauthorized to update this user",
 };
 
 export const AUTH = {
@@ -218,6 +243,8 @@ export const MIDDLEWARE = {
   PERMISSION_NOT_FOUND: "Permission not found",
   FORBIDDEN: "Access forbidden",
   AUTHORIZATION_ERROR: "Authorization error",
+  USER_PLAN_CHECK: "No active plan found. Access denied.",
+  RATE_LIMIT_EXCEEDED: "Too many requests, please try again later.",
 };
 
 export const JOIVALIDATION = {

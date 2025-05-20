@@ -15,6 +15,9 @@ import UserPlanModel from "./userPlan";
 import TestCaseModels from "./testCase";
 import TagsModels from "./tags";
 import TagsPriorityModel from "./tagsPriority";
+import CollectionModel from "./collection";
+import ApiRequestModel from "./apiRequest";
+
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -66,6 +69,8 @@ const DB: any = {
   TestCase: TestCaseModels(sequelize),
   Tags: TagsModels(sequelize),
   TestPriority: TagsPriorityModel(sequelize),
+  Collections: CollectionModel(sequelize),
+  ApiRequest: ApiRequestModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -133,4 +138,13 @@ DB.Users.hasMany(DB.TestSuites, {
 DB.TestCase.belongsTo(DB.TestPriority, { as: 'statusPriority', foreignKey: 'statusPriorityId' });
 DB.TestCase.belongsTo(DB.Tags, { as: 'tag', foreignKey: 'tagsId' });
 
+DB.UserPlans.belongsTo(DB.Plan, {
+  foreignKey: 'planId',
+  as: 'plan',
+});
+
+DB.Plan.hasMany(DB.UserPlans, {
+  foreignKey: 'planId',
+  as: 'userPlans',
+});
 export default DB;

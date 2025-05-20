@@ -4,7 +4,7 @@ import { handleSuccess, handleError } from "../utils/responseHandler";
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { createSearchCondition, SortOrder } from "../utils/helper";
-import { _statuscode, CONSTANT, slugDetails } from "../utils/constant";
+import { _statuscode, CONSTANT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
 import { Op, Sequelize } from "sequelize";
@@ -16,6 +16,13 @@ export const createTestSuite = async (
 ) => {
   try {
     const { name, description, moduleId } = req.body;
+
+    const moduleCount = await models.TestSuites.findAndCountAll({
+      where: {
+        moduleId: +moduleId,
+        deletedAt: null,
+      },
+    });
 
     const isModuleExist = await models.Modules.findOne({
       where: {
@@ -56,7 +63,14 @@ export const createTestSuite = async (
         CONSTANT.TEST_SUITS.TEST_SUITS_ALREADY_EXISTS
       );
     }
-    const tempName = `${isModuleExist.project.name.split(" ")[0]}-TS-temp`;
+
+    const initials = isModuleExist.project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
+
+    const tempName = `${initials}-TS-temp`;
 
     const newTestsuite = await models.TestSuites.create({
       name,
@@ -66,9 +80,8 @@ export const createTestSuite = async (
       testsuiteIdentifier: tempName,
     });
 
-    const finalName = `${isModuleExist.project.name.split(" ")[0]}-TS-${
-      newTestsuite.id
-    }`;
+    const finalName = `${initials}-TS-${moduleCount.count + 1}`;
+
     newTestsuite.testsuiteIdentifier = finalName;
     await newTestsuite.save();
 
@@ -112,23 +125,14 @@ export const listTestSuite = async (
       whereCondition.moduleId = moduleId;
     }
 
-    // const role = await models.Roles.findOne({
-    //   where: {
-    //     id: req.user.roleId,
-    //   },
-    //   attributes: ["id", "slug"],
-    // });
-
-    // if (!req.user.isAdmin) {
-    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
-    //     whereCondition.createdBy = req.user.id;
-    //   }
-    // }
-
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "name",
         "description",
+        "$modules.name$",
+        "$modules.description$",
+        "$modules.module_identifier$",
+        "$testCases.test_case_identifier$",
       ]);
       whereCondition = {
         ...whereCondition,
@@ -188,6 +192,7 @@ export const listTestSuite = async (
       offset,
       order: orderby,
       distinct: true,
+      subQuery: false,
     });
 
     handleSuccess(
@@ -207,6 +212,89 @@ export const listTestSuite = async (
       {},
       _statuscode.ERROR,
       "Get Module List"
+    );
+  }
+};
+
+export const listTestSuiteDropdown = async (req: Request, res: Response) => {
+  try {
+    const { search, moduleId, sortby, sortorder, testsuiteIdentifier } =
+      req.query;
+
+    let whereCondition: {
+      deletedAt: null;
+      createdBy?: string;
+      moduleId?: number;
+      testsuiteIdentifier?: string;
+    } = { deletedAt: null };
+
+    if (moduleId) {
+      whereCondition.moduleId = Number(moduleId);
+    }
+    if (typeof testsuiteIdentifier === "string") {
+      whereCondition.testsuiteIdentifier = testsuiteIdentifier;
+    }
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "description",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const testSuites = await models.TestSuites.findAll({
+      where: whereCondition,
+      attributes: {
+        exclude: ["updatedAt", "deletedAt"],
+        include: [
+          [
+            Sequelize.literal(`(
+                SELECT COUNT(*)
+                FROM "test_case" AS tc
+                WHERE tc."test_suite_id" = "TestSuiteModel"."id"
+                AND tc."deleted_at" IS NULL
+              )`),
+            "testCasesCount",
+          ],
+        ],
+      },
+      order: orderby,
+    });
+
+    handleSuccess(
+      res,
+      "Testsuites fetched successfully",
+      testSuites,
+      {},
+      _statuscode.SUCCESS,
+      "Testsuites list"
+    );
+  } catch (err: any) {
+    console.error("Error Listing TestSuites", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get TestSuite List"
     );
   }
 };
@@ -232,18 +320,20 @@ export const updateTestSuite = async (
       assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
-    const role = await models.Roles.findOne({
-      where: {
-        id: req.user.roleId,
-      },
-      attributes: ["id", "slug"],
-    });
-
-    if (!req.user.isAdmin) {
-      if (role.slug === slugDetails.CLIENT_ADMIN) {
+    if (!req.user.userType) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_TYPE_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.USER.USER_TYPE_FOUND
+      );
+    } else {
+      if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
         whereCondition.createdBy = req.user.id;
       }
-      if (role.slug === slugDetails.QA) {
+      if (req.user.userType === USERTYPES.QA) {
         whereCondition.assignUser = {
           [Op.contains]: [req.user.id],
         };

@@ -43,6 +43,7 @@ import {
   updateTestCaseSchema,
 } from "./testCaseValidator";
 
+import {createTagSchema, updateTagSchema} from './tagValidators'
 /**
  * Exporting All the Validation Schemas
  */
@@ -72,4 +73,6 @@ export {
   updatePlanStatusSchema,
   createTestCaseSchema,
   updateTestCaseSchema,
+  createTagSchema,
+  updateTagSchema
 };

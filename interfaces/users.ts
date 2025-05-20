@@ -7,7 +7,7 @@ export interface IUser extends BaseModelAttributes {
   email: string;
   password: string | null;
   phoneNumber: string;
-  clientId: string
+  clientId: string;
   isVerified: boolean;
   isActive: boolean;
   roleId: number;
@@ -15,6 +15,7 @@ export interface IUser extends BaseModelAttributes {
   verificationTokenExpiry?: Date | null;
   forgotToken?: string | null;
   forgotTokenExpiry?: Date | null;
+  userType?: string | null;
 }
 
 export type UserAttributes = Optional<IUser, "id">;
@@ -26,7 +27,7 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   email: string;
   password: string | null;
   phoneNumber: string;
-  clientId: string
+  clientId: string;
   isVerified: boolean;
   isActive: boolean;
   roleId: number;
@@ -34,7 +35,10 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   verificationTokenExpiry?: Date | null;
   forgotToken?: string | null;
   forgotTokenExpiry?: Date | null;
+  userType?: UserTypes | null;
   createdAt: Date | null;
   updatedAt: Date | null;
   deletedAt?: Date | null;
 }
+
+export type UserTypes = "super_admin" | "client_admin" | "qa_user";

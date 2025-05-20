@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { Op, Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode, slugDetails } from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import { ModuleRequest, UpdateModuleRequest } from "../types/module";
@@ -33,6 +33,12 @@ export const createModule = async (
         PROJECT.PROJECT_NOT_FOUND
       );
     }
+    const projectCount = await models.Modules.findAndCountAll({
+      where: {
+        projectId: +projectId,
+        deletedAt: null,
+      },
+    });
 
     const existingModule = await models.Modules.findOne({
       where: {
@@ -52,8 +58,13 @@ export const createModule = async (
         CONSTANT.MODULE.MODULE_ALREADY_EXISTS
       );
     }
+    const initials = project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
 
-    const tempName = `${project.name.split(" ")[0]}-M-temp`;
+    const tempName = `${initials}-M-temp`;
 
     const result = await models.Modules.create({
       name: name,
@@ -63,14 +74,7 @@ export const createModule = async (
       moduleIdentifier: tempName,
     });
 
-    let namePart = "";
-    if (project.name && project.name.trim().length > 0) {
-      const parts = project.name.trim().split(" ");
-      if (parts.length > 0 && parts[0]) {
-        namePart = parts[0];
-      }
-    }
-    const finalName = `${namePart}-M-${result.id}`;
+    const finalName = `${initials}-M-${projectCount.count + 1}`;
 
     result.moduleIdentifier = finalName;
     await result.save();
@@ -114,26 +118,6 @@ export const listModule = async (
     if (projectId) {
       whereCondition.projectId = projectId;
     }
-
-    // const role = await models.Roles.findOne({
-    //   where: {
-    //     id: req.user.roleId,
-    //   },
-    //   attributes: ["id", "slug"],
-    // });
-
-    // console.log('this si the wehwe condition', whereCondition);
-    
-    // if (!req.user.isAdmin) {
-    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
-    //     whereCondition.created_by = req.user.id;
-    //   }
-    //   if (role.slug === slugDetails.QA) {
-    //     whereCondition.assignUser = {
-    //       [Op.contains]: [req.user.id],
-    //     };
-    //   }
-    // }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -208,6 +192,51 @@ export const listModule = async (
   }
 };
 
+export const listModuleDropdown = async (req: Request, res: Response) => {
+  try {
+    const whereCondition: {
+      deletedAt: null;
+      projectId?: number;
+      moduleIdentifier?: string | { [key: symbol]: string };
+    } = { deletedAt: null };
+
+    if (req.query.projectId) {
+      whereCondition.projectId = Number(req.query.projectId);
+    }
+
+    if (req.query.moduleIdentifier) {
+      whereCondition.moduleIdentifier = {
+        [Op.iLike]: `%${req.query.moduleIdentifier}%`,
+      };
+    }
+
+    const modules = await models.Modules.findAll({
+      where: whereCondition,
+      attributes: ["id", "name", "moduleIdentifier"],
+      order: [["name", "ASC"]],
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
+      modules,
+      {},
+      _statuscode.SUCCESS,
+      "Module dropdown"
+    );
+  } catch (err: any) {
+    console.error("Error fetching module dropdown", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get Module Dropdown"
+    );
+  }
+};
+
 export const updateModule = async (
   req: Request<{ id: string }, {}, UpdateModuleRequest>,
   res: Response
@@ -224,31 +253,32 @@ export const updateModule = async (
       },
       include: [{ model: models.Projects, as: "project" }],
     });
-    
+
     let whereCondition: {
       deletedAt: null;
       createdBy?: string;
       assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
-    const role = await models.Roles.findOne({
-      where: {
-        id: req.user.roleId,
-      },
-      attributes: ["id", "slug"],
-    });
-
-    if (!req.user.isAdmin) {
-      if (role.slug === slugDetails.CLIENT_ADMIN) {
+    if (!req.user.userType) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_TYPE_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.USER.USER_TYPE_FOUND
+      );
+    } else {
+      if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
         whereCondition.createdBy = req.user.id;
       }
-      if (role.slug === slugDetails.QA) {
+      if (req.user.userType === USERTYPES.QA) {
         whereCondition.assignUser = {
           [Op.contains]: [req.user.id],
         };
       }
     }
-
     if (!moduleToUpdate) {
       return handleError(
         res,

@@ -42,9 +42,8 @@ export const createPlan = async (
       name: body.name,
       description: body.description,
       numberOfQa: body.numberOfQa,
-      numberOfProject: body.numberOfProject,
-      numberOfTestCases: body.numberOfTestCases,
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
+      features: body.features || {}, 
       createdBy: +req.user?.id,
     });
 
@@ -227,6 +226,7 @@ export const updatePlan = async (
       name: updatedPlan.name,
       description: updatedPlan.description ?? undefined,
       numberOfQa: updatedPlan.numberOfQa,
+      features: updatedPlan.features ?? {}, 
       createdBy: updatedPlan.createdBy,
       isActive: updatedPlan.isActive,
     };

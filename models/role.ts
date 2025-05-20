@@ -26,6 +26,15 @@ export default function (sequelize: Sequelize): typeof RoleModel {
         type: DataTypes.STRING(50),
         allowNull: false,
       },
+      createdBy: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "created_by",
+        references: {
+          model: "users",
+          key: "id",
+        },
+      },
       displayLogin: {
         type: DataTypes.BOOLEAN,
         allowNull: true,

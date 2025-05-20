@@ -1,10 +1,11 @@
+import { UserTypes } from "interfaces/users";
+
 export interface CreatePlanRequest {
   name: string;
   description?: string;
   numberOfQa: number;
-  numberOfProject: number;
-  numberOfTestCases: number;
   isActive?: boolean;
+  features?: JSON;
 }
 
 export interface PlanResponse {
@@ -31,13 +32,15 @@ export interface PaginationParams {
   project?: string;
   module?: string;
   testSuite?: string;
-  roleId?: string
+  roleId?: string;
+  userType?: UserTypes;
 }
 
 export interface UpdatePlanRequest {
   name?: string;
   description?: string;
   numberOfQa?: number;
+  features?: JSON;
 }
 
 export interface UpdatePlanStatus {
