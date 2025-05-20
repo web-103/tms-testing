@@ -480,7 +480,7 @@ export const getAllUsers = async (
       orderby = [[sortByString, sortOrderString]];
     }
 
-    if(req.user.slug === slugDetails.CLIENT_ADMIN) {
+    if(req.user.userType === slugDetails.CLIENT_ADMIN) {
       whereCondition.client_id = req.user.id;
     }
 
@@ -538,7 +538,7 @@ export const listUsers = async (
 
     const roleSlug = await models.Roles.findOne({
       where: {
-        slug: req.user.slug,
+        slug: req.user.userType,
       },
       attributes: ["id", "slug"],
     });

@@ -335,12 +335,12 @@ export const updateTestSuite = async (
 
     const roleSlug = await models.Roles.findOne({
       where: {
-        slug: req.user.slug,
+        slug: req.user.userType,
       },
       attributes: ["id", "slug"],
     });
 
-    if (!req.user.slug) {
+    if (!req.user.userType) {
       if (roleSlug.slug === slugDetails.CLIENT_ADMIN) {
         whereCondition.createdBy = req.user.id;
       }

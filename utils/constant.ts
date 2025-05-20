@@ -173,7 +173,7 @@ export const CONSTANT = {
 export const slugDetails = {
   SUPER_ADMIN: "super_admin",
   CLIENT_ADMIN: "client_admin",
-  QA: "qa",
+  QA: "qa_user",
 };
 export const _statuscode = {
   SUCCESS: 200,

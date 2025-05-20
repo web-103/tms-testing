@@ -88,7 +88,7 @@ export const listProjects = async (
 
     const roleSlug = await models.Roles.findOne({
       where: {
-        slug: req.user.slug,
+        slug: req.user.userType,
       },
       attributes: ["id", "slug"],
     });

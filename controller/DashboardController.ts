@@ -3,12 +3,13 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
 import { Op } from "sequelize";
+import { slugDetails } from "../utils/constant";
 
 export const getDashboardCounts = async (req: Request, res: Response) => {
   try {
     const isAdmin = await models.Roles.findOne({
       where: {
-        slug: req.user.slug,
+        slug: req.user.userType,
       },
       attributes: ["id", "slug"],
     });
@@ -18,13 +19,13 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
     let dashboardData = {};
 
     const [superAdminRole, clientAdminRoles, qaRoles] = await Promise.all([
-      models.Roles.findOne({ where: { slug: "super_admin", deletedAt: null } }),
+      models.Roles.findOne({ where: { slug: slugDetails.SUPER_ADMIN, deletedAt: null } }),
       models.Roles.findAll({
-        where: { slug: "client_admin", deletedAt: null },
+        where: { slug: slugDetails.CLIENT_ADMIN, deletedAt: null },
         attributes: ["id"],
       }),
       models.Roles.findAll({
-        where: { slug: "qa", deletedAt: null },
+        where: { slug: slugDetails.QA, deletedAt: null },
         attributes: ["id"],
       }),
     ]);
@@ -82,6 +83,63 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
   }
 };
 
+export const getDashboardProjectCounts = async (
+  req: Request,
+  res: Response
+) => {
+  const projectId = req.params.id;
+  try {
+    const [moduleQaCount] = await Promise.all([
+      await models.Modules.count({
+        where: { deletedAt: null, projectId: projectId },
+      }),
+    ]);
+
+    const [testCaseCountQa] = await Promise.all([
+      models.TestCase.count({
+        where: { deletedAt: null, projectId: projectId },
+      }),
+    ]);
+
+    const [resultsQaTestSuites] = await Promise.all([
+      models.TestSuites.count({
+        where: {
+          moduleId: {
+            [Op.in]: models.Sequelize.literal(`
+        (SELECT "id" FROM "Modules" WHERE "projectId" IN (
+          SELECT "id" FROM "Projects"
+          WHERE "deleted_at" IS NULL
+        ) AND "deleted_at" IS NULL)
+      `),
+          },
+          deletedAt: null,
+        },
+      }),
+    ]);
+
+    const [result] = await models.sequelize.query(
+      `
+    SELECT COALESCE(array_length("assign_user", 1), 0) AS "assignedQaUserCount"
+    FROM "project"
+    WHERE "id" = :project_id AND "deleted_at" IS NULL
+    `,
+      {
+        replacements: { projectId },
+        type: models.Sequelize.QueryTypes.SELECT,
+      }
+    );
+
+    // Extract just the number
+    const assignedQaUserCount = Number(result.assignedQaUserCount ?? 0);
+    return {
+      moduleCount: Number(moduleQaCount || 0),
+      testCaseCountQa: Number(testCaseCountQa || 0),
+      testSuiteCountQa: Number(resultsQaTestSuites || 0),
+      assignedQaUserCount,
+    };
+  } catch (error) {}
+};
+
 async function getSuperAdminDashboard(
   whereCondition,
   clientAdminRoleIds,
@@ -131,10 +189,7 @@ async function getClientAdminDashboard(userId) {
   //   }
   // );
 
-  console.log('tjhisis ithe userud',userId);
-  
-
-    const [qaUserCount] = await Promise.all([
+  const [qaUserCount] = await Promise.all([
     await models.Users.count({
       where: {
         client_id: userId,
