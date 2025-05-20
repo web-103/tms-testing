@@ -13,6 +13,12 @@ export enum SortOrder {
   DESC = "DESC",
 }
 
+export enum stringEnum {
+  "qa_user" = "QAID",
+  "client_admin" = "CLID",
+  "project" = "PRID",
+}
+
 export const _statuscode: Record<string, number> = {
   CREATED: 201,
   SUCCESS: 200,
@@ -96,4 +102,8 @@ export const createSearchCondition = <T>(
       },
     })),
   };
+};
+
+export const createUniqueIdentifier = async (type: string, id: number) => {
+  return `${stringEnum[type]}-${id}`;
 };
