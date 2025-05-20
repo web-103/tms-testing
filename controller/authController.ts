@@ -14,6 +14,7 @@ import {
   _generateToken,
   hashPassword,
   verifyPassword,
+  createUniqueIdentifier,
 } from "../utils/helper";
 import { sendEmail } from "../services/emailService";
 import { CONSTANT, slugDetails } from "../utils/constant";
@@ -27,7 +28,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       where: {
         slug: slugDetails.CLIENT_ADMIN,
       },
-      attributes: ["id"],
+      attributes: ["id", "slug"],
     });
 
     if (!role) {
@@ -101,6 +102,11 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       lastName: newUser.lastName,
       email: newUser.email,
     };
+
+    const clientIdentify = await createUniqueIdentifier(role.slug, newUser.id);
+
+    newUser.uniqueIdentifier = clientIdentify;
+    newUser.save();
 
     return handleSuccess(
       res,

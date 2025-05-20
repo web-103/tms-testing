@@ -5,6 +5,7 @@ import {
   _statuscode,
   comparePassword,
   createSearchCondition,
+  createUniqueIdentifier,
   generateRandomToken,
   hashPassword,
   SortOrder,
@@ -57,6 +58,12 @@ export const createUser = async (req: Request, res: Response) => {
 
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
+    const roleData = await models.Roles.findOne({
+      where: {
+        id: roleId,
+      },
+    });
+
     const newUser = await models.Users.create({
       firstName,
       lastName,
@@ -79,6 +86,12 @@ export const createUser = async (req: Request, res: Response) => {
       },
       mailsSubject.VERIFY_MAIL
     );
+
+    const clientIdentify = await createUniqueIdentifier(
+      roleData.slug,
+      newUser.id
+    );
+
     const userResponse = {
       id: newUser.id,
       firstName: newUser.firstName,
@@ -86,6 +99,8 @@ export const createUser = async (req: Request, res: Response) => {
       email: newUser.email,
       phoneNumber: newUser.phone_number,
     };
+
+    newUser.uniqueIdentifier = clientIdentify;
 
     await newUser.save();
 
@@ -166,6 +181,19 @@ export const updateUser = async (req: Request, res: Response) => {
 
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
 
+    if (userToUpdate.uniqueIdentifier == null) {
+      const roleData = await models.Roles.findOne({
+        where: {
+          id: userToUpdate.roleId,
+        },
+      });
+      const clientIdentify = await createUniqueIdentifier(
+        roleData.slug,
+        userToUpdate.id
+      );
+      userToUpdate.uniqueIdentifier = clientIdentify;
+    }
+
     // Save update
     await userToUpdate.save();
 
@@ -223,7 +251,6 @@ export const deleteUser = async (req: Request, res: Response) => {
     const user = await models.Users.findOne({
       where: whereCondition,
     });
-
 
     if (!user) {
       return handleError(

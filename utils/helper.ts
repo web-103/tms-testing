@@ -13,6 +13,12 @@ export enum SortOrder {
   DESC = "DESC",
 }
 
+export enum stringEnum {
+  "qa" = "QA",
+  "client_admin" = "CL",
+  "project" = "P",
+}
+
 export const _statuscode: Record<string, number> = {
   CREATED: 201,
   SUCCESS: 200,
@@ -48,7 +54,6 @@ export const _getError = (error: any): string => {
 export const generateRandomToken = (): string => {
   return randomBytes(25).toString("hex");
 };
-
 
 // Generate JWT token
 export const _generateToken = (user: IUserNew): string => {
@@ -96,4 +101,8 @@ export const createSearchCondition = <T>(
       },
     })),
   };
+};
+
+export const createUniqueIdentifier = async (type: string, id: number) => {
+  return `${stringEnum[type]}-${id}`;
 };
