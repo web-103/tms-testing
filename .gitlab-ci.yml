@@ -47,3 +47,16 @@ dev-job:
         - sudo pm2 restart tas-one-api
     environment:
         name: $CI_COMMIT_REF_NAME
+
+dev-ai-job:
+    stage: build_deploy
+    only:
+        - dev
+    script:
+        - pwd && cd /var/www/html/tas-one-backend/ai_backend
+        - source venv/bin/activate
+        - pip install -r requirements.txt
+        - deactivate
+        - sudo pm2 restart tms-ai
+    environment:
+        name: $CI_COMMIT_REF_NAME
