@@ -94,6 +94,9 @@ export const createUser = async (req: Request, res: Response) => {
       email: newUser.email,
       phoneNumber: newUser.phone_number,
     };
+    const clientIdentify = await createUniqueIdentifier(userType, newUser.id);
+    newUser.uniqueIdentifier = clientIdentify;
+    newUser.save();
 
     return handleSuccess(
       res,
@@ -173,13 +176,8 @@ export const updateUser = async (req: Request, res: Response) => {
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
 
     if (userToUpdate.uniqueIdentifier == null) {
-      const roleData = await models.Roles.findOne({
-        where: {
-          id: userToUpdate.roleId,
-        },
-      });
       const clientIdentify = await createUniqueIdentifier(
-        roleData.slug,
+        userToUpdate.userType,
         userToUpdate.id
       );
       userToUpdate.uniqueIdentifier = clientIdentify;
@@ -448,7 +446,7 @@ export const getAllUsers = async (
       client_id?: string;
     } = {
       deletedAt: null,
-      userType: userType,
+      userType: userType ?? "client_admin",
     };
 
     if (typeof search === "string" && search.trim() !== "") {

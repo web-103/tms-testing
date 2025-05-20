@@ -14,9 +14,9 @@ export enum SortOrder {
 }
 
 export enum stringEnum {
-  "qa" = "QA",
-  "client_admin" = "CL",
-  "project" = "P",
+  "qa_user" = "QAID",
+  "client_admin" = "CLID",
+  "project" = "PRID",
 }
 
 export const _statuscode: Record<string, number> = {

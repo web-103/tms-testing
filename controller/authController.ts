@@ -106,7 +106,10 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       email: newUser.email,
     };
 
-    const clientIdentify = await createUniqueIdentifier(role.slug, newUser.id);
+    const clientIdentify = await createUniqueIdentifier(
+      newUser.userType,
+      newUser.id
+    );
 
     newUser.uniqueIdentifier = clientIdentify;
     newUser.save();
