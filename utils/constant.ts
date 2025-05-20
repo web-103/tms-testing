@@ -27,6 +27,7 @@ export const CONSTANT = {
     PASSWORD_CHANGED: "Password changed successfully.",
     PASSWORD_CHANGED_SUCCESS: "Your password has been updated successfully.",
     CLIENT_DEACTIVATED: "Client Admin account has been deactivated.",
+    USER_NOT_REGISTERED: "User is not registered",
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",

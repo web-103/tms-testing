@@ -142,6 +142,10 @@ export const listTestSuite = async (
       const searchValue = createSearchCondition(search.trim(), [
         "name",
         "description",
+        "$modules.name$",
+        "$modules.description$",
+        "$modules.module_identifier$",
+        "$testCases.test_case_identifier$",
       ]);
       whereCondition = {
         ...whereCondition,
@@ -201,6 +205,7 @@ export const listTestSuite = async (
       offset,
       order: orderby,
       distinct: true,
+      subQuery: false,
     });
 
     handleSuccess(
