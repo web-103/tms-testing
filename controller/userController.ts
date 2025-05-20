@@ -15,7 +15,7 @@ import models from "../models/index";
 import { PaginationParams } from "../types/plan";
 import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
-import { UserTypes } from "interfaces/users";
+import { UserTypes } from "../interfaces/users";
 import axios from "axios";
 import dotenv from "dotenv";
 
@@ -60,7 +60,7 @@ export const createUser = async (req: Request, res: Response) => {
 
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
-    if (!existingUser.user_type) {
+    if (existingUser && !existingUser.userType) {
       return handleError(
         res,
         "User type not found",
