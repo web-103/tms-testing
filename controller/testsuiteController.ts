@@ -4,7 +4,7 @@ import { handleSuccess, handleError } from "../utils/responseHandler";
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { createSearchCondition, SortOrder } from "../utils/helper";
-import { _statuscode, CONSTANT, slugDetails } from "../utils/constant";
+import { _statuscode, CONSTANT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
 import { Op, Sequelize } from "sequelize";
@@ -124,19 +124,6 @@ export const listTestSuite = async (
     if (moduleId) {
       whereCondition.moduleId = moduleId;
     }
-
-    // const role = await models.Roles.findOne({
-    //   where: {
-    //     id: req.user.roleId,
-    //   },
-    //   attributes: ["id", "slug"],
-    // });
-
-    // if (!req.user.isAdmin) {
-    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
-    //     whereCondition.createdBy = req.user.id;
-    //   }
-    // }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -333,18 +320,20 @@ export const updateTestSuite = async (
       assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
-    const roleSlug = await models.Roles.findOne({
-      where: {
-        slug: req.user.userType,
-      },
-      attributes: ["id", "slug"],
-    });
-
     if (!req.user.userType) {
-      if (roleSlug.slug === slugDetails.CLIENT_ADMIN) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_TYPE_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.USER.USER_TYPE_FOUND
+      );
+    } else {
+      if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
         whereCondition.createdBy = req.user.id;
       }
-      if (roleSlug.slug === slugDetails.QA) {
+      if (req.user.userType === USERTYPES.QA) {
         whereCondition.assignUser = {
           [Op.contains]: [req.user.id],
         };

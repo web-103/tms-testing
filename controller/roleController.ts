@@ -3,7 +3,7 @@ import { handleSuccess, handleError } from "../utils/responseHandler";
 import { CreateRoleRequest, UpdateRoleRequest } from "../types/roles";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
-import { AUTH, CONSTANT, slugDetails } from "../utils/constant";
+import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import models from "../models/index";
 import { PaginationParams } from "types/projects";
 
@@ -91,8 +91,8 @@ export const getRoles = async (
       },
       attributes: ["id", "slug"],
     });
-    
-    if (roleSlug.slug === slugDetails.CLIENT_ADMIN) {
+
+    if (roleSlug.slug === USERTYPES.CLIENT_ADMIN) {
       whereCondition.createdBy = req.user.id;
     }
     const sortByString: string | null =
@@ -249,11 +249,11 @@ export const deleteRole = async (
       );
     }
 
-    if (isRoleExists.slug === slugDetails.SUPER_ADMIN) {
+    if (isRoleExists.slug === USERTYPES.SUPER_ADMIN) {
       const count = await models.Roles.count({
         where: {
           deletedAt: null,
-          slug: slugDetails.SUPER_ADMIN,
+          slug: USERTYPES.SUPER_ADMIN,
         },
       });
 
@@ -269,11 +269,11 @@ export const deleteRole = async (
       }
     }
 
-    if (isRoleExists.slug === slugDetails.CLIENT_ADMIN) {
+    if (isRoleExists.slug === USERTYPES.CLIENT_ADMIN) {
       const count = await models.Roles.count({
         where: {
           deletedAt: null,
-          slug: slugDetails.SUPER_ADMIN,
+          slug: USERTYPES.SUPER_ADMIN,
         },
       });
 
@@ -289,11 +289,11 @@ export const deleteRole = async (
       }
     }
 
-    if (isRoleExists.slug === slugDetails.QA) {
+    if (isRoleExists.slug === USERTYPES.QA) {
       const count = await models.Roles.count({
         where: {
           deletedAt: null,
-          slug: slugDetails.QA,
+          slug: USERTYPES.QA,
         },
       });
 

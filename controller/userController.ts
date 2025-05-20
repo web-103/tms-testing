@@ -9,7 +9,7 @@ import {
   hashPassword,
   SortOrder,
 } from "../utils/helper";
-import { AUTH, CONSTANT, slugDetails } from "../utils/constant";
+import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
@@ -57,17 +57,10 @@ export const createUser = async (req: Request, res: Response) => {
 
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
-    const slugFind = await models.Roles.findOne({
-      where: {
-        slug: userType,
-        deletedAt: null,
-      },
-    });
-
-    if (!slugFind) {
+    if (!existingUser.user_type) {
       return handleError(
         res,
-        "Role not found",
+        "User type not found",
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -81,7 +74,7 @@ export const createUser = async (req: Request, res: Response) => {
       email,
       phoneNumber,
       password: hashedPassword,
-      roleId: slugFind.id,
+      roleId: 0, // TODO: remove,
       userType: userType,
       clientId,
       verificationToken: confirmEmailToken,
@@ -480,7 +473,7 @@ export const getAllUsers = async (
       orderby = [[sortByString, sortOrderString]];
     }
 
-    if(req.user.userType === slugDetails.CLIENT_ADMIN) {
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition.client_id = req.user.id;
     }
 
@@ -536,14 +529,7 @@ export const listUsers = async (
       isActive: true,
     };
 
-    const roleSlug = await models.Roles.findOne({
-      where: {
-        slug: req.user.userType,
-      },
-      attributes: ["id", "slug"],
-    });
-
-    if (roleSlug.slug === slugDetails.CLIENT_ADMIN) {
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition.client_id = req.user.id;
     }
 

@@ -3,37 +3,18 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
 import { Op } from "sequelize";
-import { slugDetails } from "../utils/constant";
+import { USERTYPES } from "../utils/constant";
 
 export const getDashboardCounts = async (req: Request, res: Response) => {
   try {
-    const isAdmin = await models.Roles.findOne({
-      where: {
-        slug: req.user.userType,
-      },
-      attributes: ["id", "slug"],
-    });
-
     let whereCondition = { deletedAt: null };
 
     let dashboardData = {};
 
-    const [superAdminRole, clientAdminRoles, qaRoles] = await Promise.all([
-      models.Roles.findOne({ where: { slug: slugDetails.SUPER_ADMIN, deletedAt: null } }),
-      models.Roles.findAll({
-        where: { slug: slugDetails.CLIENT_ADMIN, deletedAt: null },
-        attributes: ["id"],
-      }),
-      models.Roles.findAll({
-        where: { slug: slugDetails.QA, deletedAt: null },
-        attributes: ["id"],
-      }),
-    ]);
-
-    if (!superAdminRole || !clientAdminRoles || !qaRoles) {
+    if (!req.user.userType) {
       return handleError(
         res,
-        "Role configuration missing",
+        "User type configuration missing",
         req.body,
         {},
         _statuscode.SERVER_ERROR,
@@ -42,16 +23,10 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
     }
 
     // Extract IDs for client_admin roles
-    const clientAdminRoleIds = clientAdminRoles.map((r) => r.id);
-    const qaRoleIds = qaRoles.map((r) => r.id);
 
-    switch (isAdmin.slug) {
+    switch (req.user.userType) {
       case "super_admin":
-        dashboardData = await getSuperAdminDashboard(
-          whereCondition,
-          clientAdminRoleIds,
-          qaRoleIds
-        );
+        dashboardData = await getSuperAdminDashboard(whereCondition);
         break;
 
       case "client_admin":
@@ -140,13 +115,9 @@ export const getDashboardProjectCounts = async (
   } catch (error) {}
 };
 
-async function getSuperAdminDashboard(
-  whereCondition,
-  clientAdminRoleIds,
-  qaRoleIds
-) {
+async function getSuperAdminDashboard(whereCondition) {
   const qaUsersCount = await models.Users.count({
-    where: { ...whereCondition, roleId: { [Op.in]: qaRoleIds } },
+    where: { ...whereCondition, userType: USERTYPES.QA },
   });
 
   const projectsCount = await models.Projects.count({ where: whereCondition });
@@ -155,8 +126,7 @@ async function getSuperAdminDashboard(
   const totalClientsCount = await models.Users.count({
     where: {
       ...whereCondition,
-      roleId: { [Op.in]: clientAdminRoleIds },
-      user_type: "client_admin",
+      userType: USERTYPES.CLIENT_ADMIN,
     },
   });
 
@@ -176,18 +146,6 @@ async function getClientAdminDashboard(userId) {
       },
     }),
   ]);
-
-  // const [result] = await models.sequelize.query(
-  //   `
-  // SELECT COALESCE(SUM(array_length("assign_user", 1)), 0) AS "assignedQaUserCount"
-  // FROM "project"
-  // WHERE "created_by" = :userId AND "deleted_at" IS NULL
-  // `,
-  //   {
-  //     replacements: { userId },
-  //     type: models.Sequelize.QueryTypes.SELECT,
-  //   }
-  // );
 
   const [qaUserCount] = await Promise.all([
     await models.Users.count({

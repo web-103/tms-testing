@@ -92,14 +92,11 @@ export const authenticate = () => {
         userType: user?.userType,
       };
 
-      const isAdmin = await models.Roles.findOne({
-        where: {
-          slug: user.userType,
-          deletedAt: null,
-        },
-      });
-
-      if (!isAdmin || isAdmin.slug === undefined || isAdmin.slug === null) {
+      if (
+        !user.userType ||
+        user.userType === undefined ||
+        user.userType === null
+      ) {
         return handleError(
           res,
           "User role not found",
@@ -110,7 +107,7 @@ export const authenticate = () => {
         );
       }
 
-      if (isAdmin?.slug == "super_admin") {
+      if (user.userType == "super_admin") {
         req.user.isAdmin = true;
         return next();
       }
@@ -155,7 +152,7 @@ export const authenticate = () => {
             required: true,
             where: {
               deletedAt: null,
-              roleId: isAdmin.id,
+              // roleId: isAdmin.id,
             },
           },
         ],

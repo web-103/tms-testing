@@ -16,7 +16,7 @@ import {
   verifyPassword,
 } from "../utils/helper";
 import { sendEmail } from "../services/emailService";
-import { CONSTANT, slugDetails } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import models from "../models/index";
 import { Op } from "sequelize";
@@ -27,7 +27,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   try {
     const role = await models.Roles.findOne({
       where: {
-        slug: slugDetails.CLIENT_ADMIN,
+        slug: USERTYPES.CLIENT_ADMIN,
       },
       attributes: ["id"],
     });
@@ -81,7 +81,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       email,
       password: hashedPassword,
       roleId,
-      userType: slugDetails.CLIENT_ADMIN,
+      userType: USERTYPES.CLIENT_ADMIN,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
     });

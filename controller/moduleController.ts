@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { Op, Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode, slugDetails } from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import { ModuleRequest, UpdateModuleRequest } from "../types/module";
@@ -118,26 +118,6 @@ export const listModule = async (
     if (projectId) {
       whereCondition.projectId = projectId;
     }
-
-    // const role = await models.Roles.findOne({
-    //   where: {
-    //     id: req.user.roleId,
-    //   },
-    //   attributes: ["id", "slug"],
-    // });
-
-    // console.log('this si the wehwe condition', whereCondition);
-    
-    // if (!req.user.isAdmin) {
-    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
-    //     whereCondition.created_by = req.user.id;
-    //   }
-    //   if (role.slug === slugDetails.QA) {
-    //     whereCondition.assignUser = {
-    //       [Op.contains]: [req.user.id],
-    //     };
-    //   }
-    // }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -257,7 +237,6 @@ export const listModuleDropdown = async (req: Request, res: Response) => {
   }
 };
 
-
 export const updateModule = async (
   req: Request<{ id: string }, {}, UpdateModuleRequest>,
   res: Response
@@ -274,31 +253,32 @@ export const updateModule = async (
       },
       include: [{ model: models.Projects, as: "project" }],
     });
-    
+
     let whereCondition: {
       deletedAt: null;
       createdBy?: string;
       assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
-    const roleSlug = await models.Roles.findOne({
-      where: {
-        slug: req.user.userType,
-      },
-      attributes: ["id", "slug"],
-    });
-
     if (!req.user.userType) {
-      if (roleSlug.slug === slugDetails.CLIENT_ADMIN) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_TYPE_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        CONSTANT.USER.USER_TYPE_FOUND
+      );
+    } else {
+      if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
         whereCondition.createdBy = req.user.id;
       }
-      if (roleSlug.slug === slugDetails.QA) {
+      if (req.user.userType === USERTYPES.QA) {
         whereCondition.assignUser = {
           [Op.contains]: [req.user.id],
         };
       }
     }
-
     if (!moduleToUpdate) {
       return handleError(
         res,

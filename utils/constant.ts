@@ -129,6 +129,7 @@ export const CONSTANT = {
     USER_UPDATED_SUCCESSFULLY: "User updated successfully.",
     USER_UPDATE_FAILED: "Failed to update the user. Please try again.",
     USER_NOT_FOUND: "User not found.",
+    USER_TYPE_FOUND: "User type found.",
     UNAUTHORIZED_ROLE_UPDATE:
       "You are not authorized to assign the super_admin role.",
     UNAUTHORIZED_SUPER_ADMIN_DEMOTION:
@@ -157,7 +158,7 @@ export const CONSTANT = {
     FILE_UPLOAD_ERROR: "File upload error",
     FILE_SIZE_EXCEEDED: "File size exceeded the limit.",
     FILE_TYPE_NOT_SUPPORTED: "File type not supported.",
-    FILE_SIZE_LIMIT_EXCEEDED: "File size limit exceeded."
+    FILE_SIZE_LIMIT_EXCEEDED: "File size limit exceeded.",
   },
   TAGS: {
     TAG_ALREADY_EXISTS: "Tag already exists.",
@@ -170,11 +171,12 @@ export const CONSTANT = {
   },
 };
 
-export const slugDetails = {
+export const USERTYPES = {
   SUPER_ADMIN: "super_admin",
   CLIENT_ADMIN: "client_admin",
   QA: "qa_user",
 };
+
 export const _statuscode = {
   SUCCESS: 200,
   CREATED: 201,

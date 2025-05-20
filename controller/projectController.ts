@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 
 import models from "../models/index";
-import { PROJECT, slugDetails } from "../utils/constant";
+import { PROJECT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import {
   _getError,
@@ -86,23 +86,14 @@ export const listProjects = async (
       assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
-    const roleSlug = await models.Roles.findOne({
-      where: {
-        slug: req.user.userType,
-      },
-      attributes: ["id", "slug"],
-    });
-
-  
-      if (roleSlug.slug === slugDetails.CLIENT_ADMIN) {
-        whereCondition.createdBy = req.user.id;
-      }
-      if (roleSlug.slug === slugDetails.QA) {
-        whereCondition.assignUser = {
-          [Op.contains]: [req.user.id],
-        };
-      }
-    
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      whereCondition.createdBy = req.user.id;
+    }
+    if (req.user.userType === USERTYPES.QA) {
+      whereCondition.assignUser = {
+        [Op.contains]: [req.user.id],
+      };
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -129,7 +120,7 @@ export const listProjects = async (
     if (sortByString && sortOrderString) {
       orderby = [[sortByString, sortOrderString]];
     }
-    
+
     const projects = await models.Projects.findAndCountAll({
       where: whereCondition,
       attributes: {

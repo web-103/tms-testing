@@ -11,7 +11,7 @@ import models from "../models/index";
 import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT, slugDetails } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import fs from "fs";
 import multer from "multer";
 import { importQueue } from "../services/importQueueService";
@@ -35,10 +35,10 @@ export const createTestCase = async (req: Request, res: Response) => {
       where: {
         title: body.title,
         deletedAt: null,
-      }
-    })
+      },
+    });
 
-    if(isTestcaseExist){
+    if (isTestcaseExist) {
       return handleError(
         res,
         CONSTANT.TEST_CASE.TEST_CASE_ALREADY_EXISTS,
@@ -171,19 +171,6 @@ export const listTestCases = async (
     if (testSuite) {
       whereCondition.testSuiteId = testSuite;
     }
-
-    // const role = await models.Roles.findOne({
-    //   where: {
-    //     id: req.user.roleId,
-    //   },
-    //   attributes: ["id", "slug"],
-    // });
-
-    // if (!req.user.isAdmin) {
-    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
-    //     whereCondition.createdBy = req.user.id;
-    //   }
-    // }
 
     if (typeof search === "string" && search !== "") {
       const searchValue = createSearchCondition(search, [
@@ -349,30 +336,6 @@ export const updateTestCase = async (req: Request, res: Response) => {
         deletedAt: null,
       },
     });
-
-    //     let whereCondition: {
-    //   deletedAt: null;
-    //   createdBy?: string;
-    //   assignUser?: string | { [key: symbol]: string[] };
-    // } = { deletedAt: null };
-
-    // const role = await models.Roles.findOne({
-    //   where: {
-    //     id: req.user.roleId,
-    //   },
-    //   attributes: ["id", "slug"],
-    // });
-
-    // if (!req.user.isAdmin) {
-    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
-    //     whereCondition.createdBy = req.user.id;
-    //   }
-    //   if (role.slug === slugDetails.QA) {
-    //     whereCondition.assignUser = {
-    //       [Op.contains]: [req.user.id],
-    //     };
-    //   }
-    // }
 
     if (!testCaseToUpdate) {
       return handleError(
