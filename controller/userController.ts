@@ -705,7 +705,7 @@ export const getAllTags = async (
 // }
 export const generate_test_case = async (req: Request, res: Response) => {
   try {
-    const fastApiBaseUrl = process.env.AI_BASE_URL || "http://127.0.0.1:8504";
+    const fastApiBaseUrl = process.env.AI_BASE_URL;
     
     const response = await axios.post(`${fastApiBaseUrl}/api/test-cases/generate`,
       // input: "Hello from Node.js",
@@ -730,7 +730,7 @@ export const generate_test_case = async (req: Request, res: Response) => {
 
 export const generate_test_structure = async (req: Request, res: Response) => {
   try {
-    const fastApiBaseUrl = process.env.AI_BASE_URL || "http://127.0.0.1:8504";
+    const fastApiBaseUrl = process.env.AI_BASE_URL;
     
     const response = await axios.post(`${fastApiBaseUrl}/api/test-structure/generate`,
       // input: "Hello from Node.js",
