@@ -120,7 +120,9 @@ async function getSuperAdminDashboard(whereCondition) {
     where: { ...whereCondition, userType: USERTYPES.QA },
   });
 
-  const totalProjectsCount = await models.Projects.count({ where: whereCondition });
+  const totalProjectsCount = await models.Projects.count({
+    where: whereCondition,
+  });
 
   // New: count actual clients
   const totalClientAdminsCount = await models.Users.count({
@@ -131,14 +133,14 @@ async function getSuperAdminDashboard(whereCondition) {
   });
 
   return {
+    totalClientAdminsCount,
     totalQAUsersCount,
     totalProjectsCount,
-    totalClientAdminsCount,
   };
 }
 
 async function getClientAdminDashboard(userId) {
-  const [totalProjectCount] = await Promise.all([
+  const [totalProjectsCount] = await Promise.all([
     await models.Projects.count({
       where: {
         createdBy: userId,
@@ -147,7 +149,7 @@ async function getClientAdminDashboard(userId) {
     }),
   ]);
 
-  const [qaUserCount] = await Promise.all([
+  const [totalQAUsersCount] = await Promise.all([
     await models.Users.count({
       where: {
         client_id: userId,
@@ -157,8 +159,8 @@ async function getClientAdminDashboard(userId) {
   ]);
 
   return {
-    totalProjectsCount: Number(totalProjectCount || 0),
-    totalQAUsersCount: Number(qaUserCount || 0),
+    totalProjectsCount: Number(totalProjectsCount || 0),
+    totalQAUsersCount: Number(totalQAUsersCount || 0),
   };
 }
 
