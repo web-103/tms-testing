@@ -14,6 +14,7 @@ import {
   _generateToken,
   hashPassword,
   verifyPassword,
+  createUniqueIdentifier,
 } from "../utils/helper";
 import { sendEmail } from "../services/emailService";
 import { CONSTANT, USERTYPES } from "../utils/constant";
@@ -25,25 +26,6 @@ import bcrypt from "bcryptjs";
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   const { firstName, lastName, email, password } = req.body;
   try {
-    const role = await models.Roles.findOne({
-      where: {
-        slug: USERTYPES.CLIENT_ADMIN,
-      },
-      attributes: ["id"],
-    });
-
-    if (!role) {
-      return handleError(
-        res,
-        "Client Admin role not found",
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Register"
-      );
-    }
-    const roleId = role?.id;
-
     // Check existing user
     const existing = await models.Users.findOne({
       where: { email, deletedAt: null },
@@ -80,7 +62,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       lastName,
       email,
       password: hashedPassword,
-      roleId,
+      roleId: 0,
       userType: USERTYPES.CLIENT_ADMIN,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
@@ -104,6 +86,14 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       lastName: newUser.lastName,
       email: newUser.email,
     };
+
+    const clientIdentify = await createUniqueIdentifier(
+      newUser.userType,
+      newUser.id
+    );
+
+    newUser.uniqueIdentifier = clientIdentify;
+    newUser.save();
 
     return handleSuccess(
       res,
