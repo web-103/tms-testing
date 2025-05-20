@@ -2,75 +2,34 @@ import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
-
-// export const getDashboardCounts = async (req: Request, res: Response) => {
-//   try {
-//     const [
-//       moduleCounts,
-//       subscriptionCounts,
-//       testSuiteCount,
-//       usersCount,
-//       projectCounts,
-//     ] = await Promise.all([
-//       models.Modules.count({ where: { deletedAt: null } }),
-//       models.Plan.count({ where: { deletedAt: null } }),
-//       models.TestSuites.count({ where: { deletedAt: null } }),
-//       models.Users.count({ where: { deletedAt: null } }),
-//       models.Projects.count({
-//         where: {
-//           deletedAt: null,
-//         },
-//       }),
-//     ]);
-
-//     return handleSuccess(
-//       res,
-//       "Dashboard fetched successfully",
-//       {
-//         moduleCounts,
-//         subscriptionCounts,
-//         testSuiteCount,
-//         usersCount,
-//         projectCounts,
-//       },
-//       {},
-//       _statuscode.SUCCESS,
-//       "Get Dashboard Counts"
-//     );
-//   } catch (error) {
-//     console.error("Error in Dashboard Counts:", error);
-//     return handleError(
-//       res,
-//       _getError(error),
-//       req.body,
-//       {},
-//       _statuscode.SERVER_ERROR,
-//       "Get Dashboard Counts"
-//     );
-//   }
-// };
+import { Op } from "sequelize";
 
 export const getDashboardCounts = async (req: Request, res: Response) => {
   try {
     const isAdmin = await models.Roles.findOne({
       where: {
-        id: req.user.roleId,
-        deletedAt: null,
+        slug: req.user.slug,
       },
+      attributes: ["id", "slug"],
     });
 
     let whereCondition = { deletedAt: null };
 
     let dashboardData = {};
-    const [superAdminRole, clientAdminRole, qaRole] = await Promise.all([
+
+    const [superAdminRole, clientAdminRoles, qaRoles] = await Promise.all([
       models.Roles.findOne({ where: { slug: "super_admin", deletedAt: null } }),
-      models.Roles.findOne({
+      models.Roles.findAll({
         where: { slug: "client_admin", deletedAt: null },
+        attributes: ["id"],
       }),
-      models.Roles.findOne({ where: { slug: "qa", deletedAt: null } }),
+      models.Roles.findAll({
+        where: { slug: "qa", deletedAt: null },
+        attributes: ["id"],
+      }),
     ]);
 
-    if (!superAdminRole || !clientAdminRole || !qaRole) {
+    if (!superAdminRole || !clientAdminRoles || !qaRoles) {
       return handleError(
         res,
         "Role configuration missing",
@@ -81,29 +40,26 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
       );
     }
 
+    // Extract IDs for client_admin roles
+    const clientAdminRoleIds = clientAdminRoles.map((r) => r.id);
+    const qaRoleIds = qaRoles.map((r) => r.id);
+
     switch (isAdmin.slug) {
       case "super_admin":
         dashboardData = await getSuperAdminDashboard(
           whereCondition,
-          clientAdminRole.id,
-          qaRole.id
+          clientAdminRoleIds,
+          qaRoleIds
         );
         break;
 
       case "client_admin":
-        dashboardData = await getClientAdminDashboard(
-          whereCondition,
-          qaRole.id,
-          clientAdminRole.id,
-          req.user.id
-        );
+        dashboardData = await getClientAdminDashboard(req.user.id);
         break;
 
-      case "qa":
-        console.log('req.user.id', req.user.id);
-        
-        dashboardData = await getQaDashboard(qaRole.id, req.user.id);
-        break;
+      // case "qa":
+      //   dashboardData = await getQaDashboard(qaRole.id, req.user.id);
+      //   break;
     }
     return handleSuccess(
       res,
@@ -128,73 +84,76 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
 
 async function getSuperAdminDashboard(
   whereCondition,
-  clientAdminRoleId,
-  qaRoleId
+  clientAdminRoleIds,
+  qaRoleIds
 ) {
-  const clientAdminCount = await models.Users.count({
-    where: { ...whereCondition, roleId: clientAdminRoleId },
-  });
-
   const qaUsersCount = await models.Users.count({
-    where: { ...whereCondition, roleId: qaRoleId },
+    where: { ...whereCondition, roleId: { [Op.in]: qaRoleIds } },
   });
 
   const projectsCount = await models.Projects.count({ where: whereCondition });
 
-  const activePlansCount = await models.Plan.count({
-    where: { ...whereCondition, isActive: true },
+  // New: count actual clients
+  const totalClientsCount = await models.Users.count({
+    where: {
+      ...whereCondition,
+      roleId: { [Op.in]: clientAdminRoleIds },
+      user_type: "client_admin",
+    },
   });
 
   return {
-    clientAdminCount,
     qaUsersCount,
     projectsCount,
-    activePlansCount,
+    totalClientsCount,
   };
 }
 
-async function getClientAdminDashboard(
-  whereCondition,
-  qaRoleId,
-  clientAdminRoleId,
-  userId
-) {
-  const [active, inActive] = await Promise.all([
-    models.Users.count({
+async function getClientAdminDashboard(userId) {
+  const [totalProjectCount] = await Promise.all([
+    await models.Projects.count({
       where: {
-        ...whereCondition,
-        roleId: qaRoleId,
-        isActive: true,
-        clientId: userId,
+        createdBy: userId,
+        deletedAt: null,
       },
     }),
-    models.Users.count({
-      where: { ...whereCondition, roleId: qaRoleId, isActive: false },
+  ]);
+
+  // const [result] = await models.sequelize.query(
+  //   `
+  // SELECT COALESCE(SUM(array_length("assign_user", 1)), 0) AS "assignedQaUserCount"
+  // FROM "project"
+  // WHERE "created_by" = :userId AND "deleted_at" IS NULL
+  // `,
+  //   {
+  //     replacements: { userId },
+  //     type: models.Sequelize.QueryTypes.SELECT,
+  //   }
+  // );
+
+  console.log('tjhisis ithe userud',userId);
+  
+
+    const [qaUserCount] = await Promise.all([
+    await models.Users.count({
+      where: {
+        client_id: userId,
+        deletedAt: null,
+      },
     }),
   ]);
 
-  const [resultsQaTestSuites] = await Promise.all([
-    models.TestSuites.count({ where: { deletedAt: null, createdBy: userId } }),
-  ]);
-  
-
-  const [resultProject] = await Promise.all([
-    models.Projects.count({ where: { deletedAt: null, createdBy: userId } }),
-  ]);
-  
-
   return {
-    activeUsers: active,
-    inactiveUsers: inActive,
-    testCaseCount: Number(resultsQaTestSuites || 0),
-    projectCount: Number(resultProject || 0),
+    totalProjectCount: Number(totalProjectCount || 0),
+    qaUserCount: Number(qaUserCount || 0),
   };
 }
 
 async function getQaDashboard(qaRoleId, userId) {
- 
   const [moduleQaCount] = await Promise.all([
-    await models.Modules.count({ where: { deletedAt: null, createdBy: userId } })
+    await models.Modules.count({
+      where: { deletedAt: null, createdBy: userId },
+    }),
   ]);
 
   const [resultsQaTestSuites] = await Promise.all([
