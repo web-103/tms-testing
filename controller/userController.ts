@@ -69,16 +69,19 @@ export const createUser = async (req: Request, res: Response) => {
       verificationTokenExpiry: tokenExpiry,
     });
 
-    const confirmationLink = `${process.env.FRONTED_BASE_URL}/verify-email/${confirmEmailToken}`;
+    const confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
+
     sendEmail(
-      mails.VERIFY_EMAIL,
+      mails.SET_PASSWORD,
       {
         firstname: firstName,
         verify_link: confirmationLink,
         email,
+        tempPassword: password,
       },
       mailsSubject.VERIFY_MAIL
     );
+
     const userResponse = {
       id: newUser.id,
       firstName: newUser.firstName,
