@@ -19,7 +19,7 @@ module.exports = {
       },
       {
         name: "QA",
-        slug: "qa",
+        slug: "qa_user",
         is_active: true,
         description: "Can test features and report bugs",
       },

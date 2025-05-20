@@ -3,7 +3,7 @@
 module.exports = {
   up: async (queryInterface, Sequelize) => {
     await queryInterface.addColumn('users', 'user_type', {
-      type: Sequelize.ENUM('super_admin', 'client_admin', 'qa',),
+      type: Sequelize.ENUM('super_admin', 'client_admin', 'qa_user',),
       allowNull: true,
     });
   },
