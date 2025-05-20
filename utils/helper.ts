@@ -49,7 +49,6 @@ export const generateRandomToken = (): string => {
   return randomBytes(25).toString("hex");
 };
 
-
 // Generate JWT token
 export const _generateToken = (user: IUserNew): string => {
   return jwt.sign(

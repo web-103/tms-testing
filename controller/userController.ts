@@ -224,7 +224,6 @@ export const deleteUser = async (req: Request, res: Response) => {
       where: whereCondition,
     });
 
-
     if (!user) {
       return handleError(
         res,
