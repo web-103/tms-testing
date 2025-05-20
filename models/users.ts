@@ -62,7 +62,7 @@ export default function (sequelize: Sequelize): typeof UserModel {
         allowNull: true,
         field: "phone_number",
       },
-      clientId:{
+      clientId: {
         type: DataTypes.STRING,
         allowNull: true,
         field: "client_id",
@@ -86,6 +86,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         type: DataTypes.DATE,
         allowNull: true,
         field: "forgot_token_expiry",
+      },
+      uniqueIdentifier: {
+        type: DataTypes.STRING(50),
+        allowNull: true,
+        field: "unique_identifier",
+        defaultValue: null,
       },
       createdAt: {
         type: DataTypes.DATE,

@@ -5,6 +5,7 @@ import {
   _statuscode,
   comparePassword,
   createSearchCondition,
+  createUniqueIdentifier,
   generateRandomToken,
   hashPassword,
   SortOrder,
@@ -60,17 +61,6 @@ export const createUser = async (req: Request, res: Response) => {
 
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
-    if (!existingUser.user_type) {
-      return handleError(
-        res,
-        "User type not found",
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Create User Admin"
-      );
-    }
-
     const newUser = await models.Users.create({
       firstName,
       lastName,
@@ -104,8 +94,6 @@ export const createUser = async (req: Request, res: Response) => {
       email: newUser.email,
       phoneNumber: newUser.phone_number,
     };
-
-    await newUser.save();
 
     return handleSuccess(
       res,
@@ -183,6 +171,19 @@ export const updateUser = async (req: Request, res: Response) => {
     if (isActive) userToUpdate.isActive = isActive;
 
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
+
+    if (userToUpdate.uniqueIdentifier == null) {
+      const roleData = await models.Roles.findOne({
+        where: {
+          id: userToUpdate.roleId,
+        },
+      });
+      const clientIdentify = await createUniqueIdentifier(
+        roleData.slug,
+        userToUpdate.id
+      );
+      userToUpdate.uniqueIdentifier = clientIdentify;
+    }
 
     // Save update
     await userToUpdate.save();
@@ -697,7 +698,7 @@ export const getAllTags = async (
 
 // export const testpython = async(req: Request, res: Response) => {
 //   try {
-    
+
 //     handleSuccess(
 //       res,
 //       CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
@@ -722,10 +723,11 @@ export const getAllTags = async (
 export const generate_test_case = async (req: Request, res: Response) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
-    
-    const response = await axios.post(`${fastApiBaseUrl}/api/test-cases/generate`,
+
+    const response = await axios.post(
+      `${fastApiBaseUrl}/api/test-cases/generate`,
       // input: "Hello from Node.js",
-      req.body,
+      req.body
     );
 
     // Send FastAPI's response back to the client
@@ -747,10 +749,11 @@ export const generate_test_case = async (req: Request, res: Response) => {
 export const generate_test_structure = async (req: Request, res: Response) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
-    
-    const response = await axios.post(`${fastApiBaseUrl}/api/test-structure/generate`,
+
+    const response = await axios.post(
+      `${fastApiBaseUrl}/api/test-structure/generate`,
       // input: "Hello from Node.js",
-      req.body,
+      req.body
     );
 
     // Send FastAPI's response back to the client
