@@ -5,7 +5,7 @@ import { _statuscode } from "../utils/helper";
 import { MIDDLEWARE } from "../utils/constant";
 import models from "../models/index";
 import { Op } from "sequelize";
-import { UserTypes } from "interfaces/users";
+import { UserTypes } from "../interfaces/users";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
