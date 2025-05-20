@@ -116,14 +116,14 @@ export const getDashboardProjectCounts = async (
 };
 
 async function getSuperAdminDashboard(whereCondition) {
-  const qaUsersCount = await models.Users.count({
+  const totalQAUsersCount = await models.Users.count({
     where: { ...whereCondition, userType: USERTYPES.QA },
   });
 
-  const projectsCount = await models.Projects.count({ where: whereCondition });
+  const totalProjectsCount = await models.Projects.count({ where: whereCondition });
 
   // New: count actual clients
-  const totalClientsCount = await models.Users.count({
+  const totalClientAdminsCount = await models.Users.count({
     where: {
       ...whereCondition,
       userType: USERTYPES.CLIENT_ADMIN,
@@ -131,9 +131,9 @@ async function getSuperAdminDashboard(whereCondition) {
   });
 
   return {
-    qaUsersCount,
-    projectsCount,
-    totalClientsCount,
+    totalQAUsersCount,
+    totalProjectsCount,
+    totalClientAdminsCount,
   };
 }
 
@@ -157,8 +157,8 @@ async function getClientAdminDashboard(userId) {
   ]);
 
   return {
-    totalProjectCount: Number(totalProjectCount || 0),
-    qaUserCount: Number(qaUserCount || 0),
+    totalProjectsCount: Number(totalProjectCount || 0),
+    totalQAUsersCount: Number(qaUserCount || 0),
   };
 }
 

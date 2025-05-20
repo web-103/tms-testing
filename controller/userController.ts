@@ -60,7 +60,7 @@ export const createUser = async (req: Request, res: Response) => {
 
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
-    if (!existingUser.user_type) {
+    if (existingUser && !existingUser.userType) {
       return handleError(
         res,
         "User type not found",
