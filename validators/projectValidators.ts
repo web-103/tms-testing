@@ -39,6 +39,7 @@ const createProjectSchema = Joi.object({
   startDate: globalValidationSchema.startDate,
   endDate: globalValidationSchema.endDate,
   isArchive: globalValidationSchema.isArchive,
+  assignUser: Joi.array().items(Joi.number()).optional(),
 });
 
 // Update Project schema: at least one field must be present
@@ -49,6 +50,8 @@ const updateProjectSchema = Joi.object({
   endDate: globalValidationSchema.endDate.optional(),
   tags: globalValidationSchema.tags.optional(),
   isArchive: globalValidationSchema.isArchive.optional(),
+  assignUser: Joi.array().items(Joi.number()).optional(),
+  removeUser: Joi.array().items(Joi.number()).optional(),
 })
   .min(1)
   .messages({

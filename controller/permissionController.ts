@@ -54,6 +54,7 @@ export const createPermission = async (
       "Create Permission"
     );
   } catch (err: any) {
+    console.error("Error updating role:", err);
     return handleError(
       res,
       CONSTANT.PERMISSION.PERMISSION_CREATION_FAILED,
@@ -70,8 +71,7 @@ export const getPermissions = async (
   res: Response
 ) => {
   try {
-    const { page, size, isActive, method, search, sortby, sortorder } =
-      req.query;
+    const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition: any = { deletedAt: null };
@@ -162,7 +162,8 @@ export const getPermissionById = async (
       _statuscode.SUCCESS,
       "Get Permission"
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    console.error("Error Get Permission By Id:", err);
     return handleError(
       res,
       CONSTANT.PERMISSION.PERMISSION_FETCH_BY_ID_FAILED,
@@ -219,7 +220,9 @@ export const updatePermission = async (
       _statuscode.SUCCESS,
       "Update Permission"
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    console.error("Error Get Permission By Id:", err);
+
     return handleError(
       res,
       CONSTANT.PERMISSION.PERMISSION_UPDATE_FAILED,
@@ -275,7 +278,9 @@ export const deletePermission = async (
       _statuscode.SUCCESS,
       "Delete Permission"
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    console.error("Error Delete Permission:", err);
+
     return handleError(
       res,
       CONSTANT.PERMISSION.PERMISSION_DELETE_FAILED,

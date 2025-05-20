@@ -9,6 +9,7 @@ import {
   getAllTags,
   generateQAReport,
   changePassword,
+  listUsers,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -21,6 +22,8 @@ const router = Router();
 
 router.get("/tags", authenticate(), getAllTags);
 
+router.get("/list", authenticate(), listUsers);
+
 router.post(
   "/create-user",
   validateRequest(createUserSchema),
@@ -29,7 +32,7 @@ router.post(
 );
 
 router.put(
-  "/update-user",
+  "/update-user/:id",
   validateRequest(updateUserSchema),
   authenticate(),
   updateUser

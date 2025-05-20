@@ -89,6 +89,7 @@ DB.Permissions.hasMany(DB.RolePermissions, {
 
 DB.RolePermissions.belongsTo(DB.Roles, {
   foreignKey: "roleId",
+  as: "roles",
 });
 
 DB.Roles.hasMany(DB.RolePermissions, {
@@ -119,5 +120,17 @@ DB.TestSuites.hasMany(DB.TestCase, {
   foreignKey: "testSuiteId",
   as: "testCases",
 });
+
+DB.TestSuites.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "user",
+});
+
+DB.Users.hasMany(DB.TestSuites, {
+  foreignKey: 'createdBy',
+  as: 'createdTestsuites',
+});
+DB.TestCase.belongsTo(DB.TestPriority, { as: 'statusPriority', foreignKey: 'statusPriorityId' });
+DB.TestCase.belongsTo(DB.Tags, { as: 'tag', foreignKey: 'tagsId' });
 
 export default DB;

@@ -2,14 +2,10 @@ import { Request, Response } from "express";
 import { Op, Sequelize } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode } from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode, slugDetails } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
-import {
-  ModuleRequest,
-  ModuleResponse,
-  UpdateModuleRequest,
-} from "../types/module";
+import { ModuleRequest, UpdateModuleRequest } from "../types/module";
 import { createSearchCondition, SortOrder } from "../utils/helper";
 
 export const createModule = async (
@@ -37,14 +33,15 @@ export const createModule = async (
         PROJECT.PROJECT_NOT_FOUND
       );
     }
-    
+
     const existingModule = await models.Modules.findOne({
       where: {
         name,
         deletedAt: null,
+        projectId: +projectId,
       },
     });
-    
+
     if (existingModule) {
       return handleError(
         res,
@@ -63,13 +60,21 @@ export const createModule = async (
       description,
       projectId,
       createdBy: +userId,
-      moduleIdentifier: tempName
+      moduleIdentifier: tempName,
     });
-       
-    const finalName = `${project.name.split(" ")[0]}-M-${result.id}`;
-    result.moduleIdentifier = finalName
+
+    let namePart = "";
+    if (project.name && project.name.trim().length > 0) {
+      const parts = project.name.trim().split(" ");
+      if (parts.length > 0 && parts[0]) {
+        namePart = parts[0];
+      }
+    }
+    const finalName = `${namePart}-M-${result.id}`;
+
+    result.moduleIdentifier = finalName;
     await result.save();
-    
+
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
@@ -96,17 +101,39 @@ export const listModule = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, projectId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
       created_by?: string;
+      projectId?: number;
+      assignUser?: string | { [key: symbol]: any };
     } = { deletedAt: null };
 
-    if (!req.user.isAdmin) {
-      whereCondition.created_by = req.user.id;
+    if (projectId) {
+      whereCondition.projectId = projectId;
     }
+
+    // const role = await models.Roles.findOne({
+    //   where: {
+    //     id: req.user.roleId,
+    //   },
+    //   attributes: ["id", "slug"],
+    // });
+
+    // console.log('this si the wehwe condition', whereCondition);
+    
+    // if (!req.user.isAdmin) {
+    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
+    //     whereCondition.created_by = req.user.id;
+    //   }
+    //   if (role.slug === slugDetails.QA) {
+    //     whereCondition.assignUser = {
+    //       [Op.contains]: [req.user.id],
+    //     };
+    //   }
+    // }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -136,21 +163,22 @@ export const listModule = async (
     const modules = await models.Modules.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ['updatedAt', 'deletedAt'],
+        exclude: ["updatedAt", "deletedAt"],
         include: [
           [
             Sequelize.literal(`(
               SELECT COUNT(*)
               FROM "test_suites" AS ts
               WHERE ts."module_id" = "ModuleModel"."id"
+              AND ts."deleted_at" IS NULL
             )`),
-            'testSuitesCount'
-          ]
-        ]
+            "testSuitesCount",
+          ],
+        ],
       },
       include: [
         {
-          association: 'project', 
+          association: "project",
         },
       ],
       limit,
@@ -192,11 +220,34 @@ export const updateModule = async (
     const moduleToUpdate = await models.Modules.findOne({
       where: {
         id,
-        createdBy: +userId,
         deletedAt: null,
       },
       include: [{ model: models.Projects, as: "project" }],
     });
+    
+    let whereCondition: {
+      deletedAt: null;
+      createdBy?: string;
+      assignUser?: string | { [key: symbol]: string[] };
+    } = { deletedAt: null };
+
+    const role = await models.Roles.findOne({
+      where: {
+        id: req.user.roleId,
+      },
+      attributes: ["id", "slug"],
+    });
+
+    if (!req.user.isAdmin) {
+      if (role.slug === slugDetails.CLIENT_ADMIN) {
+        whereCondition.createdBy = req.user.id;
+      }
+      if (role.slug === slugDetails.QA) {
+        whereCondition.assignUser = {
+          [Op.contains]: [req.user.id],
+        };
+      }
+    }
 
     if (!moduleToUpdate) {
       return handleError(
@@ -236,6 +287,7 @@ export const updateModule = async (
         where: {
           name,
           deletedAt: null,
+          projectId: +projectId,
         },
       });
 
@@ -332,7 +384,7 @@ export const deleteModule = async (
     console.error("Error Deleting Module", err);
     return handleError(
       res,
-      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_DELETE_SUCCESS}`,
       req.body,
       {},
       _statuscode.ERROR,
@@ -392,7 +444,7 @@ export const getModule = async (
     console.error("Error fetching Module By Id:", error);
     return handleError(
       res,
-      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_UPDATE_SUCCESS}`,
+      `${CONSTANT.MODULE.MODULE_DELETE_FAILED} - ${CONSTANT.MODULE.MODULE_FETCH_SUCCESS}`,
       req.body,
       {},
       _statuscode.ERROR,

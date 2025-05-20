@@ -30,8 +30,6 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       attributes: ["id"],
     });
 
-    console.log("error for getting role", role);
-
     if (!role) {
       return handleError(
         res,
@@ -146,6 +144,17 @@ export const login = async (
       );
     }
 
+    if (!user.isActive) {
+      return handleError(
+        res,
+        CONSTANT.AUTH.USER_NOT_ACTIVE,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Login"
+      );
+    }
+
     const isPasswordValid = await verifyPassword(password, user.password);
     if (!isPasswordValid) {
       return handleError(
@@ -168,6 +177,11 @@ export const login = async (
           model: models.Permissions,
           as: "role_permissions",
           attributes: ["id", "displayName", "routeName", "subModuleName"],
+        },
+        {
+          model: models.Roles,
+          as: "roles",
+          attributes: ["id", "name", "slug"],
         },
       ],
     });

@@ -2,11 +2,9 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { _error, handleError } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
-import { Permission } from "../models111/permissions";
 import { MIDDLEWARE } from "../utils/constant";
 import models from "../models/index";
 import { Op } from "sequelize";
-import e from "cors";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -99,7 +97,18 @@ export const authenticate = () => {
         },
       });
 
-      if (isAdmin.slug == "super_admin") {
+      if (!isAdmin || isAdmin.slug === undefined || isAdmin.slug === null) {
+        return handleError(
+          res,
+          "User role not found",
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          ""
+        );
+      }
+
+      if (isAdmin?.slug == "super_admin") {
         req.user.isAdmin = true;
         return next();
       }

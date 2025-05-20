@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
-import DB from "../models/index";
 
 // export const getDashboardCounts = async (req: Request, res: Response) => {
 //   try {

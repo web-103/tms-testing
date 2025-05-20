@@ -1,4 +1,4 @@
-export interface testCaseRequest {
+export interface TestCaseRequest {
   title: string;
   description?: string;
   steps: number;
@@ -12,11 +12,9 @@ export interface testCaseRequest {
   statusPriorityId: number;
   tagsId: number;
   createdBy: number;
-  // projectId: number;
-  // moduleId: number;
 }
 
-export interface updateTestCaseRequest {
+export interface UpdateTestCaseRequest {
   title: string;
   description?: string;
   steps: number;

@@ -44,7 +44,7 @@ export const sendEmail = async (
             console.error("Email sending error:", error);
             resolve({
               status: 0,
-              message: error.message || "Failed to  email",
+              message: error.message ?? "Failed to  email",
             });
           } else {
             resolve({
@@ -71,7 +71,7 @@ export const formatEmail = async (
   emailContent: string,
   data: Record<string, any>
 ): Promise<string> => {
-  const rex = /{{([^}]+)}}/g;
+  const rex = /{{(.*?)}}/g;
   let key;
   if ("object" in data) {
     data = data.object;

@@ -1,5 +1,4 @@
 import * as AWS from "aws-sdk";
-import * as i18n from "i18n";
 import * as fs from "fs";
 import * as path from "path";
 

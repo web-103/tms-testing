@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
-import { _error, handleError, handleSuccess } from "../utils/responseHandler";
+import { handleError, handleSuccess } from "../utils/responseHandler";
 
 import models from "../models/index";
-import { PROJECT } from "../utils/constant";
+import { PROJECT, slugDetails } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import {
   _getError,
@@ -17,8 +17,7 @@ import {
   UpdateProjectRequest,
 } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { model } from "mongoose";
-import { Sequelize } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
@@ -31,6 +30,7 @@ export const createProject = async (
       where: {
         name: body.name,
         deletedAt: null,
+        createdBy: req.user.id,
       },
     });
 
@@ -83,11 +83,27 @@ export const listProjects = async (
     let whereCondition: {
       deletedAt: null;
       createdBy?: string;
+      assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
+    const role = await models.Roles.findOne({
+      where: {
+        id: req.user.roleId,
+      },
+      attributes: ["id", "slug"],
+    });
+
     if (!req.user.isAdmin) {
-      whereCondition.createdBy = req.user.id;
+      if (role.slug === slugDetails.CLIENT_ADMIN) {
+        whereCondition.createdBy = req.user.id;
+      }
+      if (role.slug === slugDetails.QA) {
+        whereCondition.assignUser = {
+          [Op.contains]: [req.user.id],
+        };
+      }
     }
+
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "name",
@@ -117,13 +133,14 @@ export const listProjects = async (
     const projects = await models.Projects.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ["updatedAt", "deletedAt"],
+        exclude: ["assignUser", "updatedAt", "deletedAt"],
         include: [
           [
             Sequelize.literal(`(
                       SELECT COUNT(*)
                       FROM "modules" AS md
                       WHERE md."project_id" = "ProjectModel"."id"
+                      AND md."deleted_at" IS NULL
                     )`),
             "modulesCount",
           ],
@@ -249,19 +266,24 @@ export const deleteProject = async (
 };
 
 export const updateProject = async (
-  req: Request<{ id: string }, {}, UpdateProjectRequest>,
+  req: Request<
+    { id: string },
+    {},
+    UpdateProjectRequest & { assignUser?: number[] }
+  >,
   res: Response<ProjectResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
+    const { assignUser, ...body } = req.body;
 
-    const body = req.body;
+    // Convert assignUser elements to numbers if assignUser is present
+    const assignUserIds: number[] = Array.isArray(assignUser)
+      ? assignUser.map((u) => Number(u))
+      : undefined;
 
     const project = await models.Projects.findOne({
-      where: {
-        id,
-        deletedAt: null,
-      },
+      where: { id, deletedAt: null },
     });
 
     if (!project) {
@@ -275,16 +297,13 @@ export const updateProject = async (
       );
     }
 
-    await models.Projects.update(
-      {
-        ...body,
-      },
-      {
-        where: {
-          id,
-        },
-      }
-    );
+    // Prepare update data, assignUser will overwrite if defined
+    const updateData = {
+      ...body,
+      ...(assignUserIds !== undefined && { assignUser: assignUserIds }),
+    };
+
+    await models.Projects.update(updateData, { where: { id } });
 
     handleSuccess(
       res,

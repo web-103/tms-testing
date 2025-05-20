@@ -8,21 +8,20 @@ import {
 } from "../utils/helper";
 
 import models from "../models/index";
-import { testCaseRequest, updateTestCaseRequest } from "../types/testcase";
+import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, slugDetails } from "../utils/constant";
+import { Op } from "sequelize";
 
 export const createTestCase = async (req: Request, res: Response) => {
   try {
-    const body: testCaseRequest = req.body;
-    const userId = req.user?.id;
+    const body: TestCaseRequest = req.body;
 
     const existingTestSuite = await models.TestSuites.findOne({
       where: {
         id: body.testSuiteId,
         deletedAt: null,
-        createdBy: userId,
       },
       include: [
         {
@@ -133,9 +132,18 @@ export const listTestCases = async (
       whereCondition.testSuiteId = testSuite;
     }
 
-    if (!req.user.isAdmin) {
-      whereCondition.created_by = req.user.id;
-    }
+    // const role = await models.Roles.findOne({
+    //   where: {
+    //     id: req.user.roleId,
+    //   },
+    //   attributes: ["id", "slug"],
+    // });
+
+    // if (!req.user.isAdmin) {
+    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
+    //     whereCondition.createdBy = req.user.id;
+    //   }
+    // }
 
     if (typeof search === "string" && search !== "") {
       const searchValue = createSearchCondition(search, [
@@ -218,12 +226,10 @@ export const viewTestCase = async (
 ) => {
   try {
     const { id } = req.params;
-    const userId = req.user?.id;
 
     const testCase = await models.TestCase.findOne({
       where: {
         id,
-        createdBy: +userId,
         deletedAt: null,
       },
       include: [
@@ -239,10 +245,21 @@ export const viewTestCase = async (
                 {
                   model: models.Projects,
                   as: "project",
+                  exclude: ["assignUser"],
                 },
               ],
             },
           ],
+        },
+        {
+          model: models.TestPriority,
+          as: "statusPriority",
+          attributes: ["id", "isActive", "slug", "value"],
+        },
+        {
+          model: models.Tags,
+          as: "tag",
+          attributes: ["id", "isActive", "slug", "value"],
         },
       ],
     });
@@ -281,7 +298,7 @@ export const viewTestCase = async (
 
 export const updateTestCase = async (req: Request, res: Response) => {
   try {
-    const body: updateTestCaseRequest = req.body;
+    const body: UpdateTestCaseRequest = req.body;
 
     const { id } = req.params;
     const userId = req.user?.id;
@@ -289,10 +306,33 @@ export const updateTestCase = async (req: Request, res: Response) => {
     const testCaseToUpdate = await models.TestCase.findOne({
       where: {
         id,
-        createdBy: +userId,
         deletedAt: null,
       },
     });
+
+    //     let whereCondition: {
+    //   deletedAt: null;
+    //   createdBy?: string;
+    //   assignUser?: string | { [key: symbol]: string[] };
+    // } = { deletedAt: null };
+
+    // const role = await models.Roles.findOne({
+    //   where: {
+    //     id: req.user.roleId,
+    //   },
+    //   attributes: ["id", "slug"],
+    // });
+
+    // if (!req.user.isAdmin) {
+    //   if (role.slug === slugDetails.CLIENT_ADMIN) {
+    //     whereCondition.createdBy = req.user.id;
+    //   }
+    //   if (role.slug === slugDetails.QA) {
+    //     whereCondition.assignUser = {
+    //       [Op.contains]: [req.user.id],
+    //     };
+    //   }
+    // }
 
     if (!testCaseToUpdate) {
       return handleError(
@@ -310,7 +350,6 @@ export const updateTestCase = async (req: Request, res: Response) => {
         where: {
           id: body.testSuiteId,
           deletedAt: null,
-          createdBy: userId,
         },
       });
 
@@ -327,7 +366,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
     }
 
     const [affectedCount, [updatedTestCase]] = await models.TestCase.update(
-      body,
+      { ...body, updatedAt: new Date() },
       {
         where: { id: +id, deletedAt: null },
         returning: true,

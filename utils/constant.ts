@@ -10,6 +10,7 @@ export const CONSTANT = {
     SUCCESS_USER_LOGIN: "User login successful.",
     INTERNAL_SERVER_ERROR: "Internal server error.",
     USER_NOT_VERIFIED: "User is not verified.",
+    USER_NOT_ACTIVE:"User is Not Active",
     INVALID_EMAIL_OR_PASSWORD: "Invalid email or password.",
     TOKEN_REQUIRED: "Token is required.",
     INVALID_TOKEN: "Invalid or expired token.",
@@ -39,14 +40,14 @@ export const CONSTANT = {
     MODULE_CREATION_FAILED: "Module Creation Failed",
   },
   TEST_SUITS: {
-    TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suits.",
-    TEST_SUITS_FETCH_SUCCESS: "Test Suits fetched successfully.",
-    TEST_SUITS_NOT_FOUND: "Test Suits not found.",
-    TEST_SUITS_DELETE_SUCCESS: "Test Suits deleted successfully.",
-    TEST_SUITS_DELETE_FAILED: "Failed to delete Test Suits.",
-    TEST_SUITS_ALREADY_EXISTS: "A Test Suits with that name already exists.",
-    TEST_SUITS_CREATION_SUCCESS: "Test Suits created successfully.",
-    TEST_SUITS_UPDATE_SUCCESS: "Test Suits updated successfully.",
+    TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suites.",
+    TEST_SUITS_FETCH_SUCCESS: "Test Suites fetched successfully.",
+    TEST_SUITS_NOT_FOUND: "Test Suites not found.",
+    TEST_SUITS_DELETE_SUCCESS: "Test Suites deleted successfully.",
+    TEST_SUITS_DELETE_FAILED: "Failed to delete Test Suites.",
+    TEST_SUITS_ALREADY_EXISTS: "A Test Suite with that name already exists.",
+    TEST_SUITS_CREATION_SUCCESS: "Test Suites created successfully.",
+    TEST_SUITS_UPDATE_SUCCESS: "Test Suites updated successfully.",
   },
   PLAN: {
     PLAN_ALREADY_EXISTS: "Plan already exists.",
@@ -134,7 +135,8 @@ export const CONSTANT = {
     USER_FETCH_FAILED: "Failed to fetch the user.",
     USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
     USERS_FETCH_FAILED: "Failed to fetch users.",
-    USERS_UPDATE_SUCCESS:"User Updated Successfully."
+    USERS_UPDATE_SUCCESS:"User Updated Successfully.",
+    USER_CANNOT_DELETE:"User Cannot be deleted."
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -157,6 +159,7 @@ export const _statuscode = {
   ERROR: 500,
   BAD_REQUEST: 400,
   NOT_FOUND: 404,
+  VALIDATON_ERROR: 422,
 };
 
 export const USER = {
@@ -177,6 +180,7 @@ export const USER = {
   USER_FETCH_FAILED: "Failed to fetch the user.",
   USERS_FETCHED_SUCCESSFULLY: "Users fetched successfully.",
   USERS_FETCH_FAILED: "Failed to fetch users.",
+  UNAUTHORIZED_USER_UPDATE: "Unauthorized to update this user"
 };
 
 export const AUTH = {
