@@ -8,6 +8,7 @@ export interface IRole extends BaseModelAttributes {
   slug?: string;
   displayLogin?: boolean;
   displayRegister?: boolean;
+  createdBy?: string | null;
 }
 
 export enum EntityStatus {
@@ -25,6 +26,7 @@ export class RoleModel extends Model<IRole, RoleAttributes> implements IRole {
   id: number;
   isActive: boolean | null;
   name: string | null;
+  createdBy: string | null;
   slug: string | null;
   updatedAt: Date | null;
   displayLogin?: boolean;

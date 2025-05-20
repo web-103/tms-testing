@@ -14,6 +14,7 @@ declare module "express-serve-static-core" {
       email: string;
       roleId: string;
       isAdmin: boolean;
+      slug: string;
     };
   }
 }
@@ -88,11 +89,12 @@ export const authenticate = () => {
         email: user.email,
         roleId: user?.roleId?.toString(),
         isAdmin: false,
+        slug: user?.userType,
       };
 
       const isAdmin = await models.Roles.findOne({
         where: {
-          id: user.roleId,
+          slug: user.userType,
           deletedAt: null,
         },
       });

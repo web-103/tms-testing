@@ -9,7 +9,7 @@ import {
   hashPassword,
   SortOrder,
 } from "../utils/helper";
-import { AUTH, CONSTANT } from "../utils/constant";
+import { AUTH, CONSTANT, slugDetails } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
@@ -24,7 +24,7 @@ import { mails, mailsSubject } from "../services/emailTemplate";
  */
 export const createUser = async (req: Request, res: Response) => {
   try {
-    const { firstName, password, lastName, email, roleId, phoneNumber } =
+    const { firstName, password, lastName, email, userType, phoneNumber } =
       req.body;
 
     const existingUser = await models.Users.findOne({
@@ -57,13 +57,32 @@ export const createUser = async (req: Request, res: Response) => {
 
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
+    const slugFind = await models.Roles.findOne({
+      where: {
+        slug: userType,
+        deletedAt: null,
+      },
+    });
+
+    if (!slugFind) {
+      return handleError(
+        res,
+        "Role not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create User Admin"
+      );
+    }
+
     const newUser = await models.Users.create({
       firstName,
       lastName,
       email,
       phoneNumber,
       password: hashedPassword,
-      roleId,
+      roleId: slugFind.id,
+      userType: userType,
       clientId,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
@@ -118,7 +137,7 @@ export const createUser = async (req: Request, res: Response) => {
 export const updateUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, isActive, roleId, phoneNumber } = req.body;
+    const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
@@ -160,7 +179,7 @@ export const updateUser = async (req: Request, res: Response) => {
     // Update allowed fields
     if (firstName) userToUpdate.firstName = firstName;
     if (lastName) userToUpdate.lastName = lastName;
-    if (roleId) userToUpdate.roleId = roleId;
+    if (userType) userToUpdate.userType = userType;
     if (phoneNumber !== undefined) userToUpdate.phoneNumber = phoneNumber;
     if (isActive) userToUpdate.isActive = isActive;
 
@@ -177,7 +196,7 @@ export const updateUser = async (req: Request, res: Response) => {
       email: userToUpdate.email,
       isVerified: userToUpdate.isVerified,
       isActive: userToUpdate.isActive,
-      roleId: userToUpdate.roleId,
+      userType: userToUpdate.userType,
       phoneNumber: userToUpdate.phoneNumber,
     };
 
@@ -420,21 +439,18 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, roleId } = req.query;
+    const { page, size, search, sortby, sortorder, userType } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
-      roleId: string;
+      userType?: string;
       client_id?: string;
     } = {
       deletedAt: null,
-      roleId: roleId,
+      userType: userType,
     };
 
-    if (!req.user.isAdmin) {
-      whereCondition.client_id = req.user.id;
-    }
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "first_name",
@@ -459,6 +475,10 @@ export const getAllUsers = async (
 
     if (sortByString && sortOrderString) {
       orderby = [[sortByString, sortOrderString]];
+    }
+
+    if(req.user.slug === slugDetails.CLIENT_ADMIN) {
+      whereCondition.client_id = req.user.id;
     }
 
     const users = await models.Users.findAndCountAll({
@@ -494,26 +514,33 @@ export const getAllUsers = async (
 };
 
 export const listUsers = async (
-  req: Request<{}, {}, {}, { search?: string; roleId: string }>,
+  req: Request<{}, {}, {}, { search?: string; userType: string }>,
   res: Response
 ) => {
   try {
-    const { search, roleId } = req.query;
+    const { search, userType } = req.query;
 
     let whereCondition: {
       deletedAt: null;
-      roleId: string;
+      userType: string;
       client_id?: string;
       isVerified?: boolean;
       isActive?: boolean;
     } = {
       deletedAt: null,
-      roleId: roleId,
+      userType: userType,
       isVerified: true,
       isActive: true,
     };
 
-    if (!req.user.isAdmin) {
+    const roleSlug = await models.Roles.findOne({
+      where: {
+        slug: req.user.slug,
+      },
+      attributes: ["id", "slug"],
+    });
+
+    if (roleSlug.slug === slugDetails.CLIENT_ADMIN) {
       whereCondition.client_id = req.user.id;
     }
 

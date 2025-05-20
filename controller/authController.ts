@@ -80,6 +80,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       email,
       password: hashedPassword,
       roleId,
+      userType: slugDetails.CLIENT_ADMIN,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
     });
@@ -226,6 +227,7 @@ export const login = async (
         firstName: user.firstName,
         lastName: user.lastName,
         roleId: user.roleId,
+        userType: user.userType,
       },
       permissions: permissions,
     };

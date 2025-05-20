@@ -28,6 +28,9 @@ export const CONSTANT = {
     PASSWORD_CHANGED_SUCCESS: "Your password has been updated successfully.",
     CLIENT_DEACTIVATED: "Client Admin account has been deactivated.",
     USER_NOT_REGISTERED: "User is not registered",
+    CANNOT_DELETE_LAST_SUPER_ADMIN: "Cannot delete the last Super Admin.",
+    CANNOT_DELETE_LAST_CLIENT_ADMIN: "Cannot delete the last Client Admin.",
+    CANNOT_DELETE_LAST_QA: "Cannot delete the last Qa.",
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
@@ -146,7 +149,7 @@ export const CONSTANT = {
     TEST_CASE_FETCH_SUCCESS: "Test Case fetched successfully.",
     TEST_CASE_UPDATE_SUCCESS: "Test Case updated successfully.",
     TEST_CASE_DELETE_SUCCESS: "Test case deleted successfully.",
-    TEST_CASE_ALREADY_EXISTS:"Test Case already exists.",
+    TEST_CASE_ALREADY_EXISTS: "Test Case already exists.",
   },
   TAGS: {
     TAG_ALREADY_EXISTS: "Tag already exists.",

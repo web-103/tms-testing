@@ -52,6 +52,11 @@ export default function (sequelize: Sequelize): typeof UserModel {
           key: "id",
         },
       },
+      userType:{ 
+        type: DataTypes.ENUM('super_admin', 'client_admin', 'qa'),
+        allowNull: true,
+        field: "user_type",
+      },
       phoneNumber: {
         type: DataTypes.STRING,
         allowNull: true,

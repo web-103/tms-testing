@@ -281,18 +281,18 @@ export const updateModule = async (
       assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
-    const role = await models.Roles.findOne({
+    const roleSlug = await models.Roles.findOne({
       where: {
-        id: req.user.roleId,
+        slug: req.user.slug,
       },
       attributes: ["id", "slug"],
     });
 
-    if (!req.user.isAdmin) {
-      if (role.slug === slugDetails.CLIENT_ADMIN) {
+    if (!req.user.slug) {
+      if (roleSlug.slug === slugDetails.CLIENT_ADMIN) {
         whereCondition.createdBy = req.user.id;
       }
-      if (role.slug === slugDetails.QA) {
+      if (roleSlug.slug === slugDetails.QA) {
         whereCondition.assignUser = {
           [Op.contains]: [req.user.id],
         };
