@@ -15,6 +15,7 @@ import models from "../models/index";
 import { PaginationParams } from "../types/plan";
 import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
+import { UserTypes } from "interfaces/users";
 
 /**
  * Create a new user with:
@@ -440,7 +441,7 @@ export const getAllUsers = async (
 
     let whereCondition: {
       deletedAt: null;
-      userType?: string;
+      userType: UserTypes;
       client_id?: string;
     } = {
       deletedAt: null,

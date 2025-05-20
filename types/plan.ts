@@ -1,3 +1,5 @@
+import { UserTypes } from "interfaces/users";
+
 export interface CreatePlanRequest {
   name: string;
   description?: string;
@@ -31,7 +33,7 @@ export interface PaginationParams {
   module?: string;
   testSuite?: string;
   roleId?: string;
-  userType?: string;
+  userType?: UserTypes;
 }
 
 export interface UpdatePlanRequest {

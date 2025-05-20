@@ -264,7 +264,7 @@ export const deleteRole = async (
           req.body,
           {},
           _statuscode.BAD_REQUEST,
-          "Last Super Qa Check"
+          "At least one QA is required"
         );
       }
     }
@@ -284,7 +284,7 @@ export const deleteRole = async (
           req.body,
           {},
           _statuscode.BAD_REQUEST,
-          "Last Super Qa Check"
+          "At least one QA is required"
         );
       }
     }
@@ -304,7 +304,7 @@ export const deleteRole = async (
           req.body,
           {},
           _statuscode.BAD_REQUEST,
-          "Last Super Qa Check"
+          "At least one QA is required"
         );
       }
     }

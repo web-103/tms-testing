@@ -162,28 +162,6 @@ async function getClientAdminDashboard(userId) {
   };
 }
 
-async function getQaDashboard(qaRoleId, userId) {
-  const [moduleQaCount] = await Promise.all([
-    await models.Modules.count({
-      where: { deletedAt: null, createdBy: userId },
-    }),
-  ]);
-
-  const [resultsQaTestSuites] = await Promise.all([
-    models.TestSuites.count({ where: { deletedAt: null, createdBy: userId } }),
-  ]);
-
-  const [testCaseCountQa] = await Promise.all([
-    models.TestCase.count({ where: { deletedAt: null, createdBy: userId } }),
-  ]);
-
-  return {
-    moduleCount: Number(moduleQaCount || 0),
-    testCaseCountQa: Number(testCaseCountQa || 0),
-    testSuiteCountQa: Number(resultsQaTestSuites || 0),
-  };
-}
-
 export const getSuperAdminDashboardCounts = async (
   req: Request,
   res: Response
