@@ -7,6 +7,7 @@ import {
   updateTestCase,
   deleteTestCase,
   viewTestCase,
+  importTestCasesFromCSV,
 } from "../controller/testCaseController";
 import {
   createTestCaseSchema,
@@ -33,5 +34,7 @@ router.put(
 router.delete("/delete-test-case/:id", authenticate(), deleteTestCase);
 
 router.get("/:id", authenticate(), viewTestCase);
+
+router.post("/import", authenticate(), importTestCasesFromCSV);
 
 export default router;

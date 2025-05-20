@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import {
   _getError,
@@ -12,6 +12,20 @@ import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { CONSTANT, slugDetails } from "../utils/constant";
+import fs from "fs";
+import multer from "multer";
+import { importQueue } from "../services/importQueueService";
+import { Multer } from "multer";
+import path from "path";
+
+declare global {
+  namespace Express {
+    interface Request {
+      file?: Multer.File;
+      files?: { [fieldname: string]: Multer.File[] };
+    }
+  }
+}
 
 export const createTestCase = async (req: Request, res: Response) => {
   try {
@@ -482,3 +496,239 @@ export const deleteTestCase = async (req: Request, res: Response) => {
     );
   }
 };
+
+// Configure multer for file upload
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, "uploads/");
+    },
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname);
+      cb(null, `upload-${simpleUniqueId()}${ext}`);
+    },
+  }),
+  limits: {
+    fileSize: 100 * 1024 * 1024, // 100MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const validMimeTypes = [
+      "text/csv",
+      "application/vnd.ms-excel", // Older Excel
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // XLSX
+    ];
+
+    const validExtensions = [".csv", ".xlsx"];
+    const fileExt = path.extname(file.originalname).toLowerCase();
+
+    if (
+      validMimeTypes.includes(file.mimetype) ||
+      validExtensions.includes(fileExt)
+    ) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only CSV and Excel (XLSX) files are allowed"));
+    }
+  },
+});
+
+// Wrapper middleware to handle Multer errors
+const handleMulterErrors = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  upload.single("csvFile")(req, res, (err: any) => {
+    if (err) {
+      let errorMessage = CONSTANT.TEST_CASE.FILE_UPLOAD_ERROR;
+      let statusCode = _statuscode.BAD_REQUEST;
+
+      if (err.code === "LIMIT_FILE_SIZE") {
+        errorMessage = CONSTANT.TEST_CASE.FILE_SIZE_LIMIT_EXCEEDED;
+      } else if (err.message.includes("allowed")) {
+        errorMessage = err.message;
+      } else if (err instanceof multer.MulterError) {
+        errorMessage = `${CONSTANT.TEST_CASE.FILE_UPLOAD_ERROR}: ${err.message}`;
+      } else {
+        statusCode = _statuscode.SERVER_ERROR;
+        errorMessage = CONSTANT.INTERNAL_SERVER_ERROR;
+      }
+
+      return handleError(res, errorMessage, {}, {}, statusCode, "File Upload");
+    }
+    next();
+  });
+};
+
+export const importTestCasesFromCSV = [
+  handleMulterErrors,
+  async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return handleError(
+          res,
+          CONSTANT.TEST_CASE.FILE_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Import Test Cases"
+        );
+      }
+
+      if (!req.user?.id) {
+        // Clean up the uploaded file if authentication fails
+        if (req.file.path) fs.unlinkSync(req.file.path);
+        return handleError(
+          res,
+          "Authentication required",
+          {},
+          {},
+          _statuscode.UNAUTHORIZED,
+          "Import Test Cases"
+        );
+      }
+
+      // Add job to queue
+      const jobId = await importQueue.addJob(
+        req.file.path,
+        req.user.id,
+        req.file.originalname
+      );
+
+      const jobResult = await importQueue.waitForJobCompletion(jobId, 30000); // 30s timeout
+
+      if (jobResult.status === "completed") {
+        return handleSuccess(
+          res,
+          "File processed successfully",
+          {
+            importedCount: jobResult.result.importedCount,
+            errorCount: jobResult.result.errorCount,
+            errors: jobResult.result.errors,
+            fileName: req.file.originalname,
+          },
+          {},
+          _statuscode.SUCCESS,
+          "Import Test Cases"
+        );
+      } else {
+        return handleError(
+          res,
+          jobResult.error || "File processing failed",
+          {
+            errorCount: jobResult.result?.errorCount || 0,
+            errors: jobResult.result?.errors || [],
+          },
+          {},
+          _statuscode.BAD_REQUEST,
+          "Import Test Cases"
+        );
+      }
+    } catch (error) {
+      // Clean up file if it exists
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
+      console.error(CONSTANT.TEST_CASE.FILE_UPLOAD_FAILED, errorMessage);
+
+      return handleError(
+        res,
+        errorMessage,
+        req.body,
+        {},
+        _statuscode.SERVER_ERROR,
+        "Import Test Cases"
+      );
+    }
+  },
+];
+
+export const checkImportStatus = async (req: Request, res: Response) => {
+  try {
+    const jobId = req.params.jobId;
+    if (!jobId) {
+      return handleError(
+        res,
+        "Job ID is required",
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Import Status"
+      );
+    }
+
+    const job = importQueue.getJob(jobId);
+    if (!job) {
+      return handleError(
+        res,
+        "Job not found",
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Import Status"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      "Import job status",
+      {
+        jobId: job.id,
+        status: job.status,
+        progress: job.progress,
+        result: job.result,
+        error: job.error,
+        fileName: job.originalFileName,
+        createdAt: job.createdAt,
+        updatedAt: job.updatedAt,
+      },
+      {},
+      _statuscode.SUCCESS,
+      "Import Status"
+    );
+  } catch (error) {
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
+    console.error("Error checking import status:", errorMessage);
+
+    return handleError(
+      res,
+      errorMessage,
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Import Status"
+    );
+  }
+};
+
+export const cleanupOldJobs = async (req: Request, res: Response) => {
+  try {
+    return handleSuccess(
+      res,
+      "Cleanup operation completed",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Cleanup Jobs"
+    );
+  } catch (error) {
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
+    return handleError(
+      res,
+      errorMessage,
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Cleanup Jobs"
+    );
+  }
+};
+
+function simpleUniqueId() {
+  return `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+}
