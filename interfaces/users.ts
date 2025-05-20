@@ -16,6 +16,7 @@ export interface IUser extends BaseModelAttributes {
   forgotToken?: string | null;
   forgotTokenExpiry?: Date | null;
   uniqueIdentifier?: string | null;
+  userType?: string | null;
 }
 
 export type UserAttributes = Optional<IUser, "id">;
@@ -35,8 +36,11 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   verificationTokenExpiry?: Date | null;
   forgotToken?: string | null;
   forgotTokenExpiry?: Date | null;
+  userType?: UserTypes | null;
   createdAt: Date | null;
   updatedAt: Date | null;
   deletedAt?: Date | null;
   uniqueIdentifier?: string | null;
 }
+
+export type UserTypes = "super_admin" | "client_admin" | "qa_user";

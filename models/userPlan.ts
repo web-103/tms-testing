@@ -23,7 +23,7 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: true,
-        field: "is_active",
+        field: "isActive",
         defaultValue: null,
       },
       createdAt: {

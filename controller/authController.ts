@@ -17,16 +17,18 @@ import {
   createUniqueIdentifier,
 } from "../utils/helper";
 import { sendEmail } from "../services/emailService";
-import { CONSTANT, slugDetails } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import models from "../models/index";
+import { Op } from "sequelize";
+import bcrypt from "bcryptjs";
 
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   const { firstName, lastName, email, password } = req.body;
   try {
     const role = await models.Roles.findOne({
       where: {
-        slug: slugDetails.CLIENT_ADMIN,
+        slug: USERTYPES.CLIENT_ADMIN,
       },
       attributes: ["id", "slug"],
     });
@@ -80,6 +82,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       email,
       password: hashedPassword,
       roleId,
+      userType: USERTYPES.CLIENT_ADMIN,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
     });
@@ -161,6 +164,25 @@ export const login = async (
       );
     }
 
+    if (user.clientId) {
+      const clientAdmin = await models.Users.findOne({
+        where: {
+          id: user.clientId,
+          [Op.or]: [{ isActive: false }, { deletedAt: { [Op.not]: null } }],
+        },
+      });
+
+      if (clientAdmin) {
+        return handleError(
+          res,
+          CONSTANT.AUTH.CLIENT_DEACTIVATED,
+          req.body,
+          {},
+          _statuscode.FORBIDDEN,
+          "Login"
+        );
+      }
+    }
     const isPasswordValid = await verifyPassword(password, user.password);
     if (!isPasswordValid) {
       return handleError(
@@ -212,6 +234,7 @@ export const login = async (
         firstName: user.firstName,
         lastName: user.lastName,
         roleId: user.roleId,
+        userType: user.userType,
       },
       permissions: permissions,
     };
@@ -328,7 +351,7 @@ export const forgotPassword = async (
     if (!user) {
       return handleError(
         res,
-        CONSTANT.AUTH.USER_NOT_FOUND,
+        CONSTANT.AUTH.USER_NOT_REGISTERED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -441,6 +464,94 @@ export const resetPassword = async (
       {},
       _statuscode.SERVER_ERROR,
       "Reset Password"
+    );
+  }
+};
+
+export const setPassword = async (
+  req: Request<{ token: string }, {}, ChangePasswordRequest>,
+  res: Response<{ message: string; success: boolean } | ErrorResponse>
+) => {
+  try {
+    const { token } = req.params;
+    const { currentPassword, newPassword } = req.body;
+
+    if (!token || !currentPassword || !newPassword) {
+      return handleError(
+        res,
+        CONSTANT.AUTH.TOKEN_AND_PASSWORD_REQUIRED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Set Password"
+      );
+    }
+
+    const user = await models.Users.findOne({
+      where: {
+        verificationToken: token,
+        deletedAt: null,
+      },
+      attributes: [
+        "id",
+        "password",
+        "verificationToken",
+        "verificationTokenExpiry",
+      ],
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        CONSTANT.AUTH.INVALID_TOKEN,
+        "",
+        {},
+        _statuscode.BAD_REQUEST,
+        "Set Password"
+      );
+    }
+
+    const isPasswordMatch = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+    if (!isPasswordMatch) {
+      return handleError(
+        res,
+        CONSTANT.AUTH.TEMP_PASSS_NOT_MATCH,
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Set Password"
+      );
+    }
+
+    const hashedNewPassword = await hashPassword(newPassword);
+
+    await user.update({
+      password: hashedNewPassword,
+      verificationToken: null,
+      isVerified: true,
+      verificationTokenExpiry: null,
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.AUTH.PASSWORD_RESET_SUCCESS,
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Set Password"
+    );
+  } catch (error: any) {
+    console.error("Set password error:", error);
+    return handleError(
+      res,
+      CONSTANT.AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Set Password"
     );
   }
 };

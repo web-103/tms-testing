@@ -1,0 +1,658 @@
+"""
+QA Test Automation AI Core Service
+
+This module implements the core AI functionality for:
+1. Generating BDD test cases from acceptance criteria
+2. Generating hierarchical module/suite/test case structures
+"""
+
+import json
+import logging
+import os
+from typing import Dict, List, Optional, Union
+
+from openai import OpenAI
+from groq import Groq
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+from fastapi.middleware.cors import CORSMiddleware
+
+# CORS
+# origins = [
+#     "http://localhost",
+#     "http://localhost:3000",
+#     "http://localhost:8000",
+#     "http://localhost:8001"
+# ]
+
+
+
+load_dotenv()
+
+# Setup logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# Initialize FastAPI app
+app = FastAPI(title="QA Test Automation AI Service")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+# Configure OpenAI API (or other LLM provider)
+# openai.api_key = os.getenv("OPENAI_API_KEY")
+# client = OpenAI(api_key = os.getenv("OPENAI_API_KEY"))
+client = Groq(api_key = os.getenv("GROQ_API_KEY"))
+# LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini")
+LLM_MODEL = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
+
+# --- Data Models ---
+
+class TestCaseGenerationRequest(BaseModel):
+    """Request model for generating a single test case"""
+    acceptance_criteria: str = Field(..., description="The acceptance criteria in natural language")
+    project_context: Dict = Field(default={}, description="Project, module and suite context")
+    tags: Optional[List[str]] = Field(default=None, description="Optional tags for the test case")
+    language: str = Field(default="python", description="Target language for code export")
+
+
+class TestStructureGenerationRequest(BaseModel):
+    """Request model for generating module + test suite + test cases structure"""
+    scenario_description: str = Field(..., description="Brief test scenario description")
+    project_id: str = Field(..., description="ID of the project")
+    project_name: Optional[str] = None
+
+
+class FeedbackRequest(BaseModel):
+    """Model for collecting feedback on generated tests"""
+    original_input: str
+    generated_output: Dict
+    rating: int = Field(..., ge=1, le=5)
+    comments: Optional[str] = None
+    corrections: Optional[Dict] = None
+
+
+# --- Core Logic for Test Case Generation ---
+
+def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, tags: Optional[List[str]] = None) -> str:
+    """
+    Create an optimized prompt for the LLM to generate BDD test cases
+    """
+    # Format project context for clarity
+    context_str = f"Project: {project_context.get('project_name', 'Unknown')}"
+    if 'module_name' in project_context:
+        context_str += f"\nModule: {project_context['module_name']}"
+    if 'suite_name' in project_context:
+        context_str += f"\nTest Suite: {project_context['suite_name']}"
+    
+    # Format tags
+    tags_str = ", ".join(tags) if tags else "None"
+    
+    prompt = f"""
+    You are an expert QA automation engineer. Based on the following acceptance criteria:
+    
+    {acceptance_criteria}
+    
+    Context Information:
+    {context_str}
+    Tags: {tags_str}
+    
+    Generate a complete BDD test case using Given-When-Then format.
+    Include:
+    1. Feature description
+    2. Scenario name
+    3. Given preconditions (all necessary setup steps)
+    4. When actions (user interactions)
+    5. Then expected outcomes (verifications)
+    6. Additional scenarios for edge cases if relevant
+    
+    Format the response as valid Gherkin BDD syntax.
+    """
+    return prompt
+
+
+def parse_bdd_response(raw_response: str) -> Dict:
+    """
+    Process the AI-generated response into structured BDD format
+    """
+    # Basic parsing of Gherkin syntax
+    lines = raw_response.strip().split("\n")
+    
+    feature = ""
+    scenarios = []
+    current_scenario = None
+    current_step_type = None
+    
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+            
+        if line.lower().startswith("feature:"):
+            feature = line[8:].strip()
+        elif line.lower().startswith("scenario:"):
+            if current_scenario:
+                scenarios.append(current_scenario)
+            current_scenario = {
+                "name": line[9:].strip(),
+                "given": [],
+                "when": [],
+                "then": [],
+                "and": [],
+                "but": []
+            }
+        elif line.lower().startswith("given "):
+            current_step_type = "given"
+            current_scenario["given"].append(line[6:].strip())
+        elif line.lower().startswith("when "):
+            current_step_type = "when"
+            current_scenario["when"].append(line[5:].strip())
+        elif line.lower().startswith("then "):
+            current_step_type = "then"
+            current_scenario["then"].append(line[5:].strip())
+        elif line.lower().startswith("and "):
+            if current_step_type:
+                current_scenario[current_step_type].append(line[4:].strip())
+        elif line.lower().startswith("but "):
+            if current_step_type:
+                current_scenario[current_step_type].append(line[4:].strip())
+    
+    # Add the last scenario if exists
+    if current_scenario:
+        scenarios.append(current_scenario)
+    
+    return {
+        "feature": feature,
+        "scenarios": scenarios
+    }
+
+
+def generate_test_code(structured_bdd: Dict, language: str = "c#") -> str:
+    """
+    Convert structured BDD into executable test code
+    """
+    if language == "c#" or language == "C#":
+        return generate_nunit_bdd_code(structured_bdd)
+    elif language == "python":
+        return generate_pytest_bdd_code(structured_bdd)
+    elif language == "java":
+        return generate_cucumber_java_code(structured_bdd)
+    elif language == "javascript":
+        return generate_cucumber_js_code(structured_bdd)
+    else:
+        raise ValueError(f"Unsupported language: {language}")
+
+
+def generate_pytest_bdd_code(bdd: Dict) -> str:
+    """Generate pytest-bdd compatible Python code"""
+    feature_name = bdd["feature"]
+    scenarios = bdd["scenarios"]
+    
+    code = f"""
+from pytest_bdd import scenario, given, when, then, parsers
+from pytest import fixture
+
+# Feature: {feature_name}
+"""
+    
+    for i, scenario in enumerate(scenarios):
+        scenario_name = scenario["name"]
+        # Convert spaces to underscores for function name
+        function_name = scenario_name.lower().replace(" ", "_").replace("-", "_")
+        
+        code += f"""
+@scenario('test_{function_name}.feature', '{scenario_name}')
+def test_{function_name}():
+    \"\"\"Test for: {scenario_name}\"\"\"
+    pass
+
+"""
+        # Add step definitions
+        for given_step in scenario["given"]:
+            code += f"""
+@given(parsers.parse('{given_step}'))
+def given_{given_step[:20].lower().replace(" ", "_").replace("'", "")}(context):
+    # TODO: Implement Given step
+    pass
+"""
+
+        for when_step in scenario["when"]:
+            code += f"""
+@when(parsers.parse('{when_step}'))
+def when_{when_step[:20].lower().replace(" ", "_").replace("'", "")}(context):
+    # TODO: Implement When step
+    pass
+"""
+
+        for then_step in scenario["then"]:
+            code += f"""
+@then(parsers.parse('{then_step}'))
+def then_{then_step[:20].lower().replace(" ", "_").replace("'", "")}(context):
+    # TODO: Implement Then step
+    pass
+"""
+    
+    return code
+
+
+def generate_cucumber_java_code(bdd: Dict) -> str:
+    """Generate Cucumber Java code"""
+    # Implementation similar to pytest but with Java syntax
+    return "// Java code generation not implemented yet"
+
+
+def generate_cucumber_js_code(bdd: Dict) -> str:
+    """Generate Cucumber JavaScript code"""
+    # Implementation similar to pytest but with JavaScript syntax
+    return "// JavaScript code generation not implemented yet"
+
+def generate_nunit_bdd_code(bdd: Dict) -> str:
+    """Generate NUnit and SpecFlow compatible C# code"""
+    feature_name = bdd["feature"]
+    scenarios = bdd["scenarios"]
+    
+    # Create a class name from the feature name
+    class_name = ''.join(word.capitalize() for word in feature_name.split())
+    if not class_name.endswith("Steps"):
+        class_name += "Steps"
+    
+    code = f"""using NUnit.Framework;
+using TechTalk.SpecFlow;
+using System;
+using System.Threading.Tasks;
+
+namespace TestAutomation.StepDefinitions
+{{
+    [Binding]
+    public class {class_name}
+    {{
+        private readonly ScenarioContext _scenarioContext;
+
+        public {class_name}(ScenarioContext scenarioContext)
+        {{
+            _scenarioContext = scenarioContext;
+        }}
+
+"""
+    
+    # Process each scenario
+    for i, scenario in enumerate(scenarios):
+        scenario_name = scenario["name"]
+        # Convert scenario name to a valid C# method name
+        function_name = ''.join(word.capitalize() for word in scenario_name.split())
+        function_name = ''.join(c for c in function_name if c.isalnum())
+        
+        code += f"""        [Test]
+        [Scenario("{scenario_name}")]
+        public void Test_{function_name}()
+        {{
+            // This method ties the test to the corresponding scenario in the feature file
+            // Steps are implemented separately below
+        }}
+
+"""
+        
+        # Add step definitions for this scenario
+        for given_step in scenario["given"]:
+            # Create a valid C# method name for the step
+            method_name = given_step[:20].lower().replace(" ", "_").replace("'", "")
+            method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+            
+            # Escape quotes in the step text
+            step_text = given_step.replace("\"", "\\\"")
+            
+            code += f"""        [Given(@"{step_text}")]
+        public void Given_{method_name}()
+        {{
+            // TODO: Implement Given step
+            throw new PendingStepException();
+        }}
+
+"""
+
+        for when_step in scenario["when"]:
+            # Create a valid C# method name for the step
+            method_name = when_step[:20].lower().replace(" ", "_").replace("'", "")
+            method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+            
+            # Escape quotes in the step text
+            step_text = when_step.replace("\"", "\\\"")
+            
+            code += f"""        [When(@"{step_text}")]
+        public void When_{method_name}()
+        {{
+            // TODO: Implement When step
+            throw new PendingStepException();
+        }}
+
+"""
+
+        for then_step in scenario["then"]:
+            # Create a valid C# method name for the step
+            method_name = then_step[:20].lower().replace(" ", "_").replace("'", "")
+            method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+            
+            # Escape quotes in the step text
+            step_text = then_step.replace("\"", "\\\"")
+            
+            code += f"""        [Then(@"{step_text}")]
+        public void Then_{method_name}()
+        {{
+            // TODO: Implement Then step
+            Assert.Fail("Step not yet implemented");
+        }}
+
+"""
+    
+    # Close class and namespace
+    code += """    }
+}"""
+    
+    return code
+# --- Core Logic for Module/Suite/Test Case Generation ---
+
+def generate_module_structure_prompt(scenario_description: str, project_context: Dict) -> str:
+    """
+    Create a prompt for generating module structure from brief scenario
+    """
+    prompt = f"""
+    You are an expert QA automation engineer. Based on the following test scenario:
+    
+    {scenario_description}
+    
+    Project: {project_context.get('project_name', 'Unknown Project')}
+    
+    Generate a complete test structure including:
+    1. An appropriate module name related to the primary functionality being tested
+    2. 3-5 logical test suites that would belong under this module
+    3. For each test suite, generate 3-7 specific test cases
+    
+    For each test case, include:
+    - Test case name (descriptive and specific)
+    - Brief description of what the test verifies
+    - Test steps in the format:
+      * Preconditions
+      * Actions
+      * Expected results
+    
+    Format the response as a structured JSON object with the following schema:
+    {{
+        "module": {{
+            "name": "string",
+            "description": "string"
+        }},
+        "test_suites": [
+            {{
+                "name": "string",
+                "description": "string",
+                "test_cases": [
+                    {{
+                        "name": "string",
+                        "description": "string",
+                        "preconditions": ["string"],
+                        "actions": ["string"],
+                        "expected_results": ["string"]
+                    }}
+                ]
+            }}
+        ]
+    }}
+    
+    Ensure comprehensive coverage of functionality, including edge cases and error scenarios.
+    """
+    return prompt
+
+
+def process_hierarchical_response(raw_response: str) -> Dict:
+    """
+    Process and validate the AI-generated hierarchical test structure
+    """
+    # Extract JSON from response (handles cases where model outputs additional text)
+    try:
+        # Try to find JSON in the response
+        json_start = raw_response.find('{')
+        json_end = raw_response.rfind('}') + 1
+        if json_start >= 0 and json_end > json_start:
+            json_str = raw_response[json_start:json_end]
+            structure = json.loads(json_str)
+        else:
+            # Fallback to treating the entire response as JSON
+            structure = json.loads(raw_response)
+    except json.JSONDecodeError as e:
+        logger.error(f"Failed to parse JSON response: {e}")
+        # Fallback extraction if not valid JSON
+        structure = extract_structure_from_text(raw_response)
+    
+    # Validate structure completeness
+    validate_module_structure(structure)
+    
+    return structure
+
+
+def extract_structure_from_text(text: str) -> Dict:
+    """
+    Fallback method to extract structure from text when JSON parsing fails
+    """
+    # This would implement heuristic parsing of the text output
+    # For brevity, returning a minimal structure
+    logger.warning("Using fallback text extraction - JSON parsing failed")
+    
+    return {
+        "module": {
+            "name": "Extracted Module",
+            "description": "Module extracted from text response"
+        },
+        "test_suites": [
+            {
+                "name": "Default Suite",
+                "description": "Suite extracted from text response",
+                "test_cases": [
+                    {
+                        "name": "Default Test Case",
+                        "description": "Extracted from non-JSON response",
+                        "preconditions": ["None"],
+                        "actions": ["None"],
+                        "expected_results": ["None"]
+                    }
+                ]
+            }
+        ]
+    }
+
+
+def validate_module_structure(structure: Dict) -> None:
+    """
+    Validate that the structure contains all required components
+    """
+    # Check for required keys
+    if "module" not in structure:
+        raise ValueError("Missing 'module' in generated structure")
+    if "test_suites" not in structure:
+        raise ValueError("Missing 'test_suites' in generated structure")
+    
+    # Check module
+    if "name" not in structure["module"]:
+        raise ValueError("Missing module name")
+        
+    # Check test suites
+    if not structure["test_suites"]:
+        raise ValueError("No test suites generated")
+        
+    for i, suite in enumerate(structure["test_suites"]):
+        if "name" not in suite:
+            raise ValueError(f"Missing name in test suite {i}")
+        if "test_cases" not in suite:
+            raise ValueError(f"Missing test cases in suite '{suite.get('name', i)}'")
+        
+        # Check test cases
+        for j, case in enumerate(suite["test_cases"]):
+            if "name" not in case:
+                raise ValueError(f"Missing name in test case {j} of suite '{suite.get('name', i)}'")
+
+
+def count_test_cases(structure: Dict) -> int:
+    """Count total number of test cases in the structure"""
+    return sum(len(suite.get("test_cases", [])) for suite in structure.get("test_suites", []))
+
+
+# --- API Endpoints ---
+
+@app.post("/api/test-cases/generate")
+async def generate_test_case(request: TestCaseGenerationRequest):
+    """
+    API endpoint for generating test cases from acceptance criteria
+    """
+    try:
+        # Generate prompt
+        prompt = generate_test_case_prompt(request.acceptance_criteria, request.project_context, request.tags)
+        
+        # Call LLM API
+        response = client.chat.completions.create(
+            model=LLM_MODEL,
+            messages=[
+                {"role": "system", "content": "You are a QA automation expert who specializes in writing BDD test cases."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.5,
+            max_tokens=2000
+        )
+        
+        raw_response = response.choices[0].message.content
+        
+        # Process response
+        structured_bdd = parse_bdd_response(raw_response)
+        
+        # Generate code
+        code = generate_test_code(structured_bdd, request.language)
+        
+        # Format BDD for preview
+        bdd_preview = format_bdd_for_preview(structured_bdd)
+        
+        return {
+            "bdd": structured_bdd,
+            "preview": bdd_preview,
+            "code": code,
+            "raw_response": raw_response  # For debugging
+        }
+    
+    except Exception as e:
+        logger.error(f"Error generating test case: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error generating test case: {str(e)}")
+
+
+def format_bdd_for_preview(bdd: Dict) -> str:
+    """Format BDD structure for preview display"""
+    feature = bdd["feature"]
+    scenarios = bdd["scenarios"]
+    
+    preview = f"Feature: {feature}\n\n"
+    
+    for scenario in scenarios:
+        preview += f"  Scenario: {scenario['name']}\n"
+        
+        for given in scenario["given"]:
+            preview += f"    Given {given}\n"
+            
+        for when in scenario["when"]:
+            preview += f"    When {when}\n"
+            
+        for then in scenario["then"]:
+            preview += f"    Then {then}\n"
+            
+        preview += "\n"
+        
+    return preview
+
+
+@app.post("/api/test-structure/generate")
+async def generate_test_structure(request: TestStructureGenerationRequest):
+    """
+    API endpoint for generating hierarchical test structure
+    """
+    try:
+        # Create project context
+        project_context = {
+            "project_id": request.project_id,
+            "project_name": request.project_name or f"Project {request.project_id}"
+        }
+        
+        # Generate prompt
+        prompt = generate_module_structure_prompt(request.scenario_description, project_context)
+        
+        # Call LLM API
+        response = client.chat.completions.create(
+            model=LLM_MODEL,
+            messages=[
+                {"role": "system", "content": "You are a QA automation expert who specializes in designing test structures."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.7,
+            max_tokens=4000
+        )
+        
+        raw_response = response.choices[0].message.content
+        
+        # Process response
+        structure = process_hierarchical_response(raw_response)
+        
+        # Prepare response data
+        response_data = {
+            "module": structure["module"],
+            "test_suites": structure["test_suites"],
+            "test_case_count": count_test_cases(structure),
+            "raw_response": raw_response  # For debugging
+        }
+        
+        return response_data
+    
+    except Exception as e:
+        logger.error(f"Error generating test structure: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error generating test structure: {str(e)}")
+
+
+@app.post("/api/feedback")
+async def collect_feedback(request: FeedbackRequest):
+    """
+    Collect feedback on generated tests for model improvement
+    """
+    try:
+        # In a real implementation, this would store data to a database
+        logger.info(f"Received feedback: {request.rating} stars")
+        
+        # Placeholder for database storage
+        feedback_record = {
+            "input": request.original_input,
+            "output": request.generated_output,
+            "rating": request.rating,
+            "comments": request.comments,
+            "corrections": request.corrections,
+            "timestamp": "current_timestamp"
+        }
+        
+        # TODO: Store in database
+        # await db.feedback.insert_one(feedback_record)
+        
+        # If corrections provided, add to fine-tuning dataset
+        if request.corrections:
+            # TODO: Implement fine-tuning dataset addition
+            # await add_to_fine_tuning_dataset(request.original_input, request.corrections)
+            pass
+        
+        return {"status": "feedback received"}
+    
+    except Exception as e:
+        logger.error(f"Error processing feedback: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error processing feedback: {str(e)}")
+
+
+# --- Main entry point ---
+
+if __name__ == "__main__":
+    import uvicorn
+    
+    # port = int(os.environ.get("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=8504)

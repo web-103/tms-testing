@@ -9,19 +9,19 @@ module.exports = {
         name: "Super Admin",
         slug: "super_admin",
         is_active: true,
-        description: "Super Admin",
+        description: "Has full access to all system features",
       },
       {
         name: "Client Admin",
         slug: "client_admin",
         is_active: true,
-        description: "Client Admin",
+        description: "Can manage users (QA) and settings",
       },
       {
         name: "QA",
-        slug: "qa",
+        slug: "qa_user",
         is_active: true,
-        description: "QA",
+        description: "Can test features and report bugs",
       },
     ];
     for (const role of roles) {

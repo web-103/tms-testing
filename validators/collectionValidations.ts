@@ -1,0 +1,70 @@
+import Joi from "joi";
+export const globalValidationSchema = {
+    name: Joi.string().trim().min(3).max(100).required().messages({
+        "string.base": "Project name must be a text",
+        "string.empty": "Project name is required",
+        "string.min": "Project name should be at least 3 character",
+        "string.max": "Project name should be at most 100 characters",
+        "any.required": "Project name is required",
+    }),
+    projectId: Joi.number().integer().positive().required().messages({
+        "number.base": "projectId must be a number",
+        "number.integer": "projectId must be an integer",
+        "number.positive": "projectId must be positive",
+        "any.required": "projectId is required",
+    }),
+}
+const createCollectionSchema = Joi.object({
+    name: globalValidationSchema.name,
+    projectId: globalValidationSchema.projectId
+});
+
+const updateCollectionSchema = Joi.object({
+    name: globalValidationSchema.name,
+});
+
+const createApiRequestSchema = Joi.object({
+    name: Joi.string().trim().optional().min(3).max(100).messages({
+        "string.base": "Name must be a text",
+        "string.empty": "Name is required",
+        "string.min": "Name should be at least 3 character",
+        "string.max": "Name should be at most 100 characters",
+        "any.required": "Name is required",
+    }),
+    method: Joi.string()
+        .valid("GET", "POST", "PUT", "DELETE", "PATCH")
+        .required()
+        .messages({
+            "any.required": "HTTP method is required",
+            "any.only": "Method must be one of GET, POST, PUT, DELETE, PATCH",
+        }),
+    url: Joi.string()
+        .uri({ allowRelative: false })
+        .required()
+        .messages({
+            "string.base": "URL must be a text",
+            "string.uri": "Must be a valid absolute URL",
+            "any.required": "URL is required",
+        }),
+    headers: Joi.object().unknown(true).optional().messages({
+        "object.base": "Headers must be an object",
+    }),
+    body: Joi.alternatives()
+        .try(Joi.object(), Joi.string().allow("").optional())
+        .optional()
+        .messages({
+            "alternatives.types": "Body must be a JSON object or string",
+        }),
+    queryParams: Joi.object().unknown(true).optional().messages({
+        "object.base": "Query parameters must be an object"
+    }),
+
+    collectionId: Joi.number().integer().positive().required().messages({
+        "number.base": "collectionId must be a number",
+        "number.integer": "collectionId must be an integer",
+        "number.positive": "collectionId must be positive",
+        "any.required": "collectionId is required",
+    }),
+});
+
+export { createCollectionSchema, updateCollectionSchema, createApiRequestSchema };

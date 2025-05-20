@@ -35,10 +35,10 @@ export const globalValidationSchema = {
       "string.min": "Password should be at least 8 characters",
     }),
 
-  roleId: Joi.string().required().messages({
-    "string.base": "Role ID must be a string",
-    "string.empty": "Role ID is required",
-    "any.required": "Role ID is required",
+  userType: Joi.string().required().messages({
+    "string.base": "userType must be a string",
+    "string.empty": "userType is required",
+    "any.required": "userType is required",
   }),
 
   phoneNumber: Joi.string().allow("").required().messages({
@@ -55,14 +55,14 @@ export const createUserSchema = Joi.object({
   lastName: globalValidationSchema.lastName,
   email: globalValidationSchema.email,
   password: globalValidationSchema.password,
-  roleId: globalValidationSchema.roleId,
+  userType: globalValidationSchema.userType,
   phoneNumber: globalValidationSchema.phoneNumber.optional(),
 });
 
 export const updateUserSchema = Joi.object({
   firstName: globalValidationSchema.firstName.optional(),
   lastName: globalValidationSchema.lastName.optional(),
-  roleId: globalValidationSchema.roleId.optional(),
+  userType: globalValidationSchema.userType.optional(),
   phoneNumber: globalValidationSchema.phoneNumber.optional(),
   isActive: Joi.boolean().allow(true, false).optional(),
 })
