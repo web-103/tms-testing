@@ -70,6 +70,12 @@ export default function (sequelize: Sequelize): typeof ApiRequestModel {
                 allowNull: true,
                 field: 'deleted_at',
             },
+            isSave: {
+                type: DataTypes.BOOLEAN,  // or DataTypes.JSON if supported
+                allowNull: false,
+                field: "is_save",
+                defaultValue: false
+            },
         }, {
         sequelize,
         tableName: 'api_requests',

@@ -147,4 +147,13 @@ DB.Plan.hasMany(DB.UserPlans, {
   foreignKey: 'planId',
   as: 'userPlans',
 });
+
+DB.Collections.hasMany(DB.ApiRequest, {
+  foreignKey: "collectionId",
+});
+
+DB.ApiRequest.belongsTo(DB.Collections, {
+  foreignKey: 'collectionId'
+});
+
 export default DB;

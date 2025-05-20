@@ -6,7 +6,7 @@ export interface ApiRequestAttributes {
     method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
     url: string;
     headers?: object | null;
-    body?: object | null;
+    body?: object | string | null;
     collectionId: number;
     createdBy: number;
     responseBody?: object | null;
@@ -14,6 +14,7 @@ export interface ApiRequestAttributes {
     createdAt?: Date;
     updatedAt?: Date;
     deletedAt?: Date | null;
+    isSave?: boolean;
 }
 
 export class ApiRequestModel extends Model<ApiRequestAttributes> implements ApiRequestAttributes {
@@ -27,7 +28,7 @@ export class ApiRequestModel extends Model<ApiRequestAttributes> implements ApiR
     public body: object | null;
     public collectionId!: number;
     public createdBy!: number;
-
+    public isSave: boolean;
     public readonly createdAt!: Date;
     public readonly updatedAt!: Date;
     public deletedAt!: Date | null;

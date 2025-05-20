@@ -67,4 +67,24 @@ const createApiRequestSchema = Joi.object({
     }),
 });
 
-export { createCollectionSchema, updateCollectionSchema, createApiRequestSchema };
+const updateApiRequestSchema = Joi.object({
+    isSave: Joi.boolean()
+        .required()
+        .messages({
+            "any.required": "isSave is required",
+        }),
+    responseBody: Joi.alternatives()
+        .try(Joi.object(), Joi.string().allow("").optional())
+        .required()
+        .messages({
+            "alternatives.types": "Response body must be a JSON object or string",
+        }),
+    responseStatus: Joi.number().integer().positive().required().messages({
+        "number.base": "responseStatus must be a number",
+        "number.integer": "responseStatus must be an integer",
+        "number.positive": "responseStatus must be positive",
+        "any.required": "responseStatus is required",
+    }),
+});
+
+export { createCollectionSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema };
