@@ -15,7 +15,7 @@ import models from "../models/index";
 import { PaginationParams } from "../types/plan";
 import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
-import { UserTypes } from "interfaces/users";
+import { UserTypes } from "../interfaces/users";
 import axios from "axios";
 import dotenv from "dotenv";
 
