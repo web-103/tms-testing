@@ -156,4 +156,9 @@ DB.ApiRequest.belongsTo(DB.Collections, {
   foreignKey: 'collectionId'
 });
 
+DB.Projects.belongsTo(DB.Users, {
+  foreignKey: 'createdBy',
+  as: 'user', // alias used in your include
+});
+
 export default DB;
