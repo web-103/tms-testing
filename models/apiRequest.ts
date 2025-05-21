@@ -47,7 +47,16 @@ export default function (sequelize: Sequelize): typeof ApiRequestModel {
                 allowNull: true,
                 field: "response_status"
             },
-
+            responseTime: {
+                type: DataTypes.INTEGER,
+                allowNull: true,
+                field: "response_time"
+            },
+            responseSize: {
+                type: DataTypes.INTEGER,
+                allowNull: true,
+                field: "response_size"
+            },
             createdBy: {
                 type: DataTypes.BIGINT,
                 allowNull: false,

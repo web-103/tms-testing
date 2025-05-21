@@ -11,6 +11,8 @@ export interface ApiRequestAttributes {
     createdBy: number;
     responseBody?: object | null;
     responseStatus?: number | null;
+    responseTime?: number | null;
+    responseSize?: number | null;
     createdAt?: Date;
     updatedAt?: Date;
     deletedAt?: Date | null;
@@ -25,6 +27,8 @@ export class ApiRequestModel extends Model<ApiRequestAttributes> implements ApiR
     public headers!: object | null;
     public responseBody!: object | null;
     public responseStatus!: number | null;
+    public responseTime!: number | null;
+    public responseSize!: number | null;
     public body: object | null;
     public collectionId!: number;
     public createdBy!: number;

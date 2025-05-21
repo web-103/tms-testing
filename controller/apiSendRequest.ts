@@ -130,9 +130,9 @@ export const createApiRequest = async (
             return handleSuccess(
                 res,
                 axiosResponse.data.message,
-                { api_send_requestId: insertedId, ...axiosResponse.data, responseTimeMs, responseDataSize },
+                { status: axiosResponse.status, api_send_requestId: insertedId, ...axiosResponse.data, responseTimeMs, responseDataSize },
                 {},
-                axiosResponse.status,
+                200,
                 ''
             );
         } catch (err: any) {
@@ -147,10 +147,10 @@ export const createApiRequest = async (
             const responseDataSize = Buffer.byteLength(JSON.stringify(err.response.data.response || err.response.data), 'utf8');
             return handleError(
                 res,
-                { responseTimeMs, responseDataSize, ...(err.response.data.response || err.response.data) },
+                { status: err.response.data.status, responseTimeMs, responseDataSize, ...(err.response.data.response || err.response.data) },
                 err.response.data.response || err.response.data,
                 "",
-                err.response.data.status,
+                200,
                 ''
             );
         }
@@ -173,7 +173,7 @@ export const updateIsSaveRequest = async (
     res: Response
 ) => {
     const { requesId } = req.params;
-    const { isSave, responseBody, responseStatus } = req.body;
+    const { isSave, responseBody, responseStatus, name } = req.body;
     const checkRequest = await models.ApiRequest.findOne({
         where: {
             id: requesId
@@ -191,7 +191,7 @@ export const updateIsSaveRequest = async (
     }
 
     const [affectedRows, [updatedCollection]] = await models.ApiRequest.update(
-        { isSave, responseBody, responseStatus },
+        req.body,
         {
             where: {
                 id: +requesId,

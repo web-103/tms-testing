@@ -66,6 +66,14 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
       },
+      response_time: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+      },
+      response_size: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+      },
       is_save: {
         type: Sequelize.BOOLEAN, // or DataTypes.JSON if supported
         allowNull: false,
