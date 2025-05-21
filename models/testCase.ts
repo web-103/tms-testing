@@ -107,6 +107,22 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
         type: DataTypes.TEXT,
         allowNull: false,
       },
+      testCaseType: {
+        type: DataTypes.ENUM("MANUAL", "AI", "IMPORTED"),
+        allowNull: true,
+        defaultValue: "",
+        field: "test_case_type",
+      },
+      testCaseResult: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        field: "test_case_result",
+      },
+      testCodeResult: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        field: "test_code_result",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

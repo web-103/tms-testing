@@ -18,7 +18,6 @@ import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
-import dotenv from "dotenv";
 
 /**
  * Create a new user with:
@@ -731,31 +730,6 @@ export const getAllTags = async (
 //     );
 //   }
 // }
-export const generate_test_case = async (req: Request, res: Response) => {
-  try {
-    const fastApiBaseUrl = process.env.AI_BASE_URL;
-
-    const response = await axios.post(
-      `${fastApiBaseUrl}/api/test-cases/generate`,
-      // input: "Hello from Node.js",
-      req.body
-    );
-
-    // Send FastAPI's response back to the client
-    // res.status(200).json({
-    //   message: "Success",
-    //   fastapi_response: response.data,
-    // });
-    res.status(200).json(response.data);
-  } catch (err: unknown) {
-    console.error("Error calling FastAPI:", err);
-
-    res.status(500).json({
-      message: "Internal Server Error",
-      error: err,
-    });
-  }
-};
 
 export const generate_test_structure = async (req: Request, res: Response) => {
   try {

@@ -277,3 +277,58 @@ export const getCollectionsByProjectId = async (req: Request, res: Response) => 
         );
     }
 };
+
+export const getCollectionDetails = async (req: Request, res: Response) => {
+    try {
+        const { collectionId } = req.params;
+
+        if (!collectionId) {
+            return handleError(
+                res,
+                "Collection ID is required",
+                {},
+                {},
+                _statuscode.BAD_REQUEST,
+                "Collection ID is required"
+            );
+        }
+
+        const collections = await models.Collections.findOne({
+            where: {
+                id: +collectionId,
+                deletedAt: null
+            },
+            include: [
+                {
+                    model: models.ApiRequest,
+                    where: {
+                        deletedAt: null,
+                        isSave: true
+                    },
+                }
+            ],
+
+            order: [["name", "ASC"]],
+            logging: true
+        });
+
+        return handleSuccess(
+            res,
+            "Fetched collections successfully",
+            collections,
+            {},
+            _statuscode.SUCCESS,
+            "Fetched collections successfully"
+        );
+    } catch (error) {
+        console.error("Error fetching collections", error);
+        return handleError(
+            res,
+            `${CONSTANT.INTERNAL_SERVER_ERROR} - Fetch Collections`,
+            {},
+            {},
+            _statuscode.ERROR,
+            "Fetch Collections"
+        );
+    }
+};

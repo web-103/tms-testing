@@ -6,6 +6,7 @@ import i18n from "i18n";
 import path from "path";
 import nodemailer from "nodemailer";
 import http from "http";
+import fileUpload from 'express-fileupload';
 
 import apiRouter from "./routes";
 import { rateLimiterMiddleware } from "./middlewares/rateLimitMiddleware";
@@ -14,6 +15,17 @@ import redisClient from "./utils/redis";
 const app = express(); // Create an instance of the Express application
 app.use(cors());
 
+app.use(
+  fileUpload({
+    useTempFiles: true, // Use temporary files for uploads
+    tempFileDir: "temp", // Directory for temporary files
+    limits: {
+      fileSize: 5 * 1024 * 1024, // Set file size limit to 5MB
+    },
+    preserveExtension: true
+  })
+);
+app.use(express.static(__dirname + "/temp"));
 // JSON parser for request bodies
 app.use(
   bodyParser.json({
