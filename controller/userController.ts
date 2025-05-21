@@ -18,6 +18,7 @@ import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
+import { Op, where } from "sequelize";
 
 /**
  * Create a new user with:
@@ -139,12 +140,18 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
+    
+    let whereCondition: any = { deletedAt: null };
+
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.clientId = req.user.id;
+    }
+    
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
       where: {
         id,
-        deletedAt: null,
-        clientId: req.user.id,
+       ...whereCondition
       },
     });
 
@@ -304,12 +311,16 @@ export const getUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    // Find user by ID (excluding deleted users)
+    let whereCondition: any = { deletedAt: null };
+
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.clientId = req.user.id;
+    }
+    
     const user = await models.Users.findOne({
       where: {
         id: id,
-        deletedAt: null,
-        clientId: req.user.id,
+       ...whereCondition
       },
     });
 
@@ -543,7 +554,7 @@ export const listUsers = async (
       isActive: true,
     };
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN || req.user.userType === USERTYPES.SUPER_ADMIN) {
       whereCondition.clientId = req.user.id;
     }
 
@@ -602,32 +613,83 @@ export const generateQAReport = async (req: Request, res: Response) => {
         "isActive",
         "createdAt",
       ],
+      raw: true,
     });
 
-    const projectCount = await models.Projects.count({
-      where: {
-        deletedAt: null,
-        createdBy: req.user.id,
-      },
-    });
+    const enrichedQaData = await Promise.all(
+      findQa.map(async (qa) => {
+        const projectCount = await models.Projects.count({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+          },
+        });
 
-    const testCaseCount = await models.TestCase.count({
-      where: {
-        deletedAt: null,
-        createdBy: req.user.id,
-      },
-    });
+        const whereCondition = {
+          deletedAt: null,
+          [Op.or]: [
+            { createdBy: req.user.id },
+            {
+              assignUser: {
+                [Op.contains]: [req.user.id],
+              },
+            },
+          ],
+        };
+
+        const testCases = await models.TestCase.findAll({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+            testCaseType: {
+              [Op.in]: ["MANUAL", "AI"],
+            },
+          },
+          include: [
+            {
+              model: models.Projects,
+              as: "projects",
+              required: true,
+              where: whereCondition,
+            },
+          ],
+          attributes: ["testCaseType"],
+          raw: true,
+        });
+
+        const testCaseManualCount = testCases.filter(
+          (tc) => tc.testCaseType === "MANUAL"
+        ).length;
+        const testCaseAICount = testCases.filter(
+          (tc) => tc.testCaseType === "AI"
+        ).length;
+
+        const apirunCount = await models.ApiRequest.count({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+          },
+        });
+        return {
+          ...qa,
+          projectCount,
+          testCaseManualCount,
+          testCaseAICount,
+          apirunCount,
+        };
+      })
+    );
+
     return handleSuccess(
       res,
       CONSTANT.USER.USER_CREATION_SUCCESS,
-      { findQa, projectCount, testCaseCount },
+      { findQa: enrichedQaData },
       {},
       _statuscode.CREATED,
       "Create Qa Report"
     );
   } catch (error) {
     console.log("error", error);
-
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
