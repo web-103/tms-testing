@@ -7,7 +7,7 @@ export interface ITestCase extends BaseModelAttributes {
   expectedOutcome: string;
   actualResult?: string;
   testCaseIdentifier?: string;
-  testSuiteId:string
+  testSuiteId: string;
   isActive: boolean;
   isCompleted: boolean;
   moduleId: number;
@@ -17,6 +17,9 @@ export interface ITestCase extends BaseModelAttributes {
   steps: number;
   tagsId: number;
   title: string;
+  testCaseType: "MANUAL" | "AI" | "IMPORTED";
+  testCaseResult?: string;
+  testCodeResult?: string;
 }
 
 export type TestCaseAttributes = Optional<ITestCase, "id">;
@@ -32,7 +35,7 @@ export class TestCaseModel
   expectedOutcome: string | null;
   actualResult?: string;
   testCaseIdentifier?: string;
-  testSuiteId:string;
+  testSuiteId: string;
   id: number | null;
   isActive: boolean | null;
   isCompleted: boolean | null;
@@ -43,5 +46,8 @@ export class TestCaseModel
   steps: number | null;
   tagsId: number | null;
   title: string | null;
+  testCaseType!: "MANUAL" | "AI" | "IMPORTED";
+  testCaseResult?: string;
+  testCodeResult?: string;
   updatedAt: Date | null;
 }
