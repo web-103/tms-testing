@@ -1,5 +1,37 @@
 import Joi from "joi";
 
+export const globalTestCaseValidationSchema = {
+  acceptance_criteria: Joi.string().required().messages({
+    "string.base": "Acceptance criteria must be a string",
+    "string.empty": "Acceptance criteria is required",
+    "any.required": "Acceptance criteria is required",
+  }),
+
+  project_context: Joi.object({
+    suite_id: Joi.string().required().messages({
+      "string.base": "Suite ID must be a string",
+      "string.empty": "Suite ID is required",
+      "any.required": "Suite ID is required",
+    }),
+  })
+    .required()
+    .messages({
+      "object.base": "Project context must be an object",
+      "any.required": "Project context is required",
+    }),
+
+  tags: Joi.array().items(Joi.string()).messages({
+    "array.base": "Tags must be an array",
+    "string.base": "Each tag must be a string",
+  }),
+
+  language: Joi.string().required().messages({
+    "string.base": "Language must be a string",
+    "string.empty": "Language is required",
+    "any.required": "Language is required",
+  }),
+};
+
 const createTestCaseSchema = Joi.object()
   .keys({
     // projectId: Joi.number().required().min(1),
@@ -40,4 +72,11 @@ const updateTestCaseSchema = Joi.object()
   .required()
   .min(1);
 
-export { createTestCaseSchema, updateTestCaseSchema };
+const generateTestCaseSchema = Joi.object({
+  acceptance_criteria: globalTestCaseValidationSchema.acceptance_criteria,
+  project_context: globalTestCaseValidationSchema.project_context,
+  tags: globalTestCaseValidationSchema.tags,
+  language: globalTestCaseValidationSchema.language,
+});
+
+export { createTestCaseSchema, updateTestCaseSchema, generateTestCaseSchema };

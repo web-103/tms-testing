@@ -17,6 +17,7 @@ import multer from "multer";
 import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
 import path from "path";
+import axios from "axios";
 
 declare global {
   namespace Express {
@@ -695,3 +696,82 @@ export const cleanupOldJobs = async (req: Request, res: Response) => {
 function simpleUniqueId() {
   return `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
 }
+
+export const generate_test_case = async (req: Request, res: Response) => {
+  try {
+    const fastApiBaseUrl = process.env.AI_BASE_URL;
+
+    const existingTestSuits = await models.TestSuites.findOne({
+      where: {
+        id: +req.body.project_context.suite_id,
+        deletedAt: null,
+      },
+    });
+
+    if (!existingTestSuits) {
+      return handleError(
+        res,
+        CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Generate Test Case"
+      );
+    }
+
+    const isModuleExist = await models.Modules.findOne({
+      where: {
+        id: existingTestSuits.moduleId,
+        deletedAt: null,
+      },
+      include: [{ model: models.Projects, as: "project" }],
+    });
+
+    if (!isModuleExist) {
+      return handleError(
+        res,
+        CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Generate Test Case"
+      );
+    }
+
+    req.body = {
+      ...req.body,
+      project_context: {
+        suite_id: existingTestSuits.id,
+        project_id: isModuleExist.project.id,
+        module_id: isModuleExist.id,
+        project_name: isModuleExist.project.name,
+        module_name: isModuleExist.name,
+        suite_name: existingTestSuits.name,
+      },
+    };
+
+    const response = await axios.post(
+      `${fastApiBaseUrl}/api/test-cases/generate`,
+      req.body
+    );
+
+    return handleSuccess(
+      res,
+      "Generate test case successfully",
+      response.data,
+      {},
+      _statuscode.SUCCESS,
+      "Generate Test Case"
+    );
+  } catch (err: unknown) {
+    console.error("Error calling FastAPI:", err);
+    return handleError(
+      res,
+      _getError(err),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Generate Test Case"
+    );
+  }
+};

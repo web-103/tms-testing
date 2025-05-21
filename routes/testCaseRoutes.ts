@@ -8,10 +8,12 @@ import {
   deleteTestCase,
   viewTestCase,
   importTestCasesFromCSV,
+  generate_test_case,
 } from "../controller/testCaseController";
 import {
   createTestCaseSchema,
   updateTestCaseSchema,
+  generateTestCaseSchema,
 } from "../validators/index";
 const router = Router();
 
@@ -36,5 +38,12 @@ router.delete("/delete-test-case/:id", authenticate(), deleteTestCase);
 router.get("/:id", authenticate(), viewTestCase);
 
 router.post("/import", authenticate(), importTestCasesFromCSV);
+
+router.post(
+  "/generate-test-case",
+  authenticate(),
+  validateRequest(generateTestCaseSchema),
+  generate_test_case
+);
 
 export default router;

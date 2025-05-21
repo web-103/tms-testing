@@ -10,8 +10,7 @@ import {
   generateQAReport,
   changePassword,
   listUsers,
-  generate_test_case,
-  generate_test_structure
+  generate_test_structure,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -62,8 +61,6 @@ router.get("/", authenticate(), getAllUsers);
 
 router.get("/qa/generate-report", authenticate(), generateQAReport);
 
-router.post('/generate-test-case', generate_test_case);
+router.post("/generate-test-structure", generate_test_structure);
 
-router.post('/generate-test-structure', generate_test_structure);
-
-export default router;  
+export default router;
