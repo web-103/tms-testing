@@ -120,3 +120,61 @@ export const _upload = async (filePath: any): Promise<UploadResult> => {
     };
   }
 };
+
+export const _uploadLocal = async (filePath: any): Promise<UploadResult> => {
+  try {
+    const fileName = Math.floor(
+      1000000000 + Math.random() * 9000000000
+    ).toString();
+    const sampleFile = filePath;
+
+    // Check if the file size exceeds the maximum allowed size
+    if (sampleFile.size > Number(process.env.MAX_FILE_SIZE) * 1024 * 1024) {
+      return {
+        status: 0,
+        message: `Max file size is ${process.env.MAX_FILE_SIZE} MB`,
+      };
+    }
+
+    // Determine the file extension from the MIME type
+    const fileExtension = sampleFile.mimetype;
+    const extension = sampleFile.mimetype.split("/")[1];
+
+    // Create a temporary directory path for file storage
+    const imagePath = path.join(__dirname, `../temp_upload`);
+    fs.mkdirSync(imagePath, { recursive: true });
+
+    // Development environment: Save file locally
+    const localFilePath = path.join(
+      __dirname,
+      `../temp/${fileName}.${extension}`
+    );
+
+    return new Promise<UploadResult>((resolve) => {
+      sampleFile.mv(localFilePath, (err: any) => {
+        if (err) {
+          console.log("Error moving file:", err);
+          resolve({
+            status: 0,
+            rese: `${process.env.URL}/${fileName}.${extension}`,
+            name: `${fileName}.${extension}`,
+            extension: fileExtension,
+          });
+        } else {
+          resolve({
+            status: 1,
+            rese: `${process.env.URL}/${fileName}.${extension}`,
+            name: `${fileName}.${extension}`,
+            extension: fileExtension,
+          });
+        }
+      });
+    });
+  } catch (error) {
+    console.log("Error in upload function:", error);
+    return {
+      status: 0,
+      error: error,
+    };
+  }
+};
