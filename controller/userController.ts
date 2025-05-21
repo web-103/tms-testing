@@ -16,7 +16,7 @@ import models from "../models/index";
 import { PaginationParams } from "../types/plan";
 import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
-import { UserTypes } from "interfaces/users";
+import { UserTypes } from "../interfaces/users";
 import axios from "axios";
 import dotenv from "dotenv";
 
@@ -60,6 +60,17 @@ export const createUser = async (req: Request, res: Response) => {
     const tokenExpiry = new Date();
 
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
+
+    if (existingUser && !existingUser.userType) {
+      return handleError(
+        res,
+        "User type not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create User Admin"
+      );
+    }
 
     const newUser = await models.Users.create({
       firstName,

@@ -1,4 +1,4 @@
-import { UserTypes } from "interfaces/users";
+import { UserTypes } from "../interfaces/users";
 
 export interface CreatePlanRequest {
   name: string;

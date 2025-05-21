@@ -26,25 +26,6 @@ import bcrypt from "bcryptjs";
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   const { firstName, lastName, email, password } = req.body;
   try {
-    const role = await models.Roles.findOne({
-      where: {
-        slug: USERTYPES.CLIENT_ADMIN,
-      },
-      attributes: ["id", "slug"],
-    });
-
-    if (!role) {
-      return handleError(
-        res,
-        "Client Admin role not found",
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Register"
-      );
-    }
-    const roleId = role?.id;
-
     // Check existing user
     const existing = await models.Users.findOne({
       where: { email, deletedAt: null },
@@ -81,7 +62,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       lastName,
       email,
       password: hashedPassword,
-      roleId,
+      roleId: 0,
       userType: USERTYPES.CLIENT_ADMIN,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
