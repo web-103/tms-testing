@@ -20,10 +20,7 @@ export const globalTestCaseValidationSchema = {
       "any.required": "Project context is required",
     }),
 
-  tags: Joi.array().items(Joi.string()).messages({
-    "array.base": "Tags must be an array",
-    "string.base": "Each tag must be a string",
-  }),
+  tags: Joi.string().optional(),
 
   language: Joi.string().required().messages({
     "string.base": "Language must be a string",
@@ -46,7 +43,7 @@ const createTestCaseSchema = Joi.object()
     isCompleted: Joi.boolean().allow(true, false).optional(),
     statusPriorityId: Joi.number().required(),
     // steps: Joi.number().optional().min(1),
-    tagsId: Joi.number().required(),
+    tagsId: Joi.number().optional(),
     title: Joi.string().required(),
   })
   .required()
@@ -104,11 +101,6 @@ const saveGeneratedTestCaseSchema = Joi.object({
   statusPriorityId: Joi.number().required().messages({
     "number.base": "Status Priority ID must be a number",
     "any.required": "Status Priority ID is required",
-  }),
-
-  tagsId: Joi.number().required().messages({
-    "number.base": "Tags ID must be a number",
-    "any.required": "Tags ID is required",
   }),
 
   testCaseResult: Joi.string().required().messages({
