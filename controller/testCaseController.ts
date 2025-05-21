@@ -17,6 +17,7 @@ import multer from "multer";
 import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
 import path from "path";
+import { Op } from "sequelize";
 
 declare global {
   namespace Express {
@@ -254,6 +255,18 @@ export const viewTestCase = async (
   try {
     const { id } = req.params;
 
+    const whereCondition = {
+      deletedAt: null,
+      [Op.or]: [
+        { createdBy: req.user.id },
+        {
+          assignUser: {
+            [Op.contains]: [req.user.id],
+          },
+        },
+      ],
+    };
+
     const testCase = await models.TestCase.findOne({
       where: {
         id,
@@ -268,11 +281,13 @@ export const viewTestCase = async (
             {
               model: models.Modules,
               as: "modules",
+              required: true,
               include: [
                 {
                   model: models.Projects,
                   as: "project",
                   exclude: ["assignUser"],
+                  where: whereCondition,
                 },
               ],
             },
@@ -335,6 +350,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
         id,
         deletedAt: null,
       },
+      include: getTestCaseAccessInclude(userId),
     });
 
     if (!testCaseToUpdate) {
@@ -417,6 +433,7 @@ export const deleteTestCase = async (req: Request, res: Response) => {
         id,
         deletedAt: null,
       },
+      include: getTestCaseAccessInclude(req.user?.id),
     });
 
     if (!testCase) {
@@ -459,6 +476,29 @@ export const deleteTestCase = async (req: Request, res: Response) => {
     );
   }
 };
+
+export function getTestCaseAccessInclude(userId: string | number) {
+  const TestCaseAccessCondition = {
+    deletedAt: null,
+    [Op.or]: [
+      { createdBy: userId },
+      {
+        assignUser: {
+          [Op.contains]: [userId],
+        },
+      },
+    ],
+  };
+
+  return [
+    {
+      model: models.Projects,
+      as: "projects",
+      where: TestCaseAccessCondition,
+      required: true,
+    },
+  ];
+}
 
 // Configure multer for file upload
 const upload = multer({
