@@ -6,6 +6,6 @@ const router = Router();
 
 router.get("/", authenticate(), getDashboardCounts);
 
-// router.get("/:id", authenticate(), getDashboardProjectCounts);
+router.get("/:id", authenticate(), getDashboardProjectCounts);
 
 export default router;

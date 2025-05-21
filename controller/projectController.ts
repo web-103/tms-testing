@@ -211,23 +211,25 @@ export const viewProject = async (
       deletedAt: null,
     };
 
-    if (req.user.userType === USERTYPES.QA) {
-      whereCondition[Op.or] = [
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      if (req.user.userType === USERTYPES.QA) {
+        whereCondition[Op.or] = [
+          {
+            assignUser: {
+              [Op.contains]: [req.user.id],
+            },
           },
-        },
-      ];
-    } else {
-      whereCondition[Op.or] = [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
+        ];
+      } else {
+        whereCondition[Op.or] = [
+          { createdBy: req.user.id },
+          {
+            assignUser: {
+              [Op.contains]: [req.user.id],
+            },
           },
-        },
-      ];
+        ];
+      }
     }
 
     const project = await models.Projects.findOne({
@@ -278,9 +280,11 @@ export const deleteProject = async (
 
     let whereCondition: any = {
       deletedAt: null,
-      createdBy: req.user.id,
     };
 
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.createdBy = req.user.id;
+    }
     const project = await models.Projects.findOne({
       where: {
         ...whereCondition,
@@ -347,8 +351,14 @@ export const updateProject = async (
       ? assignUser.map((u) => Number(u))
       : undefined;
 
+    let whereCondition: any = {
+      deletedAt: null,
+    };
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.createdBy = req.user.id;
+    }
     const project = await models.Projects.findOne({
-      where: { id, createdBy: req.user.id, deletedAt: null },
+      where: { id, ...whereCondition },
     });
 
     if (!project) {
