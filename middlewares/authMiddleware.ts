@@ -5,6 +5,7 @@ import { _statuscode } from "../utils/helper";
 import { MIDDLEWARE } from "../utils/constant";
 import models from "../models/index";
 import { Op } from "sequelize";
+import { UserTypes } from "../interfaces/users";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -14,6 +15,7 @@ declare module "express-serve-static-core" {
       email: string;
       roleId: string;
       isAdmin: boolean;
+      userType: UserTypes;
     };
   }
 }
@@ -88,16 +90,14 @@ export const authenticate = () => {
         email: user.email,
         roleId: user?.roleId?.toString(),
         isAdmin: false,
+        userType: user?.userType,
       };
 
-      const isAdmin = await models.Roles.findOne({
-        where: {
-          id: user.roleId,
-          deletedAt: null,
-        },
-      });
-
-      if (!isAdmin || isAdmin.slug === undefined || isAdmin.slug === null) {
+      if (
+        !user.userType ||
+        user.userType === undefined ||
+        user.userType === null
+      ) {
         return handleError(
           res,
           "User role not found",
@@ -108,7 +108,7 @@ export const authenticate = () => {
         );
       }
 
-      if (isAdmin?.slug == "super_admin") {
+      if (user.userType == "super_admin") {
         req.user.isAdmin = true;
         return next();
       }
@@ -153,7 +153,7 @@ export const authenticate = () => {
             required: true,
             where: {
               deletedAt: null,
-              roleId: isAdmin.id,
+              // roleId: isAdmin.id,
             },
           },
         ],

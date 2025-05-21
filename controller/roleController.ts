@@ -1,13 +1,9 @@
 import { Request, Response } from "express";
-import {
-
-  handleSuccess,
-  handleError,
-} from "../utils/responseHandler";
+import { handleSuccess, handleError } from "../utils/responseHandler";
 import { CreateRoleRequest, UpdateRoleRequest } from "../types/roles";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
-import { AUTH, CONSTANT } from "../utils/constant";
+import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import models from "../models/index";
 import { PaginationParams } from "types/projects";
 
@@ -38,10 +34,11 @@ export const createRole = async (
 
     const newRole = await models.Roles.create({
       name,
-      description,
+      description: description || "",
       slug: name.replace(/\s+/g, "_"),
       displayRegister: false,
       displayLogin: false,
+      createdBy: req.user.id,
     });
 
     return handleSuccess(
@@ -74,7 +71,7 @@ export const getRoles = async (
     const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
-    let whereCondition = {
+    let whereCondition: { [key: string]: any } = {
       deletedAt: null,
     };
 
@@ -88,7 +85,16 @@ export const getRoles = async (
         ...searchValue,
       };
     }
+    const roleSlug = await models.Roles.findOne({
+      where: {
+        slug: req.user.userType,
+      },
+      attributes: ["id", "slug"],
+    });
 
+    if (roleSlug.slug === USERTYPES.CLIENT_ADMIN) {
+      whereCondition.createdBy = req.user.id;
+    }
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
@@ -243,21 +249,64 @@ export const deleteRole = async (
       );
     }
 
-    const usersWithRole = await models.RolePermissions.findOne({
-      where: {
-        roleId: id,
-      },
-    });
+    if (isRoleExists.slug === USERTYPES.SUPER_ADMIN) {
+      const count = await models.Roles.count({
+        where: {
+          deletedAt: null,
+          slug: USERTYPES.SUPER_ADMIN,
+        },
+      });
 
-    if (usersWithRole) {
-      return handleError(
-        res,
-        CONSTANT.ROLE.ROLE_ALREADY_ASSIGNED,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Delete Role"
-      );
+      if (count <= 1) {
+        return handleError(
+          res,
+          CONSTANT.AUTH.CANNOT_DELETE_LAST_SUPER_ADMIN,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "At least one QA is required"
+        );
+      }
+    }
+
+    if (isRoleExists.slug === USERTYPES.CLIENT_ADMIN) {
+      const count = await models.Roles.count({
+        where: {
+          deletedAt: null,
+          slug: USERTYPES.SUPER_ADMIN,
+        },
+      });
+
+      if (count <= 1) {
+        return handleError(
+          res,
+          CONSTANT.AUTH.CANNOT_DELETE_LAST_SUPER_ADMIN,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "At least one QA is required"
+        );
+      }
+    }
+
+    if (isRoleExists.slug === USERTYPES.QA) {
+      const count = await models.Roles.count({
+        where: {
+          deletedAt: null,
+          slug: USERTYPES.QA,
+        },
+      });
+
+      if (count <= 1) {
+        return handleError(
+          res,
+          CONSTANT.AUTH.CANNOT_DELETE_LAST_QA,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "At least one QA is required"
+        );
+      }
     }
 
     const role = await models.Roles.update(
@@ -303,7 +352,6 @@ export const deleteRole = async (
     );
   }
 };
-
 
 export const getRoleId = async (req: Request, res: Response) => {
   try {

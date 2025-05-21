@@ -5,7 +5,7 @@
   "main": "server.ts",
   "scripts": {
     "start": "node ./dist/server.js",
-    "build": "tsc -p tsconfig.json && cp -R views dist/",
+    "build": "tsc -p tsconfig.json && cp -R views dist/ && mkdir -p uploads",
     "test": "echo \"Error: no test specified\" && exit 1",
     "copy-view": "cp -R views dist/"
   },
@@ -19,6 +19,7 @@
     "bcryptjs": "^3.0.2",
     "body-parser": "^2.2.0",
     "cors": "^2.8.5",
+    "csv-parser": "^3.2.0",
     "dotenv": "^16.5.0",
     "ejs": "^3.1.10",
     "express": "^5.1.0",
@@ -31,6 +32,7 @@
     "jsonwebtoken": "^9.0.2",
     "lodash": "^4.17.21",
     "mongoose": "^8.14.0",
+    "multer": "^1.4.5-lts.2",
     "nodemailer": "^6.10.1",
     "path": "^0.12.7",
     "pg": "^8.15.6",
@@ -43,6 +45,7 @@
   "devDependencies": {
     "@types/body-parser": "^1.19.5",
     "@types/cors": "^2.8.17",
+    "@types/csv-parse": "^1.2.5",
     "@types/express": "^5.0.1",
     "@types/i18n": "^0.13.12",
     "@types/nodemailer": "^6.4.17"

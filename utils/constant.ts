@@ -27,6 +27,11 @@ export const CONSTANT = {
     PASSWORD_CHANGED: "Password changed successfully.",
     PASSWORD_CHANGED_SUCCESS: "Your password has been updated successfully.",
     CLIENT_DEACTIVATED: "Client Admin account has been deactivated.",
+    USER_NOT_REGISTERED: "User is not registered",
+    CANNOT_DELETE_LAST_SUPER_ADMIN: "Cannot delete the last Super Admin.",
+    CANNOT_DELETE_LAST_CLIENT_ADMIN: "Cannot delete the last Client Admin.",
+    CANNOT_DELETE_LAST_QA: "Cannot delete the last Qa.",
+    TEMP_PASSS_NOT_MATCH: "Temporary password does not match.",
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
@@ -124,6 +129,7 @@ export const CONSTANT = {
     USER_UPDATED_SUCCESSFULLY: "User updated successfully.",
     USER_UPDATE_FAILED: "Failed to update the user. Please try again.",
     USER_NOT_FOUND: "User not found.",
+    USER_TYPE_FOUND: "User type found.",
     UNAUTHORIZED_ROLE_UPDATE:
       "You are not authorized to assign the super_admin role.",
     UNAUTHORIZED_SUPER_ADMIN_DEMOTION:
@@ -145,7 +151,14 @@ export const CONSTANT = {
     TEST_CASE_FETCH_SUCCESS: "Test Case fetched successfully.",
     TEST_CASE_UPDATE_SUCCESS: "Test Case updated successfully.",
     TEST_CASE_DELETE_SUCCESS: "Test case deleted successfully.",
-    TEST_CASE_ALREADY_EXISTS:"Test Case already exists.",
+    TEST_CASE_ALREADY_EXISTS: "Test Case already exists.",
+    FILE_UPLOAD_SUCCESS: "File uploaded successfully.",
+    FILE_UPLOAD_FAILED: "Failed to upload file.",
+    FILE_NOT_FOUND: "File not found.",
+    FILE_UPLOAD_ERROR: "File upload error",
+    FILE_SIZE_EXCEEDED: "File size exceeded the limit.",
+    FILE_TYPE_NOT_SUPPORTED: "File type not supported.",
+    FILE_SIZE_LIMIT_EXCEEDED: "File size limit exceeded.",
   },
   TAGS: {
     TAG_ALREADY_EXISTS: "Tag already exists.",
@@ -158,11 +171,12 @@ export const CONSTANT = {
   },
 };
 
-export const slugDetails = {
+export const USERTYPES = {
   SUPER_ADMIN: "super_admin",
   CLIENT_ADMIN: "client_admin",
-  QA: "qa",
+  QA: "qa_user",
 };
+
 export const _statuscode = {
   SUCCESS: 200,
   CREATED: 201,

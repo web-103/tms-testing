@@ -6,6 +6,7 @@ import {
   forgotPassword,
   resetPassword,
   changePassword,
+  setPassword,
 } from "../controller/authController";
 import {
   registerUserSchema,
@@ -28,16 +29,20 @@ router.post(
   validateRequest(forgotPasswordSchema),
   forgotPassword
 );
+
 router.post(
   "/reset-password",
   validateRequest(resetPasswordSchema),
   resetPassword
 );
+
 router.post(
   "/change-password",
   validateRequest(changePasswordSchema),
   authenticate(),
   changePassword
 );
+
+router.post("/set-password/:token", setPassword);
 
 export default router;

@@ -2,3 +2,5 @@ node_modules/
 dist/
 .env
 package-lock.json
+ai_backend/.env
+ai_backend/venv

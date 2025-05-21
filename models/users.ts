@@ -52,12 +52,17 @@ export default function (sequelize: Sequelize): typeof UserModel {
           key: "id",
         },
       },
+      userType:{ 
+        type: DataTypes.ENUM('super_admin', 'client_admin', 'qa_user'),
+        allowNull: true,
+        field: "user_type",
+      },
       phoneNumber: {
         type: DataTypes.STRING,
         allowNull: true,
         field: "phone_number",
       },
-      clientId:{
+      clientId: {
         type: DataTypes.STRING,
         allowNull: true,
         field: "client_id",
@@ -81,6 +86,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         type: DataTypes.DATE,
         allowNull: true,
         field: "forgot_token_expiry",
+      },
+      uniqueIdentifier: {
+        type: DataTypes.STRING(50),
+        allowNull: true,
+        field: "unique_identifier",
+        defaultValue: null,
       },
       createdAt: {
         type: DataTypes.DATE,

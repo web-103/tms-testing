@@ -5,16 +5,20 @@ import {
   _statuscode,
   comparePassword,
   createSearchCondition,
+  createUniqueIdentifier,
   generateRandomToken,
   hashPassword,
   SortOrder,
 } from "../utils/helper";
-import { AUTH, CONSTANT } from "../utils/constant";
+import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
 import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
+import { UserTypes } from "../interfaces/users";
+import axios from "axios";
+import dotenv from "dotenv";
 
 /**
  * Create a new user with:
@@ -24,7 +28,7 @@ import { mails, mailsSubject } from "../services/emailTemplate";
  */
 export const createUser = async (req: Request, res: Response) => {
   try {
-    const { firstName, password, lastName, email, roleId, phoneNumber } =
+    const { firstName, password, lastName, email, userType, phoneNumber } =
       req.body;
 
     const existingUser = await models.Users.findOne({
@@ -57,28 +61,43 @@ export const createUser = async (req: Request, res: Response) => {
 
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
+    if (existingUser && !existingUser.userType) {
+      return handleError(
+        res,
+        "User type not found",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create User Admin"
+      );
+    }
+
     const newUser = await models.Users.create({
       firstName,
       lastName,
       email,
       phoneNumber,
       password: hashedPassword,
-      roleId,
+      roleId: 0, // TODO: remove,
+      userType: userType,
       clientId,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
     });
 
-    const confirmationLink = `${process.env.FRONTED_BASE_URL}/verify-email/${confirmEmailToken}`;
+    const confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
+
     sendEmail(
-      mails.VERIFY_EMAIL,
+      mails.SET_PASSWORD,
       {
         firstname: firstName,
         verify_link: confirmationLink,
         email,
+        tempPassword: password,
       },
       mailsSubject.VERIFY_MAIL
     );
+
     const userResponse = {
       id: newUser.id,
       firstName: newUser.firstName,
@@ -86,8 +105,9 @@ export const createUser = async (req: Request, res: Response) => {
       email: newUser.email,
       phoneNumber: newUser.phone_number,
     };
-
-    await newUser.save();
+    const clientIdentify = await createUniqueIdentifier(userType, newUser.id);
+    newUser.uniqueIdentifier = clientIdentify;
+    newUser.save();
 
     return handleSuccess(
       res,
@@ -118,7 +138,7 @@ export const createUser = async (req: Request, res: Response) => {
 export const updateUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, isActive, roleId, phoneNumber } = req.body;
+    const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
@@ -160,11 +180,19 @@ export const updateUser = async (req: Request, res: Response) => {
     // Update allowed fields
     if (firstName) userToUpdate.firstName = firstName;
     if (lastName) userToUpdate.lastName = lastName;
-    if (roleId) userToUpdate.roleId = roleId;
+    if (userType) userToUpdate.userType = userType;
     if (phoneNumber !== undefined) userToUpdate.phoneNumber = phoneNumber;
     if (isActive) userToUpdate.isActive = isActive;
 
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
+
+    if (userToUpdate.uniqueIdentifier == null) {
+      const clientIdentify = await createUniqueIdentifier(
+        userToUpdate.userType,
+        userToUpdate.id
+      );
+      userToUpdate.uniqueIdentifier = clientIdentify;
+    }
 
     // Save update
     await userToUpdate.save();
@@ -177,7 +205,7 @@ export const updateUser = async (req: Request, res: Response) => {
       email: userToUpdate.email,
       isVerified: userToUpdate.isVerified,
       isActive: userToUpdate.isActive,
-      roleId: userToUpdate.roleId,
+      userType: userToUpdate.userType,
       phoneNumber: userToUpdate.phoneNumber,
     };
 
@@ -223,7 +251,6 @@ export const deleteUser = async (req: Request, res: Response) => {
     const user = await models.Users.findOne({
       where: whereCondition,
     });
-
 
     if (!user) {
       return handleError(
@@ -421,21 +448,18 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, roleId } = req.query;
+    const { page, size, search, sortby, sortorder, userType } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
-      roleId: string;
+      userType: UserTypes;
       client_id?: string;
     } = {
       deletedAt: null,
-      roleId: roleId,
+      userType: userType ?? "client_admin",
     };
 
-    if (!req.user.isAdmin) {
-      whereCondition.client_id = req.user.id;
-    }
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "first_name",
@@ -460,6 +484,10 @@ export const getAllUsers = async (
 
     if (sortByString && sortOrderString) {
       orderby = [[sortByString, sortOrderString]];
+    }
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      whereCondition.client_id = req.user.id;
     }
 
     const users = await models.Users.findAndCountAll({
@@ -495,26 +523,26 @@ export const getAllUsers = async (
 };
 
 export const listUsers = async (
-  req: Request<{}, {}, {}, { search?: string; roleId: string }>,
+  req: Request<{}, {}, {}, { search?: string; userType: string }>,
   res: Response
 ) => {
   try {
-    const { search, roleId } = req.query;
+    const { search, userType } = req.query;
 
     let whereCondition: {
       deletedAt: null;
-      roleId: string;
+      userType: string;
       client_id?: string;
       isVerified?: boolean;
       isActive?: boolean;
     } = {
       deletedAt: null,
-      roleId: roleId,
+      userType: userType,
       isVerified: true,
       isActive: true,
     };
 
-    if (!req.user.isAdmin) {
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition.client_id = req.user.id;
     }
 
@@ -674,5 +702,81 @@ export const getAllTags = async (
       _statuscode.ERROR,
       "Get User List"
     );
+  }
+};
+
+// export const testpython = async(req: Request, res: Response) => {
+//   try {
+
+//     handleSuccess(
+//       res,
+//       CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
+//       "Hello Worlds",
+//       {},
+//       _statuscode.SUCCESS,
+//       "Get User module"
+//     );
+//   } catch (err: unknown) {
+//     console.error("Error Get User By Id:", err);
+
+//     return handleError(
+//       res,
+//       AUTH.INTERNAL_SERVER_ERROR,
+//       req.body,
+//       {},
+//       _statuscode.SERVER_ERROR,
+//       "AuthModule"
+//     );
+//   }
+// }
+export const generate_test_case = async (req: Request, res: Response) => {
+  try {
+    const fastApiBaseUrl = process.env.AI_BASE_URL;
+
+    const response = await axios.post(
+      `${fastApiBaseUrl}/api/test-cases/generate`,
+      // input: "Hello from Node.js",
+      req.body
+    );
+
+    // Send FastAPI's response back to the client
+    // res.status(200).json({
+    //   message: "Success",
+    //   fastapi_response: response.data,
+    // });
+    res.status(200).json(response.data);
+  } catch (err: unknown) {
+    console.error("Error calling FastAPI:", err);
+
+    res.status(500).json({
+      message: "Internal Server Error",
+      error: err,
+    });
+  }
+};
+
+export const generate_test_structure = async (req: Request, res: Response) => {
+  try {
+    const fastApiBaseUrl = process.env.AI_BASE_URL;
+
+    const response = await axios.post(
+      `${fastApiBaseUrl}/api/test-structure/generate`,
+      // input: "Hello from Node.js",
+      req.body
+    );
+
+    // Send FastAPI's response back to the client
+    // res.status(200).json({
+    //   message: "Success",
+    //   fastapi_response: response.data,
+    // });
+    res.status(200).json(response.data);
+  } catch (err: unknown) {
+    console.error("Error calling FastAPI:", err);
+
+    res.status(500).json({
+      message: "Internal Server Error",
+      error: err,
+    });
   }
 };

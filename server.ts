@@ -9,6 +9,8 @@ import http from "http";
 import fileUpload from 'express-fileupload';
 
 import apiRouter from "./routes";
+import { rateLimiterMiddleware } from "./middlewares/rateLimitMiddleware";
+import redisClient from "./utils/redis";
 
 const app = express(); // Create an instance of the Express application
 app.use(cors());
@@ -80,6 +82,20 @@ app.get(
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
     // Respond with a 200 OK status indicating the service is up and running
     res.status(200).end();
+  }
+);
+
+app.get(
+  "/api/v1/redistest",
+  rateLimiterMiddleware(),
+  async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+      const pong = await redisClient.ping();
+
+      if (pong === "PONG") {
+        res.status(200).json({ status: "Redis connected ✅" });
+      } else {
+        res.status(500).json({ status: "Redis not responding ❌" });
+      }
   }
 );
 
