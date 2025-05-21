@@ -65,6 +65,46 @@ const createApiRequestSchema = Joi.object({
         "number.positive": "collectionId must be positive",
         "any.required": "collectionId is required",
     }),
+
 });
 
-export { createCollectionSchema, updateCollectionSchema, createApiRequestSchema };
+const updateApiRequestSchema = Joi.object({
+    isSave: Joi.boolean()
+        .optional()
+        .messages({
+            "any.required": "isSave is required",
+        }),
+    responseBody: Joi.alternatives()
+        .try(Joi.object(), Joi.string().allow("").optional())
+        .optional()
+        .messages({
+            "alternatives.types": "Response body must be a JSON object or string",
+        }),
+    responseStatus: Joi.number().integer().positive().optional().messages({
+        "number.base": "responseStatus must be a number",
+        "number.integer": "responseStatus must be an integer",
+        "number.positive": "responseStatus must be positive",
+        "any.required": "responseStatus is required",
+    }),
+    responseTime: Joi.number().integer().positive().optional().messages({
+        "number.base": "responseTime must be a number",
+        "number.integer": "responseTime must be an integer",
+        "number.positive": "responseTime must be positive",
+        "any.required": "responseTime is required",
+    }),
+    responseSize: Joi.number().integer().positive().optional().messages({
+        "number.base": "responseSize must be a number",
+        "number.integer": "responseSize must be an integer",
+        "number.positive": "responseSize must be positive",
+        "any.required": "responseSize is required",
+    }),
+    name: Joi.string().trim().optional().min(3).max(100).messages({
+        "string.base": "Name must be a text",
+        "string.empty": "Name is required",
+        "string.min": "Name should be at least 3 character",
+        "string.max": "Name should be at most 100 characters",
+        "any.required": "Name is required",
+    }),
+});
+
+export { createCollectionSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema };
