@@ -345,6 +345,7 @@ export const getUser = async (req: Request, res: Response) => {
       isActive: user.isActive,
       roleId: user.roleId,
       phoneNumber: user.phoneNumber,
+      clientIdentifier: user.uniqueIdentifier,
     };
 
     handleSuccess(

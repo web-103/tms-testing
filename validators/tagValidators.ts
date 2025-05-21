@@ -5,7 +5,7 @@ export const globalTagValidationSchema = {
     .trim()
     .max(25)
     .pattern(/^[^\s]+$/)
-    .required()
+    .optional()
     .messages({
       "string.base": "Slug must be a string",
       "string.empty": "Slug is required",
