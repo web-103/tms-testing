@@ -42,6 +42,7 @@ import {
   createTestCaseSchema,
   updateTestCaseSchema,
   generateTestCaseSchema,
+  saveGeneratedTestCaseSchema,
 } from "./testCaseValidator";
 
 import { createTagSchema, updateTagSchema } from "./tagValidators";
@@ -77,4 +78,5 @@ export {
   createTagSchema,
   updateTagSchema,
   generateTestCaseSchema,
+  saveGeneratedTestCaseSchema,
 };

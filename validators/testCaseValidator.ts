@@ -79,4 +79,54 @@ const generateTestCaseSchema = Joi.object({
   language: globalTestCaseValidationSchema.language,
 });
 
-export { createTestCaseSchema, updateTestCaseSchema, generateTestCaseSchema };
+const saveGeneratedTestCaseSchema = Joi.object({
+  title: Joi.string().required().messages({
+    "string.base": "Title must be a string",
+    "string.empty": "Title is required",
+    "any.required": "Title is required",
+  }),
+
+  description: Joi.string().optional().allow("").messages({
+    "string.base": "Description must be a string",
+  }),
+
+  testSuiteId: Joi.string().required().messages({
+    "string.base": "Test Suite ID must be a string",
+    "string.empty": "Test Suite ID is required",
+    "any.required": "Test Suite ID is required",
+  }),
+
+  isCompleted: Joi.boolean().messages({
+    "boolean.base": "isCompleted must be a boolean value",
+    "any.required": "isCompleted is required",
+  }),
+
+  statusPriorityId: Joi.number().required().messages({
+    "number.base": "Status Priority ID must be a number",
+    "any.required": "Status Priority ID is required",
+  }),
+
+  tagsId: Joi.number().required().messages({
+    "number.base": "Tags ID must be a number",
+    "any.required": "Tags ID is required",
+  }),
+
+  testCaseResult: Joi.string().required().messages({
+    "string.base": "Test Case Result must be a string",
+    "string.empty": "Test Case Result is required",
+    "any.required": "Test Case Result is required",
+  }),
+
+  testCodeResult: Joi.string().required().messages({
+    "string.base": "Test Code Result must be a string",
+    "string.empty": "Test Code Result is required",
+    "any.required": "Test Code Result is required",
+  }),
+});
+
+export {
+  createTestCaseSchema,
+  updateTestCaseSchema,
+  generateTestCaseSchema,
+  saveGeneratedTestCaseSchema,
+};

@@ -4,6 +4,7 @@ import { parse } from "csv-parse/sync";
 import models from "../models";
 import { Op } from "sequelize";
 import path from "path";
+import { CONSTANT } from "utils/constant";
 
 interface ImportJob {
   id: string;
@@ -272,6 +273,7 @@ class ImportQueue {
       tagsId: tag.id,
       expectedOutcome: record.expected_outcome,
       actualResult: record.actual_result,
+      testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED,
     });
 
     // Update with final identifier

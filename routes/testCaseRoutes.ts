@@ -8,12 +8,14 @@ import {
   deleteTestCase,
   viewTestCase,
   importTestCasesFromCSV,
-  generate_test_case,
+  generateTestCase,
+  saveGeneratedTestCase,
 } from "../controller/testCaseController";
 import {
   createTestCaseSchema,
   updateTestCaseSchema,
   generateTestCaseSchema,
+  saveGeneratedTestCaseSchema,
 } from "../validators/index";
 const router = Router();
 
@@ -43,7 +45,14 @@ router.post(
   "/generate-test-case",
   authenticate(),
   validateRequest(generateTestCaseSchema),
-  generate_test_case
+  generateTestCase
+);
+
+router.post(
+  "/save-ai-generated-test-case",
+  authenticate(),
+  validateRequest(saveGeneratedTestCaseSchema),
+  saveGeneratedTestCase
 );
 
 export default router;

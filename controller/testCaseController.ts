@@ -8,7 +8,11 @@ import {
 } from "../utils/helper";
 
 import models from "../models/index";
-import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
+import {
+  GeneratedTestCaseRequest,
+  TestCaseRequest,
+  UpdateTestCaseRequest,
+} from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { CONSTANT, USERTYPES } from "../utils/constant";
@@ -99,6 +103,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       moduleId: +existingTestSuite.modules.id,
       projectId: +existingTestSuite.modules.project.id,
       testCaseIdentifier: tempName,
+      testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
       createdBy: +req.user.id,
     });
 
@@ -697,7 +702,7 @@ function simpleUniqueId() {
   return `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
 }
 
-export const generate_test_case = async (req: Request, res: Response) => {
+export const generateTestCase = async (req: Request, res: Response) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
 
@@ -768,6 +773,109 @@ export const generate_test_case = async (req: Request, res: Response) => {
     return handleError(
       res,
       _getError(err),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Generate Test Case"
+    );
+  }
+};
+
+export const saveGeneratedTestCase = async (req: Request, res: Response) => {
+  try {
+    const body: GeneratedTestCaseRequest = req.body;
+
+    const isTestcaseExist = await models.TestCase.findOne({
+      where: {
+        title: body.title,
+        deletedAt: null,
+        testSuiteId: body.testSuiteId,
+      },
+    });
+
+    if (isTestcaseExist) {
+      return handleError(
+        res,
+        CONSTANT.TEST_CASE.TEST_CASE_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Generate Test Case"
+      );
+    }
+
+    const existingTestSuite = await models.TestSuites.findOne({
+      where: {
+        id: +body.testSuiteId,
+        deletedAt: null,
+      },
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          include: [
+            {
+              model: models.Projects,
+              as: "project",
+            },
+          ],
+        },
+      ],
+    });
+
+    const testSuitesCount = await models.TestCase.findAndCountAll({
+      where: {
+        testSuiteId: +body.testSuiteId,
+        deletedAt: null,
+      },
+    });
+
+    if (!existingTestSuite) {
+      return handleError(
+        res,
+        CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Generate Test Case"
+      );
+    }
+
+    const initials = existingTestSuite.modules.project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
+
+    const tempName = `${initials}-TC-temp`;
+
+    const testCase = await models.TestCase.create({
+      ...body,
+      testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+      moduleId: +existingTestSuite.modules.id,
+      projectId: +existingTestSuite.modules.project.id,
+      testCaseIdentifier: tempName,
+      createdBy: +req.user.id,
+    });
+
+    const finalName = `${initials}-TC-${testSuitesCount.count + 1}`;
+
+    testCase.testCaseIdentifier = finalName;
+    await testCase.save();
+
+    return handleSuccess(
+      res,
+      CONSTANT.TEST_CASE.TEST_CASE_CREATION_SUCCESS,
+      testCase,
+      {},
+      _statuscode.SUCCESS,
+      "Generate Test Case"
+    );
+  } catch (error) {
+    console.error("Error in Generate Test Case:", error);
+    return handleError(
+      res,
+      _getError(error),
       req.body,
       {},
       _statuscode.SERVER_ERROR,
