@@ -152,7 +152,7 @@ async function getClientAdminDashboard(userId) {
   const [totalQAUsersCount] = await Promise.all([
     await models.Users.count({
       where: {
-        client_id: userId,
+        clientId: userId,
         deletedAt: null,
       },
     }),

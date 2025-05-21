@@ -144,6 +144,7 @@ export const updateUser = async (req: Request, res: Response) => {
       where: {
         id,
         deletedAt: null,
+        clientId: req.user.id,
       },
     });
 
@@ -308,6 +309,7 @@ export const getUser = async (req: Request, res: Response) => {
       where: {
         id: id,
         deletedAt: null,
+        clientId: req.user.id,
       },
     });
 
@@ -317,7 +319,7 @@ export const getUser = async (req: Request, res: Response) => {
         CONSTANT.USER.USER_NOT_FOUND,
         req.body,
         {},
-        _statuscode.BAD_REQUEST,
+        _statuscode.NOT_FOUND,
         "Get user module"
       );
     }
@@ -453,7 +455,7 @@ export const getAllUsers = async (
     let whereCondition: {
       deletedAt: null;
       userType: UserTypes;
-      client_id?: string;
+      clientId?: string;
     } = {
       deletedAt: null,
       userType: userType ?? "client_admin",
@@ -486,7 +488,7 @@ export const getAllUsers = async (
     }
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.client_id = req.user.id;
+      whereCondition.clientId = req.user.id;
     }
 
     const users = await models.Users.findAndCountAll({
@@ -531,7 +533,7 @@ export const listUsers = async (
     let whereCondition: {
       deletedAt: null;
       userType: string;
-      client_id?: string;
+      clientId?: string;
       isVerified?: boolean;
       isActive?: boolean;
     } = {
@@ -542,7 +544,7 @@ export const listUsers = async (
     };
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.client_id = req.user.id;
+      whereCondition.clientId = req.user.id;
     }
 
     if (typeof search === "string" && search.trim() !== "") {
@@ -647,7 +649,7 @@ export const getAllTags = async (
 
     let whereCondition: {
       deletedAt: null;
-      client_id?: string;
+      clientId?: string;
     } = { deletedAt: null };
 
     if (typeof search === "string" && search.trim() !== "") {

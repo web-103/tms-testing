@@ -171,12 +171,46 @@ export const viewProject = async (
   try {
     const { id } = req.params;
 
+    let whereCondition: any = {
+      deletedAt: null,
+    };
+
+    if (req.user.userType === USERTYPES.QA) {
+      whereCondition[Op.or] = [
+        {
+          assignUser: {
+            [Op.contains]: [req.user.id],
+          },
+        },
+      ];
+    } else {
+      whereCondition[Op.or] = [
+        { createdBy: req.user.id },
+        {
+          assignUser: {
+            [Op.contains]: [req.user.id],
+          },
+        },
+      ];
+    }
+
     const project = await models.Projects.findOne({
       where: {
-        deletedAt: null,
         id,
+        ...whereCondition,
       },
     });
+
+    if (!project) {
+      return handleError(
+        res,
+        PROJECT.PROJECT_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        PROJECT.PROJECT_NOT_FOUND
+      );
+    }
 
     handleSuccess(
       res,
@@ -206,10 +240,14 @@ export const deleteProject = async (
   try {
     const { id } = req.params;
 
+    let whereCondition: any = {
+      deletedAt: null,
+      createdBy: req.user.id,
+    };
+
     const project = await models.Projects.findOne({
       where: {
-        id,
-        deletedAt: null,
+        ...whereCondition,
       },
     });
 
@@ -274,7 +312,7 @@ export const updateProject = async (
       : undefined;
 
     const project = await models.Projects.findOne({
-      where: { id, deletedAt: null },
+      where: { id, createdBy: req.user.id, deletedAt: null },
     });
 
     if (!project) {
