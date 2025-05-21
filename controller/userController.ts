@@ -632,13 +632,23 @@ export const getAllTags = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, from } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
+      createdBy?: any;
       deletedAt: null;
       client_id?: string;
     } = { deletedAt: null };
+
+    if (from) {
+      const projectData = await models.Projects.findOne({
+        where: {
+          id: from,
+        },
+      });
+      whereCondition.createdBy = projectData.createdBy;
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), ["value"]);

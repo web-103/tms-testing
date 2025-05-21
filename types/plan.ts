@@ -34,6 +34,7 @@ export interface PaginationParams {
   testSuite?: string;
   roleId?: string;
   userType?: UserTypes;
+  from?: number;
 }
 
 export interface UpdatePlanRequest {
