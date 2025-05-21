@@ -4,7 +4,7 @@ import { parse } from "csv-parse/sync";
 import models from "../models";
 import { Op } from "sequelize";
 import path from "path";
-import { CONSTANT } from "utils/constant";
+import { CONSTANT } from "../utils/constant";
 
 interface ImportJob {
   id: string;
