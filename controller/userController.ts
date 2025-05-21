@@ -658,7 +658,18 @@ export const getAllTags = async (
           id: from,
         },
       });
-      whereCondition.createdBy = projectData.createdBy;
+      if (projectData) {
+        const userData = await models.Users.findOne({
+          where: {
+            id: projectData.createdBy,
+          },
+        });
+        let userId = projectData.createdBy;
+        if (userData.userType == USERTYPES.QA) {
+          userId = userData.clientId;
+        }
+        whereCondition.createdBy = userId;
+      }
     }
 
     if (typeof search === "string" && search.trim() !== "") {
