@@ -21,6 +21,7 @@ import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
 import path from "path";
 import { col, fn, Op, where } from "sequelize";
+import { UploadedFile } from "express-fileupload";
 import axios from "axios";
 
 declare global {
@@ -31,6 +32,45 @@ declare global {
     }
   }
 }
+
+export const handleTestCaseAttachments = async (
+  files: UploadedFile | UploadedFile[] | undefined,
+  testCaseId: number
+) => {
+  if (!files) return;
+
+  let fileArray: UploadedFile[] = [];
+
+  if (Array.isArray(files)) {
+    fileArray = files;
+  } else if (files) {
+    fileArray = [files];
+  }
+
+  const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
+  const maxSize = 100 * 1024 * 1024; // 100MB
+  const uploadDir = path.join(__dirname, "..", "uploads", "test-cases");
+
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+
+  for (const file of fileArray) {
+    if (!allowedTypes.includes(file.mimetype)) continue;
+    if (file.size > maxSize) continue;
+
+    const fileName = `${Date.now()}-${file.name}`;
+    const filePath = path.join(uploadDir, fileName);
+
+    await file.mv(filePath);
+
+    await models.TestCaseImage.create({
+      testCaseId,
+      name: fileName,
+      fileType: file.mimetype,
+    });
+  }
+};
 
 export const createTestCase = async (req: Request, res: Response) => {
   try {
@@ -123,36 +163,7 @@ export const createTestCase = async (req: Request, res: Response) => {
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
 
-    let fileArray: any[] = [];
-    if (Array.isArray(files)) {
-      fileArray = files;
-    } else if (files) {
-      fileArray = [files];
-    }
-
-    for (const file of fileArray) {
-      const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
-      const maxSize = 100 * 1024 * 1024; // 100MB
-
-      if (!allowedTypes.includes(file.mimetype)) continue;
-      if (file.size > maxSize) continue;
-
-      const uploadDir = path.join(__dirname, "..", "uploads", "test-cases");
-
-      if (!fs.existsSync(uploadDir))
-        fs.mkdirSync(uploadDir, { recursive: true });
-
-      const fileName = `${Date.now()}-${file.name}`;
-      const filePath = path.join(uploadDir, fileName);
-
-      await file.mv(filePath);
-
-      await models.TestCaseImage.create({
-        testCaseId: testCase.id,
-        name: fileName,
-        fileType: file.mimetype,
-      });
-    }
+    await handleTestCaseAttachments(files, testCase.id);
 
     return handleSuccess(
       res,
@@ -435,36 +446,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    // Handle file uploads
-    let fileArray: any[] = [];
-    if (Array.isArray(files)) {
-      fileArray = files;
-    } else if (files) {
-      fileArray = [files];
-    }
-
-    for (const file of fileArray) {
-      const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
-      const maxSize = 100 * 1024 * 1024; // 100MB
-
-      if (!allowedTypes.includes(file.mimetype)) continue;
-      if (file.size > maxSize) continue;
-
-      const uploadDir = path.join(__dirname, "..", "uploads", "test-cases");
-      if (!fs.existsSync(uploadDir))
-        fs.mkdirSync(uploadDir, { recursive: true });
-
-      const fileName = `${Date.now()}-${file.name}`;
-      const filePath = path.join(uploadDir, fileName);
-
-      await file.mv(filePath);
-
-      await models.TestCaseImage.create({
-        testCaseId: updatedTestCase.id,
-        name: fileName,
-        fileType: file.mimetype,
-      });
-    }
+    await handleTestCaseAttachments(files, updatedTestCase.id);
 
     return handleSuccess(
       res,
