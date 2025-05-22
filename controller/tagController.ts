@@ -65,23 +65,13 @@ export const listAllTags = async (
   res: Response
 ) => {
   try {
-    const { page, size, isActive, slug, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition: any = { deletedAt: null, createdBy: +req.user.id };
 
-    if (typeof isActive !== "undefined") {
-      whereCondition.isActive = isActive;
-    }
-    if (slug) {
-      whereCondition.slug = slug;
-    }
-
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "slug",
-        "value",
-      ]);
+      const searchValue = createSearchCondition(search.trim(), ["value"]);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -245,6 +235,19 @@ export const deleteTag = async (
 ) => {
   try {
     const { id } = req.params;
+    const isTagAssigned = await models.TestCase.findOne({
+      where: { tagsId: +id },
+    });
+    if (isTagAssigned) {
+      return handleError(
+        res,
+        CONSTANT.TAGS.TAG_CANNOT_BE_DELETED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Tag cannot be deleted. already assigned to test cases."
+      );
+    }
     const tags = await models.Tags.findOne({
       where: { id, deletedAt: null, createdBy: +req.user.id },
     });
