@@ -44,7 +44,7 @@ module.exports = {
       },
       tags_id: {
         type: Sequelize.BIGINT,
-        allowNull: false,
+        allowNull: true,
       },
       expected_outcome: {
         type: Sequelize.TEXT,

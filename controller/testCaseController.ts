@@ -466,144 +466,112 @@ export const deleteTestCase = async (req: Request, res: Response) => {
   }
 };
 
-// Configure multer for file upload
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, "uploads/");
-    },
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `upload-${simpleUniqueId()}${ext}`);
-    },
-  }),
-  limits: {
-    fileSize: 100 * 1024 * 1024, // 100MB limit
-  },
-  fileFilter: (req, file, cb) => {
-    const validMimeTypes = [
-      "text/csv",
-      "application/vnd.ms-excel", // Older Excel
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // XLSX
-    ];
+/**
+ * Handler to import test cases from uploaded CSV using express-fileupload
+ */
+export const importTestCasesFromCSV = [
+  (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.files?.csvFile) {
+      handleError(
+        res,
+        CONSTANT.TEST_CASE.FILE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Import Test Cases"
+      );
+      return;
+    }
 
-    const validExtensions = [".csv", ".xlsx"];
-    const fileExt = path.extname(file.originalname).toLowerCase();
+    const file = Array.isArray(req.files.csvFile)
+      ? req.files.csvFile[0]
+      : req.files.csvFile;
+
+    const validMimeTypes = ["text/csv"];
+    const validExtensions = [".csv"];
+    const ext = path.extname(file.name).toLowerCase();
 
     if (
-      validMimeTypes.includes(file.mimetype) ||
-      validExtensions.includes(fileExt)
+      !validMimeTypes.includes(file.mimetype) ||
+      !validExtensions.includes(ext)
     ) {
-      cb(null, true);
-    } else {
-      cb(new Error("Only CSV and Excel (XLSX) files are allowed"));
+      if (file.tempFilePath) fs.unlinkSync(file.tempFilePath);
+      handleError(
+        res,
+        CONSTANT.TEST_CASE.ONLY_CSV_FILE,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Import Test Cases"
+      );
+      return;
     }
-  },
-});
 
-// Wrapper middleware to handle Multer errors
-const handleMulterErrors = (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  upload.single("csvFile")(req, res, (err: any) => {
-    if (err) {
-      let errorMessage = CONSTANT.TEST_CASE.FILE_UPLOAD_ERROR;
-      let statusCode = _statuscode.BAD_REQUEST;
-
-      if (err.code === "LIMIT_FILE_SIZE") {
-        errorMessage = CONSTANT.TEST_CASE.FILE_SIZE_LIMIT_EXCEEDED;
-      } else if (err.message.includes("allowed")) {
-        errorMessage = err.message;
-      } else if (err instanceof multer.MulterError) {
-        errorMessage = `${CONSTANT.TEST_CASE.FILE_UPLOAD_ERROR}: ${err.message}`;
-      } else {
-        statusCode = _statuscode.SERVER_ERROR;
-        errorMessage = CONSTANT.INTERNAL_SERVER_ERROR;
-      }
-
-      return handleError(res, errorMessage, {}, {}, statusCode, "File Upload");
-    }
+    (req as any).uploadedFile = file;
     next();
-  });
-};
+  },
 
-export const importTestCasesFromCSV = [
-  handleMulterErrors,
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response): Promise<void> => {
     try {
-      if (!req.file) {
-        return handleError(
-          res,
-          CONSTANT.TEST_CASE.FILE_NOT_FOUND,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Import Test Cases"
-        );
-      }
+      const file = (req as any).uploadedFile;
+      const { testSuiteId } = req.body;
 
-      if (!req.user?.id) {
-        // Clean up the uploaded file if authentication fails
-        if (req.file.path) fs.unlinkSync(req.file.path);
-        return handleError(
-          res,
-          "Authentication required",
-          {},
-          {},
-          _statuscode.UNAUTHORIZED,
-          "Import Test Cases"
-        );
-      }
+      const uploadDir = path.join(__dirname, "../../uploads");
+      if (!fs.existsSync(uploadDir))
+        fs.mkdirSync(uploadDir, { recursive: true });
+      const uniqueName = `upload-${Date.now()}${path.extname(file.name)}`;
+      const destPath = path.join(uploadDir, uniqueName);
+      fs.renameSync(file.tempFilePath, destPath);
 
-      // Add job to queue
       const jobId = await importQueue.addJob(
-        req.file.path,
+        destPath,
         req.user.id,
-        req.file.originalname
+        file.name,
+        +testSuiteId
       );
 
-      const jobResult = await importQueue.waitForJobCompletion(jobId, 30000); // 30s timeout
+      const jobResult = await importQueue.waitForJobCompletion(jobId, 30000);
 
       if (jobResult.status === "completed") {
-        return handleSuccess(
+        handleSuccess(
           res,
-          "File processed successfully",
+          CONSTANT.TEST_CASE.FILE_PROCESS_SUCCESS,
           {
             importedCount: jobResult.result.importedCount,
             errorCount: jobResult.result.errorCount,
             errors: jobResult.result.errors,
-            fileName: req.file.originalname,
+            fileName: file.name,
           },
           {},
           _statuscode.SUCCESS,
           "Import Test Cases"
         );
+        return;
       } else {
-        return handleError(
+        handleError(
           res,
-          jobResult.error || "File processing failed",
+          jobResult.error || CONSTANT.TEST_CASE.FILE_PROCESS_FAILED,
           {
-            errorCount: jobResult.result?.errorCount || 0,
-            errors: jobResult.result?.errors || [],
+            errorCount: jobResult.result?.errorCount ?? 0,
+            errors: jobResult.result?.errors ?? [],
           },
           {},
           _statuscode.BAD_REQUEST,
           "Import Test Cases"
         );
+        return;
       }
-    } catch (error) {
-      // Clean up file if it exists
-      if (req.file?.path && fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
+    } catch (err: any) {
+      console.error("Import error:", err);
+
+      const file = (req as any).uploadedFile;
+
+      if (file?.tempFilePath && fs.existsSync(file.tempFilePath)) {
+        fs.unlinkSync(file.tempFilePath);
       }
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
 
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      console.error(CONSTANT.TEST_CASE.FILE_UPLOAD_FAILED, errorMessage);
-
-      return handleError(
+      handleError(
         res,
         errorMessage,
         req.body,
@@ -611,6 +579,7 @@ export const importTestCasesFromCSV = [
         _statuscode.SERVER_ERROR,
         "Import Test Cases"
       );
+      return;
     }
   },
 ];

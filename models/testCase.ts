@@ -96,7 +96,7 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
       },
       tagsId: {
         type: DataTypes.BIGINT,
-        allowNull: false,
+        allowNull: true,
         field: "tags_id",
         references: {
           model: "tags",
