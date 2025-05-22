@@ -39,7 +39,7 @@ export const globalTagValidationSchema = {
 export const createTagSchema = Joi.object({
   slug: globalTagValidationSchema.slug,
   value: globalTagValidationSchema.value,
-  isActive: globalTagValidationSchema.isActive.optional(),
+  isActive: globalTagValidationSchema.isActive,
 });
 
 export const updateTagSchema = Joi.object({

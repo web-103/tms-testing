@@ -169,6 +169,11 @@ export const listModule = async (
         {
           association: "project",
         },
+        {
+          model: models.Users,
+          as: "user",
+          attributes: ["id", "first_name", "last_name", "unique_identifier"],
+        },
       ],
       limit,
       offset,

@@ -17,7 +17,7 @@ export default function (sequelize: Sequelize): typeof TagsModel {
       },
       slug: {
         type: DataTypes.STRING(25),
-        allowNull: false,
+        allowNull: true,
       },
       value: {
         type: DataTypes.STRING(100),

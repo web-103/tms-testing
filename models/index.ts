@@ -157,7 +157,10 @@ DB.Collections.hasMany(DB.ApiRequest, {
 DB.ApiRequest.belongsTo(DB.Collections, {
   foreignKey: 'collectionId'
 });
-
+DB.Modules.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "user", // alias used in your include
+});
 DB.Projects.belongsTo(DB.Users, {
   foreignKey: 'createdBy',
   as: 'user', // alias used in your include
