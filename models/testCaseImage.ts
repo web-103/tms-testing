@@ -22,6 +22,11 @@ export default function (sequelize: Sequelize): typeof TestCaseImageModel {
           model: "test_case",
         },
       },
+      fileType: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "file_type",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

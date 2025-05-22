@@ -21,6 +21,7 @@ import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
 import path from "path";
 import { col, fn, Op, where } from "sequelize";
+import { UploadedFile } from "express-fileupload";
 import axios from "axios";
 
 declare global {
@@ -32,9 +33,49 @@ declare global {
   }
 }
 
+export const handleTestCaseAttachments = async (
+  files: UploadedFile | UploadedFile[] | undefined,
+  testCaseId: number
+) => {
+  if (!files) return;
+
+  let fileArray: UploadedFile[] = [];
+
+  if (Array.isArray(files)) {
+    fileArray = files;
+  } else if (files) {
+    fileArray = [files];
+  }
+
+  const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
+  const maxSize = 100 * 1024 * 1024; // 100MB
+  const uploadDir = path.join(__dirname, "..", "uploads", "test-cases");
+
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+
+  for (const file of fileArray) {
+    if (!allowedTypes.includes(file.mimetype)) continue;
+    if (file.size > maxSize) continue;
+
+    const fileName = `${Date.now()}-${file.name}`;
+    const filePath = path.join(uploadDir, fileName);
+
+    await file.mv(filePath);
+
+    await models.TestCaseImage.create({
+      testCaseId,
+      name: fileName,
+      fileType: file.mimetype,
+    });
+  }
+};
+
 export const createTestCase = async (req: Request, res: Response) => {
   try {
     const body: TestCaseRequest = req.body;
+    const files = req.files?.attachments;
 
     const normalizedName = body.title.toLowerCase();
 
@@ -102,12 +143,12 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     const tempName = `${initials}-TC-temp`;
 
-        const countTestCase = await models.TestCase.findAndCountAll({
+    const countTestCase = await models.TestCase.findAndCountAll({
       where: {
         projectId: +existingTestSuite.modules.project.id,
         deletedAt: null,
       },
-    })
+    });
     const testCase = await models.TestCase.create({
       ...body,
       moduleId: +existingTestSuite.modules.id,
@@ -116,11 +157,13 @@ export const createTestCase = async (req: Request, res: Response) => {
       testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
       createdBy: +req.user.id,
     });
-      
-    const finalName = `${initials}-TC-${countTestCase.count + 1 }`;
+
+    const finalName = `${initials}-TC-${countTestCase.count + 1}`;
 
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
+
+    await handleTestCaseAttachments(files, testCase.id);
 
     return handleSuccess(
       res,
@@ -342,9 +385,9 @@ export const viewTestCase = async (
 export const updateTestCase = async (req: Request, res: Response) => {
   try {
     const body: UpdateTestCaseRequest = req.body;
+    const files = req.files?.attachments;
 
     const { id } = req.params;
-    const userId = req.user?.id;
 
     const testCaseToUpdate = await models.TestCase.findOne({
       where: {
@@ -403,6 +446,8 @@ export const updateTestCase = async (req: Request, res: Response) => {
       );
     }
 
+    await handleTestCaseAttachments(files, updatedTestCase.id);
+
     return handleSuccess(
       res,
       CONSTANT.TEST_CASE.TEST_CASE_UPDATE_SUCCESS,
@@ -420,6 +465,52 @@ export const updateTestCase = async (req: Request, res: Response) => {
       {},
       _statuscode.SERVER_ERROR,
       "Update Test Case"
+    );
+  }
+};
+
+export const deleteTestCaseAttachment = async (req: Request, res: Response) => {
+  try {
+    const { testCaseId, imageId } = req.params;
+
+    const image = await models.TestCaseImage.findOne({
+      where: {
+        id: imageId,
+        testCaseId,
+        deletedAt: null,
+      },
+    });
+
+    if (!image) {
+      return handleError(
+        res,
+        "Attachment not found.",
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Test Case Attachment"
+      );
+    }
+
+    await image.update({ deletedAt: new Date() });
+
+    return handleSuccess(
+      res,
+      "Attachment deleted successfully.",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Delete Test Case Attachment"
+    );
+  } catch (error) {
+    console.error("Error in Delete Test Case Attachment:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete Test Case Attachment"
     );
   }
 };

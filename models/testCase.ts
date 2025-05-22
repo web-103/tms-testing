@@ -123,6 +123,18 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
         allowNull: true,
         field: "test_code_result",
       },
+      status: {
+        type: DataTypes.ENUM(
+          "Published",
+          "Pass",
+          "Fail",
+          "Deprecated",
+          "Blocked"
+        ),
+        allowNull: false,
+        defaultValue: "Published",
+        field: "status",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
