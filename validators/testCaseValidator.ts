@@ -21,8 +21,8 @@ export const globalTestCaseValidationSchema = {
       "any.required": "Project context is required",
     }),
 
-  tags: Joi.string().optional(),
-
+  tags: Joi.string().optional().allow("", null),
+  
   language: Joi.string().required().messages({
     "string.base": "Language must be a string",
     "string.empty": "Language is required",
