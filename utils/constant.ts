@@ -161,6 +161,11 @@ export const CONSTANT = {
     FILE_SIZE_EXCEEDED: "File size exceeded the limit.",
     FILE_TYPE_NOT_SUPPORTED: "File type not supported.",
     FILE_SIZE_LIMIT_EXCEEDED: "File size limit exceeded.",
+    TEST_CASE_TYPE_ENUM: {
+      MANUAL: "MANUAL",
+      AI: "AI",
+      IMPORTED: "IMPORTED",
+    },
   },
   TAGS: {
     TAG_ALREADY_EXISTS: "Tag already exists.",

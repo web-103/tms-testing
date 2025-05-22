@@ -41,9 +41,11 @@ import { createRoleSchema, updateRoleSchema } from "./roleValidators";
 import {
   createTestCaseSchema,
   updateTestCaseSchema,
+  generateTestCaseSchema,
+  saveGeneratedTestCaseSchema,
 } from "./testCaseValidator";
 
-import {createTagSchema, updateTagSchema} from './tagValidators'
+import { createTagSchema, updateTagSchema } from "./tagValidators";
 /**
  * Exporting All the Validation Schemas
  */
@@ -74,5 +76,7 @@ export {
   createTestCaseSchema,
   updateTestCaseSchema,
   createTagSchema,
-  updateTagSchema
+  updateTagSchema,
+  generateTestCaseSchema,
+  saveGeneratedTestCaseSchema,
 };

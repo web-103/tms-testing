@@ -18,7 +18,7 @@ import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
-import dotenv from "dotenv";
+import { Op, where } from "sequelize";
 
 /**
  * Create a new user with:
@@ -140,11 +140,18 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
+    
+    let whereCondition: any = { deletedAt: null };
+
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.clientId = req.user.id;
+    }
+    
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
       where: {
         id,
-        deletedAt: null,
+       ...whereCondition
       },
     });
 
@@ -304,11 +311,16 @@ export const getUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    // Find user by ID (excluding deleted users)
+    let whereCondition: any = { deletedAt: null };
+
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.clientId = req.user.id;
+    }
+    
     const user = await models.Users.findOne({
       where: {
         id: id,
-        deletedAt: null,
+       ...whereCondition
       },
     });
 
@@ -318,7 +330,7 @@ export const getUser = async (req: Request, res: Response) => {
         CONSTANT.USER.USER_NOT_FOUND,
         req.body,
         {},
-        _statuscode.BAD_REQUEST,
+        _statuscode.NOT_FOUND,
         "Get user module"
       );
     }
@@ -333,6 +345,7 @@ export const getUser = async (req: Request, res: Response) => {
       isActive: user.isActive,
       roleId: user.roleId,
       phoneNumber: user.phoneNumber,
+      clientIdentifier: user.uniqueIdentifier,
     };
 
     handleSuccess(
@@ -454,7 +467,7 @@ export const getAllUsers = async (
     let whereCondition: {
       deletedAt: null;
       userType: UserTypes;
-      client_id?: string;
+      clientId?: string;
     } = {
       deletedAt: null,
       userType: userType ?? "client_admin",
@@ -487,7 +500,7 @@ export const getAllUsers = async (
     }
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.client_id = req.user.id;
+      whereCondition.clientId = req.user.id;
     }
 
     const users = await models.Users.findAndCountAll({
@@ -532,7 +545,7 @@ export const listUsers = async (
     let whereCondition: {
       deletedAt: null;
       userType: string;
-      client_id?: string;
+      clientId?: string;
       isVerified?: boolean;
       isActive?: boolean;
     } = {
@@ -542,8 +555,8 @@ export const listUsers = async (
       isActive: true,
     };
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.client_id = req.user.id;
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN || req.user.userType === USERTYPES.SUPER_ADMIN) {
+      whereCondition.clientId = req.user.id;
     }
 
     if (typeof search === "string" && search.trim() !== "") {
@@ -601,32 +614,83 @@ export const generateQAReport = async (req: Request, res: Response) => {
         "isActive",
         "createdAt",
       ],
+      raw: true,
     });
 
-    const projectCount = await models.Projects.count({
-      where: {
-        deletedAt: null,
-        createdBy: req.user.id,
-      },
-    });
+    const enrichedQaData = await Promise.all(
+      findQa.map(async (qa) => {
+        const projectCount = await models.Projects.count({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+          },
+        });
 
-    const testCaseCount = await models.TestCase.count({
-      where: {
-        deletedAt: null,
-        createdBy: req.user.id,
-      },
-    });
+        const whereCondition = {
+          deletedAt: null,
+          [Op.or]: [
+            { createdBy: req.user.id },
+            {
+              assignUser: {
+                [Op.contains]: [req.user.id],
+              },
+            },
+          ],
+        };
+
+        const testCases = await models.TestCase.findAll({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+            testCaseType: {
+              [Op.in]: ["MANUAL", "AI"],
+            },
+          },
+          include: [
+            {
+              model: models.Projects,
+              as: "projects",
+              required: true,
+              where: whereCondition,
+            },
+          ],
+          attributes: ["testCaseType"],
+          raw: true,
+        });
+
+        const testCaseManualCount = testCases.filter(
+          (tc) => tc.testCaseType === "MANUAL"
+        ).length;
+        const testCaseAICount = testCases.filter(
+          (tc) => tc.testCaseType === "AI"
+        ).length;
+
+        const apirunCount = await models.ApiRequest.count({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+          },
+        });
+        return {
+          ...qa,
+          projectCount,
+          testCaseManualCount,
+          testCaseAICount,
+          apirunCount,
+        };
+      })
+    );
+
     return handleSuccess(
       res,
       CONSTANT.USER.USER_CREATION_SUCCESS,
-      { findQa, projectCount, testCaseCount },
+      { findQa: enrichedQaData },
       {},
       _statuscode.CREATED,
       "Create Qa Report"
     );
   } catch (error) {
     console.log("error", error);
-
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
@@ -649,7 +713,7 @@ export const getAllTags = async (
     let whereCondition: {
       createdBy?: any;
       deletedAt: null;
-      client_id?: string;
+      clientId?: string;
     } = { deletedAt: null };
 
     if (from) {
@@ -750,31 +814,6 @@ export const getAllTags = async (
 //     );
 //   }
 // }
-export const generate_test_case = async (req: Request, res: Response) => {
-  try {
-    const fastApiBaseUrl = process.env.AI_BASE_URL;
-
-    const response = await axios.post(
-      `${fastApiBaseUrl}/api/test-cases/generate`,
-      // input: "Hello from Node.js",
-      req.body
-    );
-
-    // Send FastAPI's response back to the client
-    // res.status(200).json({
-    //   message: "Success",
-    //   fastapi_response: response.data,
-    // });
-    res.status(200).json(response.data);
-  } catch (err: unknown) {
-    console.error("Error calling FastAPI:", err);
-
-    res.status(500).json({
-      message: "Internal Server Error",
-      error: err,
-    });
-  }
-};
 
 export const generate_test_structure = async (req: Request, res: Response) => {
   try {

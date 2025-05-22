@@ -30,3 +30,18 @@ export interface UpdateTestCaseRequest {
   projectId: number;
   moduleId: number;
 }
+
+export interface GeneratedTestCaseRequest {
+  title: string;
+  description?: string;
+  testCaseIdentifier?: string;
+  testSuiteId: string;
+  isActive?: boolean;
+  isCompleted?: boolean;
+  statusPriorityId: number;
+  tagsId: number;
+  createdBy: number;
+  testCaseType: string;
+  testCaseResult: string;
+  testCodeResult: string;
+}

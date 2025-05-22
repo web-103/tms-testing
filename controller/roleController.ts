@@ -41,6 +41,10 @@ export const createRole = async (
       createdBy: req.user.id,
     });
 
+    const roleData = newRole.get({ plain: true });
+
+    delete roleData.isActive;
+
     return handleSuccess(
       res,
       CONSTANT.ROLE.ROLE_CREATION_SUCCESS,
@@ -112,7 +116,7 @@ export const getRoles = async (
     const roles = await models.Roles.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ["updatedAt", "deletedAt"],
+        exclude: ["isActive", "updatedAt", "deletedAt"],
       },
       limit,
       offset,
@@ -361,6 +365,10 @@ export const getRoleId = async (req: Request, res: Response) => {
         deletedAt: null,
       },
     });
+
+    const updatedroleData = roleData.get({ plain: true });
+
+    delete updatedroleData.description;
 
     return handleSuccess(
       res,

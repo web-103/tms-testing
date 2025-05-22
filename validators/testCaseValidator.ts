@@ -1,5 +1,34 @@
 import Joi from "joi";
 
+export const globalTestCaseValidationSchema = {
+  acceptance_criteria: Joi.string().required().messages({
+    "string.base": "Acceptance criteria must be a string",
+    "string.empty": "Acceptance criteria is required",
+    "any.required": "Acceptance criteria is required",
+  }),
+
+  project_context: Joi.object({
+    suite_id: Joi.string().required().messages({
+      "string.base": "Suite ID must be a string",
+      "string.empty": "Suite ID is required",
+      "any.required": "Suite ID is required",
+    }),
+  })
+    .required()
+    .messages({
+      "object.base": "Project context must be an object",
+      "any.required": "Project context is required",
+    }),
+
+  tags: Joi.string().optional(),
+
+  language: Joi.string().required().messages({
+    "string.base": "Language must be a string",
+    "string.empty": "Language is required",
+    "any.required": "Language is required",
+  }),
+};
+
 const createTestCaseSchema = Joi.object()
   .keys({
     // projectId: Joi.number().required().min(1),
@@ -14,7 +43,7 @@ const createTestCaseSchema = Joi.object()
     isCompleted: Joi.boolean().allow(true, false).optional(),
     statusPriorityId: Joi.number().required(),
     // steps: Joi.number().optional().min(1),
-    tagsId: Joi.number().required(),
+    tagsId: Joi.number().optional(),
     title: Joi.string().required(),
   })
   .required()
@@ -40,4 +69,56 @@ const updateTestCaseSchema = Joi.object()
   .required()
   .min(1);
 
-export { createTestCaseSchema, updateTestCaseSchema };
+const generateTestCaseSchema = Joi.object({
+  acceptance_criteria: globalTestCaseValidationSchema.acceptance_criteria,
+  project_context: globalTestCaseValidationSchema.project_context,
+  tags: globalTestCaseValidationSchema.tags,
+  language: globalTestCaseValidationSchema.language,
+});
+
+const saveGeneratedTestCaseSchema = Joi.object({
+  title: Joi.string().required().messages({
+    "string.base": "Title must be a string",
+    "string.empty": "Title is required",
+    "any.required": "Title is required",
+  }),
+
+  description: Joi.string().optional().allow("").messages({
+    "string.base": "Description must be a string",
+  }),
+
+  testSuiteId: Joi.string().required().messages({
+    "string.base": "Test Suite ID must be a string",
+    "string.empty": "Test Suite ID is required",
+    "any.required": "Test Suite ID is required",
+  }),
+
+  isCompleted: Joi.boolean().messages({
+    "boolean.base": "isCompleted must be a boolean value",
+    "any.required": "isCompleted is required",
+  }),
+
+  statusPriorityId: Joi.number().required().messages({
+    "number.base": "Status Priority ID must be a number",
+    "any.required": "Status Priority ID is required",
+  }),
+
+  testCaseResult: Joi.string().required().messages({
+    "string.base": "Test Case Result must be a string",
+    "string.empty": "Test Case Result is required",
+    "any.required": "Test Case Result is required",
+  }),
+
+  testCodeResult: Joi.string().required().messages({
+    "string.base": "Test Code Result must be a string",
+    "string.empty": "Test Code Result is required",
+    "any.required": "Test Code Result is required",
+  }),
+});
+
+export {
+  createTestCaseSchema,
+  updateTestCaseSchema,
+  generateTestCaseSchema,
+  saveGeneratedTestCaseSchema,
+};

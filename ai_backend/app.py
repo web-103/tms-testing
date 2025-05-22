@@ -56,7 +56,8 @@ class TestCaseGenerationRequest(BaseModel):
     """Request model for generating a single test case"""
     acceptance_criteria: str = Field(..., description="The acceptance criteria in natural language")
     project_context: Dict = Field(default={}, description="Project, module and suite context")
-    tags: Optional[List[str]] = Field(default=None, description="Optional tags for the test case")
+    # tags: Optional[List[str]] = Field(default=None, description="Optional tags for the test case")
+    tags: Optional[str] = Field(default=None, description="Optional tags for the test case")
     language: str = Field(default="python", description="Target language for code export")
 
 
@@ -78,7 +79,7 @@ class FeedbackRequest(BaseModel):
 
 # --- Core Logic for Test Case Generation ---
 
-def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, tags: Optional[List[str]] = None) -> str:
+def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, tags: Optional[str] = None) -> str:
     """
     Create an optimized prompt for the LLM to generate BDD test cases
     """
@@ -90,7 +91,8 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
         context_str += f"\nTest Suite: {project_context['suite_name']}"
     
     # Format tags
-    tags_str = ", ".join(tags) if tags else "None"
+    # tags_str = ", ".join(tags) if tags else "None"
+    tags_str = tags if tags else "None"
     
     prompt = f"""
     You are an expert QA automation engineer. Based on the following acceptance criteria:
