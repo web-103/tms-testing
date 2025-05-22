@@ -11,14 +11,14 @@ import {
   SortOrder,
 } from "../utils/helper";
 export const createTag = async (
-  req: Request<{}, {}, { slug: string; value: string; isActive?: boolean }>,
+  req: Request<{}, {}, { value: string; isActive?: boolean }>,
   res: Response
 ) => {
   try {
     const body = req.body;
 
     const existing = await models.Tags.findOne({
-      where: { slug: body.slug, deletedAt: null, createdBy: req.user.id },
+      where: { value:body.value, deletedAt: null, createdBy: req.user.id },
     });
 
     if (existing) {
@@ -33,7 +33,6 @@ export const createTag = async (
     }
 
     await models.Tags.create({
-      slug: body.slug,
       value: body.value,
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
       createdBy: +req.user.id,

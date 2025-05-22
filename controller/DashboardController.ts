@@ -70,18 +70,6 @@ export const getDashboardProjectCounts = async (
       }),
     ]);
 
-    const moduleAccessCondition = {
-      deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
-    };
-
     const testSuiteCount = await models.TestSuites.count({
       where: {
         deletedAt: null,
@@ -96,25 +84,25 @@ export const getDashboardProjectCounts = async (
             {
               model: models.Projects,
               as: "project",
-              where: moduleAccessCondition,
+              where: {
+                id: projectId,
+                deletedAt: null,
+                [Op.or]: [
+                  { createdBy: req.user.id },
+                  {
+                    assignUser: {
+                      [Op.contains]: [req.user.id],
+                    },
+                  },
+                ],
+              },
               required: true,
+              attributes: [],
             },
           ],
         },
-        {
-          model: models.Users,
-          as: "user",
-          attributes: ["id", "firstName", "lastName", "email"],
-        },
       ],
     });
-
-    const [testCaseCountQa] = await Promise.all([
-      models.TestCase.count({
-        where: { deletedAt: null, projectId: projectId },
-      }),
-    ]);
-
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       const project = await models.Projects.findOne({
@@ -185,7 +173,6 @@ export const getDashboardProjectCounts = async (
       {
         totalModuleCount: Number(moduleQaCount || 0),
         totalTestSuiteCount: Number(testSuiteCount || 0),
-        totalTestCaseCount: Number(testCaseCountQa || 0),
         totalAssignedQacount: Number(totalQAUsersCount || 0),
         testCaseManualCount: Number(testcasemanualcount || 0),
         testCaseAiCount: Number(testcaseaicount || 0),
