@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Op, Sequelize } from "sequelize";
+import { col, fn, Op, Sequelize, where } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
@@ -40,13 +40,18 @@ export const createModule = async (
       },
     });
 
+    const normalizedName = name.toLowerCase();
+
     const existingModule = await models.Modules.findOne({
       where: {
-        name,
-        deletedAt: null,
-        projectId: +projectId,
+        [Op.and]: [
+          where(fn("lower", col("name")), normalizedName),
+          { deletedAt: null },
+          { projectId: +projectId },
+        ],
       },
     });
+
 
     if (existingModule) {
       return handleError(

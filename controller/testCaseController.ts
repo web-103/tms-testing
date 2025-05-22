@@ -21,7 +21,7 @@ import multer from "multer";
 import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
 import path from "path";
-import { Op } from "sequelize";
+import { col, fn, Op, where } from "sequelize";
 import axios from "axios";
 
 declare global {
@@ -37,10 +37,14 @@ export const createTestCase = async (req: Request, res: Response) => {
   try {
     const body: TestCaseRequest = req.body;
 
+    const normalizedName = body.title.toLowerCase();
+
     const isTestcaseExist = await models.TestCase.findOne({
       where: {
-        title: body.title,
-        deletedAt: null,
+        [Op.and]: [
+          where(fn("lower", col("title")), normalizedName),
+          { deletedAt: null },
+        ],
       },
     });
 
