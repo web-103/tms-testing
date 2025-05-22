@@ -143,6 +143,8 @@ export const CONSTANT = {
     USERS_FETCH_FAILED: "Failed to fetch users.",
     USERS_UPDATE_SUCCESS: "User Updated Successfully.",
     USER_CANNOT_DELETE: "User Cannot be deleted.",
+    EMAIL_VERIFICATION_SEND_SUCCESS:
+      "Email Verification link has been send to your email",
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
