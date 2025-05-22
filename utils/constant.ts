@@ -178,6 +178,7 @@ export const CONSTANT = {
     TAG_UPDATE_SUCCESS: "Tag updated successfully.",
     TAG_DELETE_SUCCESS: "Tag deleted successfully.",
     TAG_NOT_FOUND: "Tag not found.",
+    TAG_CANNOT_BE_DELETED: "Tag cannot be deleted. already assigned to test cases.",
   },
 };
 

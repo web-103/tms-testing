@@ -141,11 +141,7 @@ export const updateUser = async (req: Request, res: Response) => {
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
     let whereCondition: any = { deletedAt: null };
-
-    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
-      whereCondition.client_id = req.user.id;
-    }
-
+  
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
       where: {
@@ -715,7 +711,8 @@ export const getAllTags = async (
     let whereCondition: {
       createdBy?: any;
       deletedAt: null;
-      client_id?: string;
+      clientId?: string;
+      isActive?  : boolean;
     } = { deletedAt: null };
 
     if (from) {
@@ -736,6 +733,7 @@ export const getAllTags = async (
         }
         whereCondition.createdBy = userId;
       }
+      whereCondition.isActive = true;
     }
 
     if (typeof search === "string" && search.trim() !== "") {
