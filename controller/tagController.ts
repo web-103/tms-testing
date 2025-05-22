@@ -10,6 +10,7 @@ import {
   createSearchCondition,
   SortOrder,
 } from "../utils/helper";
+import { Op, where, fn, col } from "sequelize";
 export const createTag = async (
   req: Request<{}, {}, { value: string; isActive?: boolean }>,
   res: Response
@@ -18,7 +19,13 @@ export const createTag = async (
     const body = req.body;
 
     const existing = await models.Tags.findOne({
-      where: { value:body.value, deletedAt: null, createdBy: req.user.id },
+      where: {
+        [Op.and]: [
+          where(fn("lower", col("value")), body.value.toLowerCase()),
+          { deletedAt: null },
+          { createdBy: req.user.id },
+        ],
+      },
     });
 
     if (existing) {
