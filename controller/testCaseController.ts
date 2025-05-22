@@ -102,6 +102,12 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     const tempName = `${initials}-TC-temp`;
 
+        const countTestCase = await models.TestCase.findAndCountAll({
+      where: {
+        projectId: +existingTestSuite.modules.project.id,
+        deletedAt: null,
+      },
+    })
     const testCase = await models.TestCase.create({
       ...body,
       moduleId: +existingTestSuite.modules.id,
@@ -110,8 +116,8 @@ export const createTestCase = async (req: Request, res: Response) => {
       testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
       createdBy: +req.user.id,
     });
-
-    const finalName = `${initials}-TC-${testSuitesCount.count + 1}`;
+      
+    const finalName = `${initials}-TC-${countTestCase.count + 1 }`;
 
     testCase.testCaseIdentifier = finalName;
     await testCase.save();

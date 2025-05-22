@@ -17,13 +17,11 @@ export const globalTagValidationSchema = {
   value: Joi.string()
     .trim()
     .max(100)
-    .pattern(/^[^\s]+$/)
     .required()
     .messages({
       "string.base": "Value must be a string",
       "string.empty": "Value is required",
       "string.max": "Value must be at most 100 characters",
-      "string.pattern.base": "Value must not contain spaces",
       "any.required": "Value is required",
     }),
 

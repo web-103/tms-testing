@@ -210,10 +210,17 @@ async function getSuperAdminDashboard(whereCondition) {
     },
   });
 
+  const totalActivePlanCount = await models.Plan.count({
+    where:{
+      isActive: true,
+      deletedAt: null,
+    }
+  })
   return {
     totalClientAdminsCount,
     totalQAUsersCount,
     totalProjectsCount,
+    totalActivePlanCount
   };
 }
 
