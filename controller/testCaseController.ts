@@ -103,12 +103,12 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     const tempName = `${initials}-TC-temp`;
 
-        const countTestCase = await models.TestCase.findAndCountAll({
+    const countTestCase = await models.TestCase.findAndCountAll({
       where: {
         projectId: +existingTestSuite.modules.project.id,
         deletedAt: null,
       },
-    })
+    });
     const testCase = await models.TestCase.create({
       ...body,
       moduleId: +existingTestSuite.modules.id,
@@ -117,8 +117,8 @@ export const createTestCase = async (req: Request, res: Response) => {
       testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
       createdBy: +req.user.id,
     });
-      
-    const finalName = `${initials}-TC-${countTestCase.count + 1 }`;
+
+    const finalName = `${initials}-TC-${countTestCase.count + 1}`;
 
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
@@ -131,12 +131,7 @@ export const createTestCase = async (req: Request, res: Response) => {
     }
 
     for (const file of fileArray) {
-      const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "video/mp4",
-        "video/webm",
-      ];
+      const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
       const maxSize = 100 * 1024 * 1024; // 100MB
 
       if (!allowedTypes.includes(file.mimetype)) continue;
@@ -449,12 +444,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
     }
 
     for (const file of fileArray) {
-      const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "video/mp4",
-        "video/webm",
-      ];
+      const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
       const maxSize = 100 * 1024 * 1024; // 100MB
 
       if (!allowedTypes.includes(file.mimetype)) continue;
