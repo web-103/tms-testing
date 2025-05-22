@@ -1,5 +1,5 @@
 export interface ModuleRequest {
-  name: boolean;
+  name: string;
   description: string;
   projectId: number;
 }
