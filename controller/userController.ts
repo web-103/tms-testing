@@ -801,3 +801,80 @@ export const generate_test_structure = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const resendVerificationLink = async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+
+    const user = await models.Users.findOne({
+      where: {
+        email,
+        deletedAt: null,
+      },
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Resend Email Verification"
+      );
+    }
+
+    const confirmEmailToken = generateRandomToken();
+    const verificationTokenExpiryHours = parseInt(
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      10
+    );
+
+    const tokenExpiry = new Date();
+
+    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
+
+    await models.Users.update(
+      {
+        verificationToken: confirmEmailToken,
+        verificationTokenExpiry: tokenExpiry,
+      },
+      {
+        where: {
+          id: user.id,
+        },
+      }
+    );
+
+    const confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
+
+    sendEmail(
+      mails.VERIFY_EMAIL,
+      {
+        firstname: user.firstName,
+        verify_link: confirmationLink,
+        email,
+      },
+      mailsSubject.VERIFY_MAIL
+    );
+
+    handleSuccess(
+      res,
+      CONSTANT.USER.EMAIL_VERIFICATION_SEND_SUCCESS,
+      req.body,
+      {},
+      _statuscode.SUCCESS,
+      "Resend Email Verification"
+    );
+  } catch (error) {
+    console.error("Error Resend Email Verification:", error);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Resend Email Verification"
+    );
+  }
+};
