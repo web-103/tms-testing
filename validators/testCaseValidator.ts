@@ -64,7 +64,7 @@ const updateTestCaseSchema = Joi.object()
     isCompleted: Joi.boolean().allow(true, false).optional(),
     statusPriorityId: Joi.number().optional(),
     // steps: Joi.number().min(1).optional(),
-    tagsId: Joi.number().optional(),
+    tagsId: Joi.number().optional().allow(null),
     title: Joi.string().optional(),
   })
   .required()
