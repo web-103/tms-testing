@@ -17,7 +17,7 @@ import {
   UpdateProjectRequest,
 } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { Op, Sequelize } from "sequelize";
+import { col, fn, Op, Sequelize, where } from "sequelize";
 
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
@@ -25,12 +25,15 @@ export const createProject = async (
 ) => {
   try {
     const body: CreateProjectRequest = req.body;
+    const normalizedName = body.name.toLowerCase();
 
     const existing = await models.Projects.findOne({
       where: {
-        name: body.name,
-        deletedAt: null,
-        createdBy: req.user.id,
+        [Op.and]: [
+          where(fn("lower", col("name")), normalizedName),
+          { deletedAt: null },
+          { createdBy: req.user.id },
+        ],
       },
     });
 
@@ -111,14 +114,49 @@ export const listProjects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
 
     if (sortByString && sortOrderString) {
-      orderby = [[sortByString, sortOrderString]];
+      if (sortByString === "fullName") {
+        orderby = [
+          [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), sortOrderString]
+        ];
+      } else if (sortByString === "uniqueIdentifier") {
+        orderby = [
+          [Sequelize.literal(`"user"."unique_identifier"`), sortOrderString]
+        ];
+      } else {
+        orderby = [[sortByString, sortOrderString]];
+      }
+    }
+    const includes: any[] = [
+      [
+        Sequelize.literal(`(
+      SELECT COUNT(*)
+      FROM "modules" AS md
+      WHERE md."project_id" = "ProjectModel"."id"
+      AND md."deleted_at" IS NULL
+    )`),
+        "modulesCount",
+      ],
+    ];
+
+    const modelIncludes: any[] = [];
+
+    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+      modelIncludes.push({
+        model: models.Users,
+        as: 'user',
+        attributes: [
+          'uniqueIdentifier',
+          [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), 'fullName']
+        ],
+        required: false,
+      });
     }
 
     const projects = await models.Projects.findAndCountAll({
@@ -137,10 +175,11 @@ export const listProjects = async (
           ],
         ],
       },
+      include: modelIncludes,
       limit,
       offset,
       order: orderby,
-      distinct: true,
+      distinct: true
     });
 
     handleSuccess(
@@ -170,6 +209,31 @@ export const viewProject = async (
 ) => {
   try {
     const { id } = req.params;
+
+    let whereCondition: any = {
+      deletedAt: null,
+    };
+
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      if (req.user.userType === USERTYPES.QA) {
+        whereCondition[Op.or] = [
+          {
+            assignUser: {
+              [Op.contains]: [req.user.id],
+            },
+          },
+        ];
+      } else {
+        whereCondition[Op.or] = [
+          { createdBy: req.user.id },
+          {
+            assignUser: {
+              [Op.contains]: [req.user.id],
+            },
+          },
+        ];
+      }
+    }
 
     const project = await models.Projects.findOne({
       where: {
@@ -206,6 +270,13 @@ export const deleteProject = async (
   try {
     const { id } = req.params;
 
+    let whereCondition: any = {
+      deletedAt: null,
+    };
+
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.createdBy = req.user.id;
+    }
     const project = await models.Projects.findOne({
       where: {
         id,
@@ -273,8 +344,14 @@ export const updateProject = async (
       ? assignUser.map((u) => Number(u))
       : undefined;
 
+    let whereCondition: any = {
+      deletedAt: null,
+    };
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.createdBy = req.user.id;
+    }
     const project = await models.Projects.findOne({
-      where: { id, deletedAt: null },
+      where: { id, ...whereCondition },
     });
 
     if (!project) {

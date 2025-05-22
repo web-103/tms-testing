@@ -14,10 +14,11 @@ import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
-import { sendEmail } from "../services/emailService";
+import { sendEmail, sendVerificationEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
+import { Op, where } from "sequelize";
 
 /**
  * Create a new user with:
@@ -139,11 +140,17 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
+    let whereCondition: any = { deletedAt: null };
+
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.client_id = req.user.id;
+    }
+
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
       where: {
         id,
-        deletedAt: null,
+        ...whereCondition,
       },
     });
 
@@ -303,11 +310,16 @@ export const getUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    // Find user by ID (excluding deleted users)
+    let whereCondition: any = { deletedAt: null };
+
+    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+      whereCondition.clientId = req.user.id;
+    }
+
     const user = await models.Users.findOne({
       where: {
         id: id,
-        deletedAt: null,
+        ...whereCondition,
       },
     });
 
@@ -332,6 +344,7 @@ export const getUser = async (req: Request, res: Response) => {
       isActive: user.isActive,
       roleId: user.roleId,
       phoneNumber: user.phoneNumber,
+      clientIdentifier: user.uniqueIdentifier,
     };
 
     handleSuccess(
@@ -531,7 +544,7 @@ export const listUsers = async (
     let whereCondition: {
       deletedAt: null;
       userType: string;
-      client_id?: string;
+      clientId?: string;
       isVerified?: boolean;
       isActive?: boolean;
     } = {
@@ -541,8 +554,11 @@ export const listUsers = async (
       isActive: true,
     };
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.client_id = req.user.id;
+    if (
+      req.user.userType === USERTYPES.CLIENT_ADMIN ||
+      req.user.userType === USERTYPES.SUPER_ADMIN
+    ) {
+      whereCondition.clientId = req.user.id;
     }
 
     if (typeof search === "string" && search.trim() !== "") {
@@ -600,32 +616,83 @@ export const generateQAReport = async (req: Request, res: Response) => {
         "isActive",
         "createdAt",
       ],
+      raw: true,
     });
 
-    const projectCount = await models.Projects.count({
-      where: {
-        deletedAt: null,
-        createdBy: req.user.id,
-      },
-    });
+    const enrichedQaData = await Promise.all(
+      findQa.map(async (qa) => {
+        const projectCount = await models.Projects.count({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+          },
+        });
 
-    const testCaseCount = await models.TestCase.count({
-      where: {
-        deletedAt: null,
-        createdBy: req.user.id,
-      },
-    });
+        const whereCondition = {
+          deletedAt: null,
+          [Op.or]: [
+            { createdBy: req.user.id },
+            {
+              assignUser: {
+                [Op.contains]: [req.user.id],
+              },
+            },
+          ],
+        };
+
+        const testCases = await models.TestCase.findAll({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+            testCaseType: {
+              [Op.in]: ["MANUAL", "AI"],
+            },
+          },
+          include: [
+            {
+              model: models.Projects,
+              as: "projects",
+              required: true,
+              where: whereCondition,
+            },
+          ],
+          attributes: ["testCaseType"],
+          raw: true,
+        });
+
+        const testCaseManualCount = testCases.filter(
+          (tc) => tc.testCaseType === "MANUAL"
+        ).length;
+        const testCaseAICount = testCases.filter(
+          (tc) => tc.testCaseType === "AI"
+        ).length;
+
+        const apirunCount = await models.ApiRequest.count({
+          where: {
+            deletedAt: null,
+            createdBy: req.user.id,
+          },
+        });
+        return {
+          ...qa,
+          projectCount,
+          testCaseManualCount,
+          testCaseAICount,
+          apirunCount,
+        };
+      })
+    );
+
     return handleSuccess(
       res,
       CONSTANT.USER.USER_CREATION_SUCCESS,
-      { findQa, projectCount, testCaseCount },
+      { findQa: enrichedQaData },
       {},
       _statuscode.CREATED,
       "Create Qa Report"
     );
   } catch (error) {
     console.log("error", error);
-
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
@@ -642,13 +709,34 @@ export const getAllTags = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, from } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
+      createdBy?: any;
       deletedAt: null;
       client_id?: string;
     } = { deletedAt: null };
+
+    if (from) {
+      const projectData = await models.Projects.findOne({
+        where: {
+          id: from,
+        },
+      });
+      if (projectData) {
+        const userData = await models.Users.findOne({
+          where: {
+            id: projectData.createdBy,
+          },
+        });
+        let userId = projectData.createdBy;
+        if (userData.userType == USERTYPES.QA) {
+          userId = userData.clientId;
+        }
+        whereCondition.createdBy = userId;
+      }
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), ["value"]);
@@ -752,5 +840,62 @@ export const generate_test_structure = async (req: Request, res: Response) => {
       message: "Internal Server Error",
       error: err,
     });
+  }
+};
+
+export const resendVerificationLink = async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+
+    const user = await models.Users.findOne({
+      where: {
+        email,
+        deletedAt: null,
+      },
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Resend Email Verification"
+      );
+    }
+
+    const userEmail = await sendVerificationEmail(user);
+
+    await models.Users.update(
+      {
+        verificationToken: userEmail.confirmEmailToken,
+        verificationTokenExpiry: userEmail.verificationTokenExpiryHours,
+      },
+      {
+        where: {
+          id: user.id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      CONSTANT.USER.EMAIL_VERIFICATION_SEND_SUCCESS,
+      req.body,
+      {},
+      _statuscode.SUCCESS,
+      "Resend Email Verification"
+    );
+  } catch (error) {
+    console.error("Error Resend Email Verification:", error);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Resend Email Verification"
+    );
   }
 };

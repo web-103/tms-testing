@@ -103,7 +103,7 @@ export const listAllTags = async (
 
     const tags = await models.Tags.findAndCountAll({
       where: whereCondition,
-      attributes: { exclude: ["updatedAt", "deletedAt"] },
+      attributes: { exclude: ["updatedAt", "deletedAt", "slug"] },
       limit,
       offset,
       order: orderby,
@@ -257,6 +257,21 @@ export const deleteTag = async (
         {},
         _statuscode.SUCCESS,
         "Update Tag"
+      );
+    }
+
+    const isAssigned = await models.TestCaseTags.findOne({
+      where: { tagId: +id },
+    });
+
+    if (isAssigned) {
+      return handleError(
+        res,
+        "Cannot delete tag: it’s linked to test cases",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Delete Tag"
       );
     }
     const [affectedCount, [deletedTag]] = await models.Tags.update(

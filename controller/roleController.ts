@@ -362,6 +362,10 @@ export const getRoleId = async (req: Request, res: Response) => {
       },
     });
 
+    const updatedroleData = roleData.get({ plain: true });
+
+    delete updatedroleData.description;
+
     return handleSuccess(
       res,
       "Role fetched success",

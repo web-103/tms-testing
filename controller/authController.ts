@@ -16,7 +16,7 @@ import {
   verifyPassword,
   createUniqueIdentifier,
 } from "../utils/helper";
-import { sendEmail } from "../services/emailService";
+import { sendEmail, sendVerificationEmail } from "../services/emailService";
 import { CONSTANT, USERTYPES } from "../utils/constant";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import models from "../models/index";
@@ -44,18 +44,6 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     // Hash the password
     const hashedPassword = await hashPassword(password);
 
-    // Generate email confirmation token & expiry
-    const confirmEmailToken = generateRandomToken();
-
-    const verificationTokenExpiryHours = parseInt(
-      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
-      10
-    );
-
-    const tokenExpiry = new Date();
-
-    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
-
     // Create user
     const newUser = await models.Users.create({
       firstName,
@@ -64,20 +52,12 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       password: hashedPassword,
       roleId: 0,
       userType: USERTYPES.CLIENT_ADMIN,
-      verificationToken: confirmEmailToken,
-      verificationTokenExpiry: tokenExpiry,
     });
 
-    const confirmationLink = `${process.env.FRONTED_BASE_URL}/verify-email/${confirmEmailToken}`;
-    sendEmail(
-      mails.VERIFY_EMAIL,
-      {
-        firstname: firstName,
-        verify_link: confirmationLink,
-        email,
-      },
-      mailsSubject.VERIFY_MAIL
-    );
+    const userEmail = await sendVerificationEmail(newUser);
+
+    newUser.verificationToken = userEmail.confirmEmailToken;
+    newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
 
     // Prepare response
     const userResponse = {

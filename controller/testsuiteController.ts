@@ -7,7 +7,7 @@ import { createSearchCondition, SortOrder } from "../utils/helper";
 import { _statuscode, CONSTANT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
-import { Op, Sequelize } from "sequelize";
+import { col, fn, Op, Sequelize, where } from "sequelize";
 import { ITestSuite } from "../interfaces/testsuite";
 
 export const createTestSuite = async (
@@ -45,11 +45,15 @@ export const createTestSuite = async (
 
     const userId = req.user?.id;
 
+    const normalizedName = name.toLowerCase();
+
     const existingTestSuits = await models.TestSuites.findOne({
       where: {
-        name,
-        deletedAt: null,
-        moduleId,
+        [Op.and]: [
+          where(fn("lower", col("name")), normalizedName),
+          { deletedAt: null },
+          { moduleId: +moduleId },
+        ],
       },
     });
 
