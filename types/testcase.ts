@@ -10,6 +10,7 @@ export interface TestCaseRequest {
   isActive?: boolean;
   isCompleted?: boolean;
   statusPriorityId: number;
+  status?: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked";
   tagsId: number;
   createdBy: number;
 }
@@ -25,6 +26,7 @@ export interface UpdateTestCaseRequest {
   testSuiteId: string;
   isActive?: boolean;
   isCompleted?: boolean;
+  status?: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked";
   statusPriorityId: number;
   tagsId: number;
   projectId: number;

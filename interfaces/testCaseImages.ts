@@ -4,6 +4,7 @@ import { BaseModelAttributes } from "./common";
 export interface ITestCaseImages extends BaseModelAttributes {
   name: string;
   testCaseId: number;
+  fileType?: string;
 }
 
 export type TestCaseImageAttributes = Optional<ITestCaseImages, "id">;
@@ -18,4 +19,5 @@ export class TestCaseImageModel
   updatedAt: Date | null;
   name: string | null;
   testCaseId: number | null;
+  fileType: string | null;
 }

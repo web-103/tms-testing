@@ -10,6 +10,7 @@ import {
   importTestCasesFromCSV,
   generateTestCase,
   saveGeneratedTestCase,
+  deleteTestCaseAttachment,
 } from "../controller/testCaseController";
 import {
   createTestCaseSchema,
@@ -53,6 +54,12 @@ router.post(
   authenticate(),
   validateRequest(saveGeneratedTestCaseSchema),
   saveGeneratedTestCase
+);
+
+router.delete(
+  "/:testCaseId/delete-attachment/:imageId",
+  authenticate(),
+  deleteTestCaseAttachment
 );
 
 export default router;

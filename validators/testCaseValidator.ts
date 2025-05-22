@@ -46,6 +46,7 @@ const createTestCaseSchema = Joi.object()
     // steps: Joi.number().optional().min(1),
     tagsId: Joi.number().optional(),
     title: Joi.string().required(),
+    status: Joi.string().required(),
   })
   .required()
   .min(1);
@@ -66,6 +67,7 @@ const updateTestCaseSchema = Joi.object()
     // steps: Joi.number().min(1).optional(),
     tagsId: Joi.number().optional().allow(null),
     title: Joi.string().optional(),
+    status: Joi.string().optional(),
   })
   .required()
   .min(1);
