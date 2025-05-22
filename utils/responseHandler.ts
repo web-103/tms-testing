@@ -59,11 +59,21 @@ export const handleError = async (
   module: string
 ) => {
   try {
-    const errorMessage = errorKey;
+    const isHtml =
+      typeof errorKey === 'string' && errorKey.trim().startsWith('<!DOCTYPE html');
 
-    return _error(res, errorMessage, statusCode);
+    if (isHtml) {
+      return res.status(statusCode).send(errorKey); // return raw HTML
+    }
+
+    return res.status(statusCode).json({
+      status: statusCode,
+      success: false,
+      response: errorKey,
+    });
   } catch (error) {
-    console.log("error  ", error);
+    console.error("error in handleError", error);
+    return res.status(500).send("Internal Server Error");
   }
 };
 

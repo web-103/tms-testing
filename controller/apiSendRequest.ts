@@ -145,9 +145,15 @@ export const createApiRequest = async (
             });
             const responseTimeMs = endTime - startTime;
             const responseDataSize = Buffer.byteLength(JSON.stringify(err.response.data.response || err.response.data), 'utf8');
+            const isHtml = typeof err.response?.data === 'string' &&
+                err.response?.data.startsWith('<!DOCTYPE html');
+
+            const responsePayload = isHtml
+                ? err.response?.data // send raw HTML
+                : err.response?.data?.response || err.response?.data || {};
             return handleError(
                 res,
-                { status: err.response.data.status, responseTimeMs, responseDataSize, ...(err.response.data.response || err.response.data) },
+                { status: err.response.data.status || err.response.status, responseTimeMs, responseDataSize, isHtml, responsePayload, ...(err.response.data.response || err.response.data) },
                 err.response.data.response || err.response.data,
                 "",
                 200,

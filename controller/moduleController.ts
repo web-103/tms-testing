@@ -249,6 +249,15 @@ export const updateModule = async (
   try {
     const { id } = req.params;
     const { name, description, projectId } = req.body;
+    const userId = req.user.id;
+
+    const moduleToUpdate = await models.Modules.findOne({
+      where: {
+        id,
+        deletedAt: null,
+      },
+      include: [{ model: models.Projects, as: "project" }],
+    });
 
     let whereCondition: {
       deletedAt: null;
@@ -275,17 +284,6 @@ export const updateModule = async (
         };
       }
     }
-
-    const moduleToUpdate = await models.Modules.findOne({
-      where: {
-        id,
-        deletedAt: null,
-      },
-      include: [
-        { model: models.Projects, as: "project", where: whereCondition },
-      ],
-    });
-
     if (!moduleToUpdate) {
       return handleError(
         res,
@@ -389,31 +387,11 @@ export const deleteModule = async (
   try {
     const { id } = req.params;
 
-    const whereCondition = {
-      deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
-    };
-
     const module = await models.Modules.findOne({
       where: {
         id,
         deletedAt: null,
       },
-      include: [
-        {
-          model: models.Projects,
-          as: "project",
-          required: true,
-          where: whereCondition,
-        },
-      ],
     });
 
     if (!module) {
@@ -457,18 +435,6 @@ export const getModule = async (
   try {
     const { id } = req.params;
 
-    const whereCondition = {
-      deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
-    };
-
     const module = await models.Modules.findOne({
       where: {
         id,
@@ -478,8 +444,6 @@ export const getModule = async (
         {
           model: models.Projects,
           as: "project",
-          required: true,
-          where: whereCondition,
         },
       ],
     });
