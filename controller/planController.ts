@@ -42,7 +42,7 @@ export const createPlan = async (
       name: body.name,
       description: body.description,
       numberOfQa: body.numberOfQa,
-      isActive: typeof body.isActive === "boolean" ? body.isActive : true,
+      isActive: typeof body.isActive === "boolean" ? body.isActive : false,
       features: body.features || {}, 
       createdBy: +req.user?.id,
     });
@@ -204,6 +204,25 @@ export const updatePlan = async (
   try {
     const { id } = req.params;
     const body = req.body;
+
+    const activePlanCount = await models.Plan.count({
+      where: {
+        createdBy: req.user.id, 
+        isActive: true,
+        deletedAt: null, 
+      },
+    });
+       
+    if (activePlanCount >= CONSTANT.PLAN.MAX_PLAN_LIMIT) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.CAN_NOT_CREATE_MORE_THAN_FIVE_PLAN,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST, 
+        "Create Plan"
+      );
+    }
 
     const [affectedCount, [updatedPlan]] = await models.Plan.update(body, {
       where: { id: +id, deletedAt: null },

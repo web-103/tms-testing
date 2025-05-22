@@ -55,6 +55,7 @@ export const CONSTANT = {
     TEST_SUITS_UPDATE_SUCCESS: "Test Suites updated successfully.",
   },
   PLAN: {
+    MAX_PLAN_LIMIT: 5,
     PLAN_ALREADY_EXISTS: "Plan already exists.",
     PLAN_CREATION_SUCCESS: "Plan created successfully.",
     PLAN_CREATION_FAILED: "Failed to create plan.",
@@ -69,6 +70,7 @@ export const CONSTANT = {
     PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
     PLAN_DELETE_FAILED: "Failed to delete plan.",
     PLAN_ALREADY_ASSIGN: "Plan already assign to another users.",
+    CAN_NOT_CREATE_MORE_THAN_FIVE_PLAN: "Only 5 plans can be active at a time.",
   },
   PERMISSION: {
     PERMISSION_ALREADY_EXISTS: "Permission already exists.",
@@ -169,6 +171,12 @@ export const CONSTANT = {
     FILE_PROCESS_SUCCESS: "File processed successfully",
     FILE_PROCESS_FAILED: "File processing failed",
     ONLY_CSV_FILE: "Only CSV files are allowed.",
+    ALLOWED_FILE_TYPES: [
+      "image/jpeg",
+      "image/png",
+      "video/mp4",
+      "video/webm",
+    ],
   },
   TAGS: {
     TAG_ALREADY_EXISTS: "Tag already exists.",
@@ -178,6 +186,8 @@ export const CONSTANT = {
     TAG_UPDATE_SUCCESS: "Tag updated successfully.",
     TAG_DELETE_SUCCESS: "Tag deleted successfully.",
     TAG_NOT_FOUND: "Tag not found.",
+    TAG_CANNOT_BE_DELETED:
+      "Tag cannot be deleted. already assigned to test cases.",
   },
 };
 

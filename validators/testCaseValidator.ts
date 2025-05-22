@@ -21,8 +21,8 @@ export const globalTestCaseValidationSchema = {
       "any.required": "Project context is required",
     }),
 
-  tags: Joi.string().optional(),
-
+  tags: Joi.string().optional().allow("", null),
+  
   language: Joi.string().required().messages({
     "string.base": "Language must be a string",
     "string.empty": "Language is required",
@@ -46,6 +46,7 @@ const createTestCaseSchema = Joi.object()
     // steps: Joi.number().optional().min(1),
     tagsId: Joi.number().optional(),
     title: Joi.string().required(),
+    status: Joi.string().optional(),
   })
   .required()
   .min(1);
@@ -66,6 +67,7 @@ const updateTestCaseSchema = Joi.object()
     // steps: Joi.number().min(1).optional(),
     tagsId: Joi.number().optional().allow(null),
     title: Joi.string().optional(),
+    status: Joi.string().optional(),
   })
   .required()
   .min(1);

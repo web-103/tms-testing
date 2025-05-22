@@ -21,7 +21,7 @@ const globalPlanSchema = {
   isActive: Joi.boolean().optional().messages({
     "boolean.base": "isActive must be a boolean",
   }),
-  features: Joi.object().unknown(true).required(), // allow any keys inside features
+  features: Joi.object().unknown(true).required(),
   price: Joi.string().optional().messages({
     "string.base": "Price must be a text",
   }),
@@ -43,8 +43,8 @@ const updatePlanSchema = Joi.object({
   description: globalPlanSchema.description.optional(),
   numberOfQa: globalPlanSchema.numberOfQa.optional(),
   isActive: globalPlanSchema.isActive.optional(),
-  price: globalPlanSchema.price,
-  features: globalPlanSchema.features,
+  price: globalPlanSchema.price.optional(),
+  features: globalPlanSchema.features.optional(),
 })
   .or("name", "description", "numberOfQa", "isActive")
   .messages({

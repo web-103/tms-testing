@@ -172,9 +172,15 @@ export const listTestSuite = async (
               )`),
             "testCasesCount",
           ],
+          "createdBy",
         ],
       },
       include: [
+  {
+      model: models.Users,
+      as: "user",
+      attributes: ["id", "first_name", "last_name", "unique_identifier"],
+    },
         {
           model: models.Modules,
           as: "modules",
@@ -190,6 +196,18 @@ export const listTestSuite = async (
             deletedAt: null,
           },
           required: false,
+          include: [
+            {
+              model: models.Users,
+              as: "users",
+              attributes: [
+                "id",
+                "first_name",
+                "last_name",
+                "unique_identifier",
+              ],
+            },
+          ],
         },
       ],
       limit,

@@ -70,18 +70,6 @@ export const getDashboardProjectCounts = async (
       }),
     ]);
 
-    const moduleAccessCondition = {
-      deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
-    };
-
     const testSuiteCount = await models.TestSuites.count({
       where: {
         deletedAt: null,
@@ -96,25 +84,25 @@ export const getDashboardProjectCounts = async (
             {
               model: models.Projects,
               as: "project",
-              where: moduleAccessCondition,
+              where: {
+                id: projectId,
+                deletedAt: null,
+                [Op.or]: [
+                  { createdBy: req.user.id },
+                  {
+                    assignUser: {
+                      [Op.contains]: [req.user.id],
+                    },
+                  },
+                ],
+              },
               required: true,
+              attributes: [],
             },
           ],
         },
-        {
-          model: models.Users,
-          as: "user",
-          attributes: ["id", "firstName", "lastName", "email"],
-        },
       ],
     });
-
-    const [testCaseCountQa] = await Promise.all([
-      models.TestCase.count({
-        where: { deletedAt: null, projectId: projectId },
-      }),
-    ]);
-
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       const project = await models.Projects.findOne({
@@ -164,14 +152,30 @@ export const getDashboardProjectCounts = async (
       totalQAUsersCount = projectCount;
     }
 
+    const testCases = await models.TestCase.findAll({
+      where: {
+        deletedAt: null,
+        projectId: projectId,
+        testCaseType: {
+          [Op.in]: ["MANUAL", "AI"],
+        },
+      },
+    });
+    const testcasemanualcount = testCases.filter(
+      (tc) => tc.testCaseType === "MANUAL"
+    ).length;
+    const testcaseaicount = testCases.filter(
+      (tc) => tc.testCaseType === "AI"
+    ).length;
     return handleSuccess(
       res,
       "Dashboard fetched successfully",
       {
-        totalmoduleCount: Number(moduleQaCount || 0),
-        totaltestSuiteCount: Number(testSuiteCount || 0),
-        totaltestCaseCount: Number(testCaseCountQa || 0),
-        totalQAssignedCount: Number(totalQAUsersCount || 0),
+        totalModuleCount: Number(moduleQaCount || 0),
+        totalTestSuiteCount: Number(testSuiteCount || 0),
+        totalAssignedQacount: Number(totalQAUsersCount || 0),
+        testCaseManualCount: Number(testcasemanualcount || 0),
+        testCaseAiCount: Number(testcaseaicount || 0),
       },
       {},
       _statuscode.SUCCESS,
@@ -206,10 +210,17 @@ async function getSuperAdminDashboard(whereCondition) {
     },
   });
 
+  const totalActivePlanCount = await models.Plan.count({
+    where:{
+      isActive: true,
+      deletedAt: null,
+    }
+  })
   return {
     totalClientAdminsCount,
     totalQAUsersCount,
     totalProjectsCount,
+    totalActivePlanCount
   };
 }
 
