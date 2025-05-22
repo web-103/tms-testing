@@ -237,21 +237,10 @@ export const viewProject = async (
 
     const project = await models.Projects.findOne({
       where: {
+        deletedAt: null,
         id,
-        ...whereCondition,
       },
     });
-
-    if (!project) {
-      return handleError(
-        res,
-        PROJECT.PROJECT_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.NOT_FOUND,
-        PROJECT.PROJECT_NOT_FOUND
-      );
-    }
 
     handleSuccess(
       res,
@@ -290,7 +279,8 @@ export const deleteProject = async (
     }
     const project = await models.Projects.findOne({
       where: {
-        ...whereCondition,
+        id,
+        deletedAt: null,
       },
     });
 

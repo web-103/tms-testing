@@ -166,6 +166,9 @@ export const CONSTANT = {
       AI: "AI",
       IMPORTED: "IMPORTED",
     },
+    FILE_PROCESS_SUCCESS: "File processed successfully",
+    FILE_PROCESS_FAILED: "File processing failed",
+    ONLY_CSV_FILE: "Only CSV files are allowed.",
   },
   TAGS: {
     TAG_ALREADY_EXISTS: "Tag already exists.",

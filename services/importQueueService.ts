@@ -2,7 +2,6 @@ import { EventEmitter } from "events";
 import fs from "fs";
 import { parse } from "csv-parse/sync";
 import models from "../models";
-import { Op } from "sequelize";
 import path from "path";
 import { CONSTANT } from "../utils/constant";
 
@@ -22,6 +21,7 @@ interface ImportJob {
   error?: string;
   createdAt: Date;
   updatedAt: Date;
+  testSuiteId?: number;
 }
 
 class ImportQueue {
@@ -46,7 +46,8 @@ class ImportQueue {
   async addJob(
     filePath: string,
     userId: string,
-    originalFileName: string
+    originalFileName: string,
+    testSuiteId: number
   ): Promise<string> {
     const jobId = `job_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const now = new Date();
@@ -60,6 +61,7 @@ class ImportQueue {
       progress: 0,
       createdAt: now,
       updatedAt: now,
+      testSuiteId,
     };
 
     this.jobs[jobId] = newJob;
@@ -117,7 +119,7 @@ class ImportQueue {
   }
 
   private async processJob(job: ImportJob) {
-    const { filePath, userId } = job;
+    const { filePath, userId, testSuiteId } = job;
     const fileContent = fs.readFileSync(filePath);
     const records = parse(fileContent, {
       columns: true,
@@ -134,7 +136,7 @@ class ImportQueue {
 
     for (const [index, record] of records.entries()) {
       try {
-        const result = await this.processRecord(record, userId);
+        const result = await this.processRecord(record, userId, testSuiteId);
         if (result) results.push(result);
       } catch (error) {
         let errorMessage: string;
@@ -164,13 +166,14 @@ class ImportQueue {
     };
   }
 
-  private async processRecord(record: any, userId: string) {
+  private async processRecord(
+    record: any,
+    userId: string,
+    testSuiteId: number
+  ) {
     // Validate required fields
     const requiredFields = [
       "title",
-      "module",
-      "testSuite",
-      "project",
       "description",
       "priority",
       "tag",
@@ -183,48 +186,6 @@ class ImportQueue {
       throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
     }
 
-    // Find project
-    const project = await models.Projects.findOne({
-      where: {
-        name: record.project,
-        deletedAt: null,
-        [Op.or]: [
-          { createdBy: userId },
-          { assignUser: { [Op.contains]: [userId] } },
-        ],
-      },
-    });
-
-    if (!project) {
-      throw new Error("Project not found or access denied");
-    }
-
-    // Find module
-    const module = await models.Modules.findOne({
-      where: {
-        name: record.module,
-        deletedAt: null,
-        projectId: project.id,
-      },
-    });
-
-    if (!module) {
-      throw new Error("Module not found");
-    }
-
-    // Find test suite
-    const testSuite = await models.TestSuites.findOne({
-      where: {
-        name: record.testSuite,
-        deletedAt: null,
-        moduleId: module.id,
-      },
-    });
-
-    if (!testSuite) {
-      throw new Error("Test suite not found");
-    }
-
     // Find priority and tag
     const [priority, tag] = await Promise.all([
       models.TestPriority.findOne({
@@ -235,15 +196,15 @@ class ImportQueue {
       }),
     ]);
 
-    if (!priority || !tag) {
-      throw new Error("Priority or Tag not found");
+    if (!priority) {
+      throw new Error("Priority not found");
     }
 
     // Check if test case with same title already exists in this test suite
     const existingTestCase = await models.TestCase.findOne({
       where: {
         title: record.title,
-        testSuiteId: testSuite.id,
+        testSuiteId: testSuiteId,
         deletedAt: null,
       },
     });
@@ -254,13 +215,32 @@ class ImportQueue {
       );
     }
 
+    const existingTestSuite = await models.TestSuites.findOne({
+      where: {
+        id: testSuiteId,
+        deletedAt: null,
+      },
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          include: [
+            {
+              model: models.Projects,
+              as: "project",
+            },
+          ],
+        },
+      ],
+    });
+
     // Create test case
-    const projectPrefix = project.name.split(" ")[0];
+    const projectPrefix = existingTestSuite.modules.project.name.split(" ")[0];
     const tempName = `${projectPrefix}-TC-temp`;
 
     const testCase = await models.TestCase.create({
-      moduleId: +testSuite.moduleId,
-      projectId: +project.id,
+      moduleId: +existingTestSuite.modules.id,
+      projectId: +existingTestSuite.modules.project.id,
       testCaseIdentifier: tempName,
       createdBy: +userId,
       isActive: true,
@@ -268,9 +248,9 @@ class ImportQueue {
       title: record.title,
       description: record.description,
       notes: record.notes,
-      testSuiteId: testSuite.id,
+      testSuiteId: testSuiteId,
       statusPriorityId: priority.id,
-      tagsId: tag.id,
+      tagsId: tag?.id,
       expectedOutcome: record.expected_outcome,
       actualResult: record.actual_result,
       testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED,

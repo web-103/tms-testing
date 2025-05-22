@@ -21,7 +21,7 @@ export const listTestPriority = async (
 
     let whereCondition: {
       deletedAt: null;
-      clientId?: string;
+      client_id?: string;
     } = { deletedAt: null };
 
     if (typeof search === "string" && search.trim() !== "") {

@@ -325,7 +325,7 @@ export const getUser = async (req: Request, res: Response) => {
         CONSTANT.USER.USER_NOT_FOUND,
         req.body,
         {},
-        _statuscode.NOT_FOUND,
+        _statuscode.BAD_REQUEST,
         "Get user module"
       );
     }
@@ -462,7 +462,7 @@ export const getAllUsers = async (
     let whereCondition: {
       deletedAt: null;
       userType: UserTypes;
-      clientId?: string;
+      client_id?: string;
     } = {
       deletedAt: null,
       userType: userType ?? "client_admin",
@@ -495,7 +495,7 @@ export const getAllUsers = async (
     }
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.clientId = req.user.id;
+      whereCondition.client_id = req.user.id;
     }
 
     const users = await models.Users.findAndCountAll({
