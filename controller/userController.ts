@@ -14,7 +14,7 @@ import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
-import { sendEmail } from "../services/emailService";
+import { sendEmail, sendVerificationEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
@@ -140,18 +140,17 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
-    
     let whereCondition: any = { deletedAt: null };
 
     if (req.user.userType != USERTYPES.SUPER_ADMIN) {
       whereCondition.clientId = req.user.id;
     }
-    
+
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
       where: {
         id,
-       ...whereCondition
+        ...whereCondition,
       },
     });
 
@@ -316,11 +315,11 @@ export const getUser = async (req: Request, res: Response) => {
     if (req.user.userType != USERTYPES.SUPER_ADMIN) {
       whereCondition.clientId = req.user.id;
     }
-    
+
     const user = await models.Users.findOne({
       where: {
         id: id,
-       ...whereCondition
+        ...whereCondition,
       },
     });
 
@@ -555,7 +554,10 @@ export const listUsers = async (
       isActive: true,
     };
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN || req.user.userType === USERTYPES.SUPER_ADMIN) {
+    if (
+      req.user.userType === USERTYPES.CLIENT_ADMIN ||
+      req.user.userType === USERTYPES.SUPER_ADMIN
+    ) {
       whereCondition.clientId = req.user.id;
     }
 
@@ -863,38 +865,18 @@ export const resendVerificationLink = async (req: Request, res: Response) => {
       );
     }
 
-    const confirmEmailToken = generateRandomToken();
-    const verificationTokenExpiryHours = parseInt(
-      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
-      10
-    );
-
-    const tokenExpiry = new Date();
-
-    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
+    const userEmail = await sendVerificationEmail(user);
 
     await models.Users.update(
       {
-        verificationToken: confirmEmailToken,
-        verificationTokenExpiry: tokenExpiry,
+        verificationToken: userEmail.confirmEmailToken,
+        verificationTokenExpiry: userEmail.verificationTokenExpiryHours,
       },
       {
         where: {
           id: user.id,
         },
       }
-    );
-
-    const confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
-
-    sendEmail(
-      mails.VERIFY_EMAIL,
-      {
-        firstname: user.firstName,
-        verify_link: confirmationLink,
-        email,
-      },
-      mailsSubject.VERIFY_MAIL
     );
 
     handleSuccess(
