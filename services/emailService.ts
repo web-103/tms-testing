@@ -1,6 +1,8 @@
 // External dependencies
 import * as ejs from "ejs";
 import * as path from "path";
+import { generateRandomToken } from "../utils/helper";
+import { mails, mailsSubject } from "./emailTemplate";
 
 interface EmailResponse {
   status: number;
@@ -94,4 +96,31 @@ export const formatEmail = async (
   }
 
   return tempEmailContent;
+};
+
+export const sendVerificationEmail = async (user: any) => {
+  // Generate email confirmation token & expiry
+  const confirmEmailToken = generateRandomToken();
+
+  const verificationTokenExpiryHours = parseInt(
+    process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+    10
+  );
+  const tokenExpiry = new Date();
+
+  tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
+  const confirmationLink = `${process.env.FRONTED_BASE_URL}/verify-email/${confirmEmailToken}`;
+  sendEmail(
+    mails.VERIFY_EMAIL,
+    {
+      firstname: user.firstName,
+      verify_link: confirmationLink,
+      email: user.email,
+    },
+    mailsSubject.VERIFY_MAIL
+  );
+  return {
+    confirmEmailToken,
+    verificationTokenExpiryHours,
+  };
 };

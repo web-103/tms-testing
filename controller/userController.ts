@@ -14,7 +14,7 @@ import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
-import { sendEmail } from "../services/emailService";
+import { sendEmail, sendVerificationEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
@@ -140,18 +140,17 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
-    
     let whereCondition: any = { deletedAt: null };
 
     if (req.user.userType != USERTYPES.SUPER_ADMIN) {
       whereCondition.clientId = req.user.id;
     }
-    
+
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
       where: {
         id,
-       ...whereCondition
+        ...whereCondition,
       },
     });
 
@@ -316,11 +315,11 @@ export const getUser = async (req: Request, res: Response) => {
     if (req.user.userType != USERTYPES.SUPER_ADMIN) {
       whereCondition.clientId = req.user.id;
     }
-    
+
     const user = await models.Users.findOne({
       where: {
         id: id,
-       ...whereCondition
+        ...whereCondition,
       },
     });
 
@@ -555,7 +554,10 @@ export const listUsers = async (
       isActive: true,
     };
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN || req.user.userType === USERTYPES.SUPER_ADMIN) {
+    if (
+      req.user.userType === USERTYPES.CLIENT_ADMIN ||
+      req.user.userType === USERTYPES.SUPER_ADMIN
+    ) {
       whereCondition.clientId = req.user.id;
     }
 
@@ -838,5 +840,62 @@ export const generate_test_structure = async (req: Request, res: Response) => {
       message: "Internal Server Error",
       error: err,
     });
+  }
+};
+
+export const resendVerificationLink = async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+
+    const user = await models.Users.findOne({
+      where: {
+        email,
+        deletedAt: null,
+      },
+    });
+
+    if (!user) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Resend Email Verification"
+      );
+    }
+
+    const userEmail = await sendVerificationEmail(user);
+
+    await models.Users.update(
+      {
+        verificationToken: userEmail.confirmEmailToken,
+        verificationTokenExpiry: userEmail.verificationTokenExpiryHours,
+      },
+      {
+        where: {
+          id: user.id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      CONSTANT.USER.EMAIL_VERIFICATION_SEND_SUCCESS,
+      req.body,
+      {},
+      _statuscode.SUCCESS,
+      "Resend Email Verification"
+    );
+  } catch (error) {
+    console.error("Error Resend Email Verification:", error);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Resend Email Verification"
+    );
   }
 };
