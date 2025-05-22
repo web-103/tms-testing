@@ -50,7 +50,7 @@ export const _error = (
  * @param {Object} reqBody - Request body for logging
  * @return {Object} - Error response with corresponding message
  */
-export const handleError = async (
+export const handleErrorAPIRunner = async (
   res: Response | any,
   errorKey: string | any,
   reqBody: any,
@@ -60,7 +60,8 @@ export const handleError = async (
 ) => {
   try {
     const isHtml =
-      typeof errorKey === 'string' && errorKey.trim().startsWith('<!DOCTYPE html');
+      typeof errorKey === "string" &&
+      errorKey.trim().startsWith("<!DOCTYPE html");
 
     if (isHtml) {
       return res.status(statusCode).send(errorKey); // return raw HTML
@@ -74,6 +75,30 @@ export const handleError = async (
   } catch (error) {
     console.error("error in handleError", error);
     return res.status(500).send("Internal Server Error");
+  }
+};
+
+/**
+ * Handles error responses and logs them
+ * @param {Object} res - Express response object
+ * @param {String} errorKey - Error message key for i18n
+ * @param {Object} reqBody - Request body for logging
+ * @return {Object} - Error response with corresponding message
+ */
+export const handleError = async (
+  res: Response | any,
+  errorKey: string | any,
+  reqBody: any,
+  apiLogsObject: any,
+  statusCode: number,
+  module: string
+) => {
+  try {
+    const errorMessage = errorKey;
+
+    return _error(res, errorMessage, statusCode);
+  } catch (error) {
+    console.log("error  ", error);
   }
 };
 

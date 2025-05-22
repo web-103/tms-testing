@@ -262,20 +262,6 @@ export const deleteTag = async (
       );
     }
 
-    const isAssigned = await models.TestCaseTags.findOne({
-      where: { tagId: +id },
-    });
-
-    if (isAssigned) {
-      return handleError(
-        res,
-        "Cannot delete tag: it’s linked to test cases",
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Delete Tag"
-      );
-    }
     const [affectedCount, [deletedTag]] = await models.Tags.update(
       { deletedAt: new Date() },
       {
