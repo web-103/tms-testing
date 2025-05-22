@@ -17,7 +17,7 @@ import {
   UpdateProjectRequest,
 } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { Op, Sequelize } from "sequelize";
+import { col, fn, Op, Sequelize, where } from "sequelize";
 
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
@@ -25,12 +25,15 @@ export const createProject = async (
 ) => {
   try {
     const body: CreateProjectRequest = req.body;
+    const normalizedName = body.name.toLowerCase();
 
     const existing = await models.Projects.findOne({
       where: {
-        name: body.name,
-        deletedAt: null,
-        createdBy: req.user.id,
+        [Op.and]: [
+          where(fn("lower", col("name")), normalizedName),
+          { deletedAt: null },
+          { createdBy: req.user.id },
+        ],
       },
     });
 

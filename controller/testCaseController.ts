@@ -1,4 +1,4 @@
-import { NextFunction, Request, Response } from "express";
+import e, { NextFunction, Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import {
   _getError,
@@ -21,7 +21,7 @@ import multer from "multer";
 import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
 import path from "path";
-import { Op } from "sequelize";
+import { col, fn, Op, where } from "sequelize";
 import axios from "axios";
 
 declare global {
@@ -37,10 +37,14 @@ export const createTestCase = async (req: Request, res: Response) => {
   try {
     const body: TestCaseRequest = req.body;
 
+    const normalizedName = body.title.toLowerCase();
+
     const isTestcaseExist = await models.TestCase.findOne({
       where: {
-        title: body.title,
-        deletedAt: null,
+        [Op.and]: [
+          where(fn("lower", col("title")), normalizedName),
+          { deletedAt: null },
+        ],
       },
     });
 
@@ -781,6 +785,16 @@ export const generateTestCase = async (req: Request, res: Response) => {
         _statuscode.BAD_REQUEST,
         "Generate Test Case"
       );
+    }
+
+    if (req.body.tags !== undefined) {
+      const existingTag = await models.Tags.findOne({
+        where: { id: +req.body.tags, deletedAt: null },
+      });
+
+      req.body.tags = existingTag.value;
+    } else {
+      req.body.tags = "";
     }
 
     req.body = {
