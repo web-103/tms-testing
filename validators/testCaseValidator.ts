@@ -1,4 +1,5 @@
 import Joi from "joi";
+import tags from "models/tags";
 
 export const globalTestCaseValidationSchema = {
   acceptance_criteria: Joi.string().required().messages({
@@ -114,6 +115,8 @@ const saveGeneratedTestCaseSchema = Joi.object({
     "string.empty": "Test Code Result is required",
     "any.required": "Test Code Result is required",
   }),
+
+  tagsId: Joi.string().optional().allow(""),
 });
 
 export {
