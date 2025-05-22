@@ -813,7 +813,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    if (req.body.tags !== undefined) {
+    if (req.body.tags !== undefined && req.body.tags !== null && req.body.tags !== "") {
       const existingTag = await models.Tags.findOne({
         where: { id: +req.body.tags, deletedAt: null },
       });
