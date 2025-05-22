@@ -35,6 +35,7 @@ declare global {
 export const createTestCase = async (req: Request, res: Response) => {
   try {
     const body: TestCaseRequest = req.body;
+    const files = req.files?.attachments;
 
     const normalizedName = body.title.toLowerCase();
 
@@ -121,6 +122,42 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
+
+    let fileArray: any[] = [];
+    if (Array.isArray(files)) {
+      fileArray = files;
+    } else if (files) {
+      fileArray = [files];
+    }
+
+    for (const file of fileArray) {
+      const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "video/mp4",
+        "video/webm",
+      ];
+      const maxSize = 100 * 1024 * 1024; // 100MB
+
+      if (!allowedTypes.includes(file.mimetype)) continue;
+      if (file.size > maxSize) continue;
+
+      const uploadDir = path.join(__dirname, "..", "uploads", "test-cases");
+
+      if (!fs.existsSync(uploadDir))
+        fs.mkdirSync(uploadDir, { recursive: true });
+
+      const fileName = `${Date.now()}-${file.name}`;
+      const filePath = path.join(uploadDir, fileName);
+
+      await file.mv(filePath);
+
+      await models.TestCaseImage.create({
+        testCaseId: testCase.id,
+        name: fileName,
+        fileType: file.mimetype,
+      });
+    }
 
     return handleSuccess(
       res,
@@ -342,9 +379,9 @@ export const viewTestCase = async (
 export const updateTestCase = async (req: Request, res: Response) => {
   try {
     const body: UpdateTestCaseRequest = req.body;
+    const files = req.files?.attachments;
 
     const { id } = req.params;
-    const userId = req.user?.id;
 
     const testCaseToUpdate = await models.TestCase.findOne({
       where: {
@@ -403,6 +440,42 @@ export const updateTestCase = async (req: Request, res: Response) => {
       );
     }
 
+    // Handle file uploads
+    let fileArray: any[] = [];
+    if (Array.isArray(files)) {
+      fileArray = files;
+    } else if (files) {
+      fileArray = [files];
+    }
+
+    for (const file of fileArray) {
+      const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "video/mp4",
+        "video/webm",
+      ];
+      const maxSize = 100 * 1024 * 1024; // 100MB
+
+      if (!allowedTypes.includes(file.mimetype)) continue;
+      if (file.size > maxSize) continue;
+
+      const uploadDir = path.join(__dirname, "..", "uploads", "test-cases");
+      if (!fs.existsSync(uploadDir))
+        fs.mkdirSync(uploadDir, { recursive: true });
+
+      const fileName = `${Date.now()}-${file.name}`;
+      const filePath = path.join(uploadDir, fileName);
+
+      await file.mv(filePath);
+
+      await models.TestCaseImage.create({
+        testCaseId: updatedTestCase.id,
+        name: fileName,
+        fileType: file.mimetype,
+      });
+    }
+
     return handleSuccess(
       res,
       CONSTANT.TEST_CASE.TEST_CASE_UPDATE_SUCCESS,
@@ -420,6 +493,52 @@ export const updateTestCase = async (req: Request, res: Response) => {
       {},
       _statuscode.SERVER_ERROR,
       "Update Test Case"
+    );
+  }
+};
+
+export const deleteTestCaseAttachment = async (req: Request, res: Response) => {
+  try {
+    const { testCaseId, imageId } = req.params;
+
+    const image = await models.TestCaseImage.findOne({
+      where: {
+        id: imageId,
+        testCaseId,
+        deletedAt: null,
+      },
+    });
+
+    if (!image) {
+      return handleError(
+        res,
+        "Attachment not found.",
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Test Case Attachment"
+      );
+    }
+
+    await image.update({ deletedAt: new Date() });
+
+    return handleSuccess(
+      res,
+      "Attachment deleted successfully.",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Delete Test Case Attachment"
+    );
+  } catch (error) {
+    console.error("Error in Delete Test Case Attachment:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete Test Case Attachment"
     );
   }
 };
