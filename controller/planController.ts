@@ -43,8 +43,9 @@ export const createPlan = async (
       description: body.description,
       numberOfQa: body.numberOfQa,
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
-      features: body.features || {}, 
+      features: body.features || {},
       createdBy: +req.user?.id,
+      price: body.price,
     });
 
     return handleSuccess(
@@ -113,7 +114,7 @@ export const listAllPlans = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -226,7 +227,7 @@ export const updatePlan = async (
       name: updatedPlan.name,
       description: updatedPlan.description ?? undefined,
       numberOfQa: updatedPlan.numberOfQa,
-      features: updatedPlan.features ?? {}, 
+      features: updatedPlan.features ?? {},
       createdBy: updatedPlan.createdBy,
       isActive: updatedPlan.isActive,
     };
@@ -261,8 +262,8 @@ export const deletePlan = async (
     const checkAssignPlan = await models.UserPlans.count({
       where: {
         planId: id,
-        deletedAt: null
-      }
+        deletedAt: null,
+      },
     });
     if (checkAssignPlan > 0) {
       return handleError(
