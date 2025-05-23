@@ -17,11 +17,11 @@ import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { CONSTANT, USERTYPES } from "../utils/constant";
 import fs from "fs";
-import multer from "multer";
 import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
 import path from "path";
-import { Op } from "sequelize";
+import { col, fn, Op, where } from "sequelize";
+import { UploadedFile } from "express-fileupload";
 import axios from "axios";
 
 declare global {
@@ -33,14 +33,58 @@ declare global {
   }
 }
 
+export const handleTestCaseAttachments = async (
+  files: UploadedFile | UploadedFile[] | undefined,
+  testCaseId: number
+) => {
+  if (!files) return;
+
+  let fileArray: UploadedFile[] = [];
+
+  if (Array.isArray(files)) {
+    fileArray = files;
+  } else if (files) {
+    fileArray = [files];
+  }
+
+  const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
+  const maxSize = 100 * 1024 * 1024; // 100MB
+  const uploadDir = path.join(__dirname, "..", "uploads", "test-cases");
+
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+
+  for (const file of fileArray) {
+    if (!allowedTypes.includes(file.mimetype)) continue;
+    if (file.size > maxSize) continue;
+
+    const fileName = `${Date.now()}-${file.name}`;
+    const filePath = path.join(uploadDir, fileName);
+
+    await file.mv(filePath);
+
+    await models.TestCaseImage.create({
+      testCaseId,
+      name: fileName,
+      fileType: file.mimetype,
+    });
+  }
+};
+
 export const createTestCase = async (req: Request, res: Response) => {
   try {
     const body: TestCaseRequest = req.body;
+    const files = req.files?.attachments;
+
+    const normalizedName = body.title.toLowerCase();
 
     const isTestcaseExist = await models.TestCase.findOne({
       where: {
-        title: body.title,
-        deletedAt: null,
+        [Op.and]: [
+          where(fn("lower", col("title")), normalizedName),
+          { deletedAt: null },
+        ],
       },
     });
 
@@ -99,6 +143,12 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     const tempName = `${initials}-TC-temp`;
 
+    const countTestCase = await models.TestCase.findAndCountAll({
+      where: {
+        projectId: +existingTestSuite.modules.project.id,
+        deletedAt: null,
+      },
+    });
     const testCase = await models.TestCase.create({
       ...body,
       moduleId: +existingTestSuite.modules.id,
@@ -108,10 +158,12 @@ export const createTestCase = async (req: Request, res: Response) => {
       createdBy: +req.user.id,
     });
 
-    const finalName = `${initials}-TC-${testSuitesCount.count + 1}`;
+    const finalName = `${initials}-TC-${countTestCase.count + 1}`;
 
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
+
+    await handleTestCaseAttachments(files, testCase.id);
 
     return handleSuccess(
       res,
@@ -261,18 +313,6 @@ export const viewTestCase = async (
   try {
     const { id } = req.params;
 
-    const whereCondition = {
-      deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
-    };
-
     const testCase = await models.TestCase.findOne({
       where: {
         id,
@@ -287,13 +327,11 @@ export const viewTestCase = async (
             {
               model: models.Modules,
               as: "modules",
-              required: true,
               include: [
                 {
                   model: models.Projects,
                   as: "project",
                   exclude: ["assignUser"],
-                  where: whereCondition,
                 },
               ],
             },
@@ -347,16 +385,15 @@ export const viewTestCase = async (
 export const updateTestCase = async (req: Request, res: Response) => {
   try {
     const body: UpdateTestCaseRequest = req.body;
+    const files = req.files?.attachments;
 
     const { id } = req.params;
-    const userId = req.user?.id;
 
     const testCaseToUpdate = await models.TestCase.findOne({
       where: {
         id,
         deletedAt: null,
       },
-      include: getTestCaseAccessInclude(userId),
     });
 
     if (!testCaseToUpdate) {
@@ -409,6 +446,8 @@ export const updateTestCase = async (req: Request, res: Response) => {
       );
     }
 
+    await handleTestCaseAttachments(files, updatedTestCase.id);
+
     return handleSuccess(
       res,
       CONSTANT.TEST_CASE.TEST_CASE_UPDATE_SUCCESS,
@@ -430,6 +469,52 @@ export const updateTestCase = async (req: Request, res: Response) => {
   }
 };
 
+export const deleteTestCaseAttachment = async (req: Request, res: Response) => {
+  try {
+    const { testCaseId, imageId } = req.params;
+
+    const image = await models.TestCaseImage.findOne({
+      where: {
+        id: imageId,
+        testCaseId,
+        deletedAt: null,
+      },
+    });
+
+    if (!image) {
+      return handleError(
+        res,
+        "Attachment not found.",
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Test Case Attachment"
+      );
+    }
+
+    await image.update({ deletedAt: new Date() });
+
+    return handleSuccess(
+      res,
+      "Attachment deleted successfully.",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Delete Test Case Attachment"
+    );
+  } catch (error) {
+    console.error("Error in Delete Test Case Attachment:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete Test Case Attachment"
+    );
+  }
+};
+
 export const deleteTestCase = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
@@ -439,7 +524,6 @@ export const deleteTestCase = async (req: Request, res: Response) => {
         id,
         deletedAt: null,
       },
-      include: getTestCaseAccessInclude(req.user?.id),
     });
 
     if (!testCase) {
@@ -483,167 +567,112 @@ export const deleteTestCase = async (req: Request, res: Response) => {
   }
 };
 
-export function getTestCaseAccessInclude(userId: string | number) {
-  const TestCaseAccessCondition = {
-    deletedAt: null,
-    [Op.or]: [
-      { createdBy: userId },
-      {
-        assignUser: {
-          [Op.contains]: [userId],
-        },
-      },
-    ],
-  };
+/**
+ * Handler to import test cases from uploaded CSV using express-fileupload
+ */
+export const importTestCasesFromCSV = [
+  (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.files?.csvFile) {
+      handleError(
+        res,
+        CONSTANT.TEST_CASE.FILE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Import Test Cases"
+      );
+      return;
+    }
 
-  return [
-    {
-      model: models.Projects,
-      as: "projects",
-      where: TestCaseAccessCondition,
-      required: true,
-    },
-  ];
-}
+    const file = Array.isArray(req.files.csvFile)
+      ? req.files.csvFile[0]
+      : req.files.csvFile;
 
-// Configure multer for file upload
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, "uploads/");
-    },
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `upload-${simpleUniqueId()}${ext}`);
-    },
-  }),
-  limits: {
-    fileSize: 100 * 1024 * 1024, // 100MB limit
-  },
-  fileFilter: (req, file, cb) => {
-    const validMimeTypes = [
-      "text/csv",
-      "application/vnd.ms-excel", // Older Excel
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // XLSX
-    ];
-
-    const validExtensions = [".csv", ".xlsx"];
-    const fileExt = path.extname(file.originalname).toLowerCase();
+    const validMimeTypes = ["text/csv"];
+    const validExtensions = [".csv"];
+    const ext = path.extname(file.name).toLowerCase();
 
     if (
-      validMimeTypes.includes(file.mimetype) ||
-      validExtensions.includes(fileExt)
+      !validMimeTypes.includes(file.mimetype) ||
+      !validExtensions.includes(ext)
     ) {
-      cb(null, true);
-    } else {
-      cb(new Error("Only CSV and Excel (XLSX) files are allowed"));
+      if (file.tempFilePath) fs.unlinkSync(file.tempFilePath);
+      handleError(
+        res,
+        CONSTANT.TEST_CASE.ONLY_CSV_FILE,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Import Test Cases"
+      );
+      return;
     }
-  },
-});
 
-// Wrapper middleware to handle Multer errors
-const handleMulterErrors = (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  upload.single("csvFile")(req, res, (err: any) => {
-    if (err) {
-      let errorMessage = CONSTANT.TEST_CASE.FILE_UPLOAD_ERROR;
-      let statusCode = _statuscode.BAD_REQUEST;
-
-      if (err.code === "LIMIT_FILE_SIZE") {
-        errorMessage = CONSTANT.TEST_CASE.FILE_SIZE_LIMIT_EXCEEDED;
-      } else if (err.message.includes("allowed")) {
-        errorMessage = err.message;
-      } else if (err instanceof multer.MulterError) {
-        errorMessage = `${CONSTANT.TEST_CASE.FILE_UPLOAD_ERROR}: ${err.message}`;
-      } else {
-        statusCode = _statuscode.SERVER_ERROR;
-        errorMessage = CONSTANT.INTERNAL_SERVER_ERROR;
-      }
-
-      return handleError(res, errorMessage, {}, {}, statusCode, "File Upload");
-    }
+    (req as any).uploadedFile = file;
     next();
-  });
-};
+  },
 
-export const importTestCasesFromCSV = [
-  handleMulterErrors,
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response): Promise<void> => {
     try {
-      if (!req.file) {
-        return handleError(
-          res,
-          CONSTANT.TEST_CASE.FILE_NOT_FOUND,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Import Test Cases"
-        );
-      }
+      const file = (req as any).uploadedFile;
+      const { testSuiteId } = req.body;
 
-      if (!req.user?.id) {
-        // Clean up the uploaded file if authentication fails
-        if (req.file.path) fs.unlinkSync(req.file.path);
-        return handleError(
-          res,
-          "Authentication required",
-          {},
-          {},
-          _statuscode.UNAUTHORIZED,
-          "Import Test Cases"
-        );
-      }
+      const uploadDir = path.join(__dirname, "../../uploads");
+      if (!fs.existsSync(uploadDir))
+        fs.mkdirSync(uploadDir, { recursive: true });
+      const uniqueName = `upload-${Date.now()}${path.extname(file.name)}`;
+      const destPath = path.join(uploadDir, uniqueName);
+      fs.renameSync(file.tempFilePath, destPath);
 
-      // Add job to queue
       const jobId = await importQueue.addJob(
-        req.file.path,
+        destPath,
         req.user.id,
-        req.file.originalname
+        file.name,
+        +testSuiteId
       );
 
-      const jobResult = await importQueue.waitForJobCompletion(jobId, 30000); // 30s timeout
+      const jobResult = await importQueue.waitForJobCompletion(jobId, 30000);
 
       if (jobResult.status === "completed") {
-        return handleSuccess(
+        handleSuccess(
           res,
-          "File processed successfully",
+          CONSTANT.TEST_CASE.FILE_PROCESS_SUCCESS,
           {
             importedCount: jobResult.result.importedCount,
             errorCount: jobResult.result.errorCount,
             errors: jobResult.result.errors,
-            fileName: req.file.originalname,
+            fileName: file.name,
           },
           {},
           _statuscode.SUCCESS,
           "Import Test Cases"
         );
+        return;
       } else {
-        return handleError(
+        handleError(
           res,
-          jobResult.error || "File processing failed",
+          jobResult.error || CONSTANT.TEST_CASE.FILE_PROCESS_FAILED,
           {
-            errorCount: jobResult.result?.errorCount || 0,
-            errors: jobResult.result?.errors || [],
+            errorCount: jobResult.result?.errorCount ?? 0,
+            errors: jobResult.result?.errors ?? [],
           },
           {},
           _statuscode.BAD_REQUEST,
           "Import Test Cases"
         );
+        return;
       }
-    } catch (error) {
-      // Clean up file if it exists
-      if (req.file?.path && fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
+    } catch (err: any) {
+      console.error("Import error:", err);
+
+      const file = (req as any).uploadedFile;
+
+      if (file?.tempFilePath && fs.existsSync(file.tempFilePath)) {
+        fs.unlinkSync(file.tempFilePath);
       }
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
 
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      console.error(CONSTANT.TEST_CASE.FILE_UPLOAD_FAILED, errorMessage);
-
-      return handleError(
+      handleError(
         res,
         errorMessage,
         req.body,
@@ -651,6 +680,7 @@ export const importTestCasesFromCSV = [
         _statuscode.SERVER_ERROR,
         "Import Test Cases"
       );
+      return;
     }
   },
 ];
@@ -783,7 +813,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    if (req.body.tags !== undefined) {
+    if (req.body.tags !== undefined && req.body.tags !== null && req.body.tags !== "") {
       const existingTag = await models.Tags.findOne({
         where: { id: +req.body.tags, deletedAt: null },
       });

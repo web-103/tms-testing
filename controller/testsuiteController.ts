@@ -7,7 +7,7 @@ import { createSearchCondition, SortOrder } from "../utils/helper";
 import { _statuscode, CONSTANT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
-import { Op, Sequelize } from "sequelize";
+import { col, fn, Op, Sequelize, where } from "sequelize";
 import { ITestSuite } from "../interfaces/testsuite";
 
 export const createTestSuite = async (
@@ -45,11 +45,15 @@ export const createTestSuite = async (
 
     const userId = req.user?.id;
 
+    const normalizedName = name.toLowerCase();
+
     const existingTestSuits = await models.TestSuites.findOne({
       where: {
-        name,
-        deletedAt: null,
-        moduleId,
+        [Op.and]: [
+          where(fn("lower", col("name")), normalizedName),
+          { deletedAt: null },
+          { moduleId: +moduleId },
+        ],
       },
     });
 
@@ -168,9 +172,15 @@ export const listTestSuite = async (
               )`),
             "testCasesCount",
           ],
+          "createdBy",
         ],
       },
       include: [
+  {
+      model: models.Users,
+      as: "user",
+      attributes: ["id", "first_name", "last_name", "unique_identifier"],
+    },
         {
           model: models.Modules,
           as: "modules",
@@ -186,6 +196,18 @@ export const listTestSuite = async (
             deletedAt: null,
           },
           required: false,
+          include: [
+            {
+              model: models.Users,
+              as: "users",
+              attributes: [
+                "id",
+                "first_name",
+                "last_name",
+                "unique_identifier",
+              ],
+            },
+          ],
         },
       ],
       limit,
@@ -307,6 +329,13 @@ export const updateTestSuite = async (
     const { id } = req.params;
     const { name, description, moduleId } = req.body;
 
+    const testSuiteToUpdate = await models.TestSuites.findOne({
+      where: {
+        id,
+        deletedAt: null,
+      },
+    });
+
     let whereCondition: {
       deletedAt: null;
       createdBy?: string;
@@ -332,17 +361,6 @@ export const updateTestSuite = async (
         };
       }
     }
-
-    const testSuiteToUpdate = await models.TestSuites.findOne({
-      where: {
-        id,
-        deletedAt: null,
-      },
-      include: getTestSuiteAccessInclude(req.user.id),
-    });
-
-
-    
     if (!testSuiteToUpdate) {
       return handleError(
         res,
@@ -451,10 +469,9 @@ export const deleteTestSuite = async (
     const { id } = req.params;
     const testSuits = await models.TestSuites.findOne({
       where: {
-        id,
+        id: id,
         deletedAt: null,
       },
-      include: getTestSuiteAccessInclude(req.user.id),
     });
     if (!testSuits) {
       return handleError(
@@ -495,15 +512,26 @@ export const getTestSuiteById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const testSuite = await models.TestSuites.findOne({
+    const module = await models.TestSuites.findOne({
       where: {
-        id,
+        id: id,
         deletedAt: null,
       },
-      include: getTestSuiteAccessInclude(req.user.id),
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          attributes: ["id", "name"],
+        },
+        {
+          model: models.Users,
+          as: "user",
+          attributes: ["id", "firstName", "lastName", "email"],
+        },
+      ],
     });
 
-    if (!testSuite) {
+    if (!module) {
       return handleError(
         res,
         CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
@@ -517,7 +545,7 @@ export const getTestSuiteById = async (req: Request, res: Response) => {
     handleSuccess(
       res,
       CONSTANT.TEST_SUITS.TEST_SUITS_FETCH_SUCCESS,
-      testSuite,
+      module,
       {},
       _statuscode.SUCCESS,
       "Get Test Suite By Id"
@@ -534,39 +562,3 @@ export const getTestSuiteById = async (req: Request, res: Response) => {
     );
   }
 };
-
-export function getTestSuiteAccessInclude(userId: string | number) {
-  const moduleAccessCondition = {
-    deletedAt: null,
-    [Op.or]: [
-      { createdBy: userId },
-      {
-        assignUser: {
-          [Op.contains]: [userId],
-        },
-      },
-    ],
-  };
-
-  return [
-    {
-      model: models.Modules,
-      as: "modules",
-      attributes: ["id", "name"],
-      required: true,
-      include: [
-        {
-          model: models.Projects,
-          as: "project",
-          where: moduleAccessCondition,
-          required: true,
-        },
-      ],
-    },
-    {
-      model: models.Users,
-      as: "user",
-      attributes: ["id", "firstName", "lastName", "email"],
-    },
-  ];
-}

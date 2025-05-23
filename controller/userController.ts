@@ -141,11 +141,7 @@ export const updateUser = async (req: Request, res: Response) => {
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
     let whereCondition: any = { deletedAt: null };
-
-    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
-      whereCondition.clientId = req.user.id;
-    }
-
+  
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
       where: {
@@ -329,7 +325,7 @@ export const getUser = async (req: Request, res: Response) => {
         CONSTANT.USER.USER_NOT_FOUND,
         req.body,
         {},
-        _statuscode.NOT_FOUND,
+        _statuscode.BAD_REQUEST,
         "Get user module"
       );
     }
@@ -466,7 +462,7 @@ export const getAllUsers = async (
     let whereCondition: {
       deletedAt: null;
       userType: UserTypes;
-      clientId?: string;
+      client_id?: string;
     } = {
       deletedAt: null,
       userType: userType ?? "client_admin",
@@ -499,7 +495,7 @@ export const getAllUsers = async (
     }
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.clientId = req.user.id;
+      whereCondition.client_id = req.user.id;
     }
 
     const users = await models.Users.findAndCountAll({
@@ -716,6 +712,7 @@ export const getAllTags = async (
       createdBy?: any;
       deletedAt: null;
       clientId?: string;
+      isActive?  : boolean;
     } = { deletedAt: null };
 
     if (from) {
@@ -736,6 +733,7 @@ export const getAllTags = async (
         }
         whereCondition.createdBy = userId;
       }
+      whereCondition.isActive = true;
     }
 
     if (typeof search === "string" && search.trim() !== "") {

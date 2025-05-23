@@ -1,4 +1,5 @@
 import Joi from "joi";
+import tags from "models/tags";
 
 export const globalTestCaseValidationSchema = {
   acceptance_criteria: Joi.string().required().messages({
@@ -20,8 +21,8 @@ export const globalTestCaseValidationSchema = {
       "any.required": "Project context is required",
     }),
 
-  tags: Joi.string().optional(),
-
+  tags: Joi.string().optional().allow("", null),
+  
   language: Joi.string().required().messages({
     "string.base": "Language must be a string",
     "string.empty": "Language is required",
@@ -45,6 +46,7 @@ const createTestCaseSchema = Joi.object()
     // steps: Joi.number().optional().min(1),
     tagsId: Joi.number().optional(),
     title: Joi.string().required(),
+    status: Joi.string().optional(),
   })
   .required()
   .min(1);
@@ -63,8 +65,9 @@ const updateTestCaseSchema = Joi.object()
     isCompleted: Joi.boolean().allow(true, false).optional(),
     statusPriorityId: Joi.number().optional(),
     // steps: Joi.number().min(1).optional(),
-    tagsId: Joi.number().optional(),
+    tagsId: Joi.number().optional().allow(null),
     title: Joi.string().optional(),
+    status: Joi.string().optional(),
   })
   .required()
   .min(1);
@@ -114,6 +117,8 @@ const saveGeneratedTestCaseSchema = Joi.object({
     "string.empty": "Test Code Result is required",
     "any.required": "Test Code Result is required",
   }),
+
+  tagsId: Joi.string().optional().allow(""),
 });
 
 export {

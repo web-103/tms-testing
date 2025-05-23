@@ -206,6 +206,25 @@ export const updatePlan = async (
     const { id } = req.params;
     const body = req.body;
 
+    const activePlanCount = await models.Plan.count({
+      where: {
+        createdBy: req.user.id,
+        isActive: true,
+        deletedAt: null,
+      },
+    });
+
+    if (activePlanCount >= CONSTANT.PLAN.MAX_PLAN_LIMIT) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.CAN_NOT_CREATE_MORE_THAN_FIVE_PLAN,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Plan"
+      );
+    }
+
     const [affectedCount, [updatedPlan]] = await models.Plan.update(body, {
       where: { id: +id, deletedAt: null },
       returning: true,

@@ -10,15 +10,22 @@ import {
   createSearchCondition,
   SortOrder,
 } from "../utils/helper";
+import { Op, where, fn, col } from "sequelize";
 export const createTag = async (
-  req: Request<{}, {}, { slug: string; value: string; isActive?: boolean }>,
+  req: Request<{}, {}, { value: string; isActive?: boolean }>,
   res: Response
 ) => {
   try {
     const body = req.body;
 
     const existing = await models.Tags.findOne({
-      where: { slug: body.slug, deletedAt: null, createdBy: req.user.id },
+      where: {
+        [Op.and]: [
+          where(fn("lower", col("value")), body.value.toLowerCase()),
+          { deletedAt: null },
+          { createdBy: req.user.id },
+        ],
+      },
     });
 
     if (existing) {
@@ -33,7 +40,6 @@ export const createTag = async (
     }
 
     await models.Tags.create({
-      slug: body.slug,
       value: body.value,
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
       createdBy: +req.user.id,
@@ -65,23 +71,13 @@ export const listAllTags = async (
   res: Response
 ) => {
   try {
-    const { page, size, isActive, slug, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder } = req.query;
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition: any = { deletedAt: null, createdBy: +req.user.id };
 
-    if (typeof isActive !== "undefined") {
-      whereCondition.isActive = isActive;
-    }
-    if (slug) {
-      whereCondition.slug = slug;
-    }
-
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "slug",
-        "value",
-      ]);
+      const searchValue = createSearchCondition(search.trim(), ["value"]);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -245,6 +241,19 @@ export const deleteTag = async (
 ) => {
   try {
     const { id } = req.params;
+    const isTagAssigned = await models.TestCase.findOne({
+      where: { tagsId: +id },
+    });
+    if (isTagAssigned) {
+      return handleError(
+        res,
+        CONSTANT.TAGS.TAG_CANNOT_BE_DELETED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Tag cannot be deleted. already assigned to test cases."
+      );
+    }
     const tags = await models.Tags.findOne({
       where: { id, deletedAt: null, createdBy: +req.user.id },
     });
@@ -260,20 +269,6 @@ export const deleteTag = async (
       );
     }
 
-    const isAssigned = await models.TestCaseTags.findOne({
-      where: { tagId: +id },
-    });
-
-    if (isAssigned) {
-      return handleError(
-        res,
-        "Cannot delete tag: it’s linked to test cases",
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Delete Tag"
-      );
-    }
     const [affectedCount, [deletedTag]] = await models.Tags.update(
       { deletedAt: new Date() },
       {

@@ -43,8 +43,8 @@ const updatePlanSchema = Joi.object({
   description: globalPlanSchema.description.optional(),
   numberOfQa: globalPlanSchema.numberOfQa.optional(),
   isActive: globalPlanSchema.isActive.optional(),
-  price: globalPlanSchema.price,
-  features: globalPlanSchema.features,
+  price: globalPlanSchema.price.optional(),
+  features: globalPlanSchema.features.optional(),
 })
   .or("name", "description", "numberOfQa", "isActive")
   .messages({

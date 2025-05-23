@@ -96,7 +96,7 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
       },
       tagsId: {
         type: DataTypes.BIGINT,
-        allowNull: false,
+        allowNull: true,
         field: "tags_id",
         references: {
           model: "tags",
@@ -122,6 +122,18 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
         type: DataTypes.TEXT,
         allowNull: true,
         field: "test_code_result",
+      },
+      status: {
+        type: DataTypes.ENUM(
+          "Published",
+          "Pass",
+          "Fail",
+          "Deprecated",
+          "Blocked"
+        ),
+        allowNull: false,
+        defaultValue: "Published",
+        field: "status",
       },
       createdAt: {
         type: DataTypes.DATE,

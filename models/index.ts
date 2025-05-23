@@ -17,6 +17,7 @@ import TagsModels from "./tags";
 import TagsPriorityModel from "./tagsPriority";
 import CollectionModel from "./collection";
 import ApiRequestModel from "./apiRequest";
+import TestCaseImageModel from "./testCaseImage";
 
 
 const sequelize = new Sequelize(
@@ -67,6 +68,7 @@ const DB: any = {
   RolePermissions: RolePermissionModel(sequelize),
   UserPlans: UserPlanModel(sequelize),
   TestCase: TestCaseModels(sequelize),
+  TestCaseImage: TestCaseImageModel(sequelize),
   Tags: TagsModels(sequelize),
   TestPriority: TagsPriorityModel(sequelize),
   Collections: CollectionModel(sequelize),
@@ -155,7 +157,10 @@ DB.Collections.hasMany(DB.ApiRequest, {
 DB.ApiRequest.belongsTo(DB.Collections, {
   foreignKey: 'collectionId'
 });
-
+DB.Modules.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "user", // alias used in your include
+});
 DB.Projects.belongsTo(DB.Users, {
   foreignKey: 'createdBy',
   as: 'user', // alias used in your include
