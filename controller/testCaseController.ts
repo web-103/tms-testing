@@ -149,6 +149,17 @@ export const createTestCase = async (req: Request, res: Response) => {
         deletedAt: null,
       },
     });
+
+    if (
+      !req.body.tagsId ||
+      req.body.tagsId === "undefined" ||
+      req.body.tagsId === ""
+    ) {
+      req.body.tagsId = null;
+    } else {
+      req.body.tagsId = +req.body.tagsId;
+    }
+
     const testCase = await models.TestCase.create({
       ...body,
       moduleId: +existingTestSuite.modules.id,
@@ -413,6 +424,16 @@ export const viewTestCase = async (
           model: models.Tags,
           as: "tag",
           attributes: ["id", "isActive", "slug", "value"],
+          required: false,
+        },
+        {
+          model: models.TestCaseImage,
+          as: "testCaseImages",
+          attributes: ["id", "name", "fileType", "createdAt", "updatedAt"],
+          where: {
+            deletedAt: null,
+          },
+          required: false,
         },
       ],
     });
@@ -494,6 +515,22 @@ export const updateTestCase = async (req: Request, res: Response) => {
       }
     }
 
+    if (
+      req.body.tagsId === undefined ||
+      req.body.tagsId === null ||
+      req.body.tagsId === ""
+    ) {
+      body.tagsId = null;
+    } else {
+      const parsed = Number(req.body.tagsId);
+      if (isNaN(parsed)) {
+        console.warn(`Unexpected tagsId value: ${req.body.tagsId}`);
+        body.tagsId = null;
+      } else {
+        body.tagsId = parsed;
+      }
+    }
+
     const [affectedCount, [updatedTestCase]] = await models.TestCase.update(
       { ...body, updatedAt: new Date() },
       {
@@ -524,7 +561,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
       "Update Test Case"
     );
   } catch (error) {
-    console.error("Error in Create Test Case:", error);
+    console.error("Error in Update Test Case:", error);
     return handleError(
       res,
       _getError(error),
@@ -880,7 +917,11 @@ export const generateTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    if (req.body.tags !== undefined && req.body.tags !== null && req.body.tags !== "") {
+    if (
+      req.body.tags !== undefined &&
+      req.body.tags !== null &&
+      req.body.tags !== ""
+    ) {
       const existingTag = await models.Tags.findOne({
         where: { id: +req.body.tags, deletedAt: null },
       });

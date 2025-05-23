@@ -169,6 +169,15 @@ DB.Projects.belongsTo(DB.Users, {
 DB.Users.hasMany(DB.Projects, {
   foreignKey: 'createdBy',
   as: 'projects',
+})
+DB.TestCaseImage.belongsTo(DB.TestCase, {
+  foreignKey: 'testCaseId',
+  as: 'testCase',
+});
+
+DB.TestCase.hasMany(DB.TestCaseImage, {
+  foreignKey: 'testCaseId',
+  as: 'testCaseImages',
 });
 
 export default DB;
