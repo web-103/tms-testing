@@ -166,4 +166,14 @@ DB.Projects.belongsTo(DB.Users, {
   as: 'user', // alias used in your include
 });
 
+DB.TestCaseImage.belongsTo(DB.TestCase, {
+  foreignKey: 'testCaseId',
+  as: 'testCase',
+});
+
+DB.TestCase.hasMany(DB.TestCaseImage, {
+  foreignKey: 'testCaseId',
+  as: 'testCaseImages',
+});
+
 export default DB;
