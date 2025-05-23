@@ -3,6 +3,7 @@ import * as ejs from "ejs";
 import * as path from "path";
 import { generateRandomToken } from "../utils/helper";
 import { mails, mailsSubject } from "./emailTemplate";
+import { USERTYPES } from "../utils/constant";
 
 interface EmailResponse {
   status: number;
@@ -119,8 +120,10 @@ export const sendVerificationEmail = async (user: any) => {
     },
     mailsSubject.VERIFY_MAIL
   );
+  
   return {
     confirmEmailToken,
-    verificationTokenExpiryHours,
+    verificationTokenExpiryHours: tokenExpiry,
+    
   };
 };

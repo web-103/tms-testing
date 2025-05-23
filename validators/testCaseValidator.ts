@@ -47,6 +47,7 @@ const createTestCaseSchema = Joi.object()
     tagsId: Joi.string().optional().allow(null),
     title: Joi.string().required(),
     status: Joi.string().optional(),
+    attachments: Joi.array().optional(),
   })
   .required()
   .min(1);

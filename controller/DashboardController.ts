@@ -3,7 +3,7 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
 import { Op } from "sequelize";
-import { USERTYPES } from "../utils/constant";
+import { PROJECT, USERTYPES } from "../utils/constant";
 
 export const getDashboardCounts = async (req: Request, res: Response) => {
   try {
@@ -104,23 +104,6 @@ export const getDashboardProjectCounts = async (
       ],
     });
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      const project = await models.Projects.findOne({
-        where: {
-          deletedAt: null,
-          id: projectId,
-          createdBy: req.user.id,
-        },
-        attributes: ["assignUser"],
-      });
-
-      let totalAssignedUsers = 0;
-
-      if (project && Array.isArray(project.assignUser)) {
-        totalAssignedUsers = project.assignUser.length;
-      }
-
-    }
     let totalQAUsersCount = 0;
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
@@ -139,17 +122,29 @@ export const getDashboardProjectCounts = async (
     }
 
     if (req.user.userType === USERTYPES.QA) {
-      const projectCount = await models.Projects.count({
+      const projectCount = await models.Projects.findAll({
         where: {
           deletedAt: null,
           id: projectId,
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
         },
       });
 
-      totalQAUsersCount = projectCount;
+      let assignUserCount = 0;
+
+      if (projectCount.length > 0) {
+        assignUserCount = projectCount[0].assignUser?.length || 0;
+      } else {
+        return handleError(
+          res,
+          PROJECT.PROJECT_NOT_FOUND,
+          "",
+          {},
+          _statuscode.BAD_REQUEST,
+          "Get Dashboard counts"
+        );
+      }
+
+      totalQAUsersCount = assignUserCount;
     }
 
     const testCases = await models.TestCase.findAll({
@@ -161,6 +156,23 @@ export const getDashboardProjectCounts = async (
         },
       },
     });
+
+    const totalApiCount = await models.ApiRequest.count({
+      where: {
+        deletedAt: null,
+      },
+      include: [
+        {
+          model: models.Collections,
+          where: {
+            deletedAt: null,
+            projectId: projectId,
+          },
+          required: true,
+        },
+      ],
+    });
+
     const testcasemanualcount = testCases.filter(
       (tc) => tc.testCaseType === "MANUAL"
     ).length;
@@ -176,6 +188,7 @@ export const getDashboardProjectCounts = async (
         totalAssignedQacount: Number(totalQAUsersCount || 0),
         testCaseManualCount: Number(testcasemanualcount || 0),
         testCaseAiCount: Number(testcaseaicount || 0),
+        totalApiCount: Number(totalApiCount || 0),
       },
       {},
       _statuscode.SUCCESS,
@@ -220,7 +233,7 @@ async function getSuperAdminDashboard(whereCondition) {
     totalClientAdminsCount,
     totalQAUsersCount,
     totalProjectsCount,
-    totalActivePlanCount
+    totalActivePlanCount,
   };
 }
 

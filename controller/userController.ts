@@ -6,6 +6,7 @@ import {
   comparePassword,
   createSearchCondition,
   createUniqueIdentifier,
+  generatePassword,
   generateRandomToken,
   hashPassword,
   SortOrder,
@@ -308,15 +309,26 @@ export const getUser = async (req: Request, res: Response) => {
 
     let whereCondition: any = { deletedAt: null };
 
-    if (req.user.userType != USERTYPES.SUPER_ADMIN) {
+    const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
+
+    if (!isSuperAdmin) {
       whereCondition.clientId = req.user.id;
     }
+    const includeOptions = isSuperAdmin
+      ? [
+          {
+            model: models.Projects,
+            as: "projects",
+          },
+        ]
+      : [];
 
     const user = await models.Users.findOne({
       where: {
         id: id,
         ...whereCondition,
       },
+      include: includeOptions,
     });
 
     if (!user) {
@@ -326,11 +338,32 @@ export const getUser = async (req: Request, res: Response) => {
         req.body,
         {},
         _statuscode.BAD_REQUEST,
-        "Get user module"
+        "Get user Details"
       );
     }
 
-    // Prepare response
+    let clientDetails = null;
+
+    if (isSuperAdmin && user.projects) {
+      clientDetails = await models.Users.findOne({
+        where: {
+          clientId: user.id,
+          deletedAt: null,
+        },
+      });
+
+      if (!clientDetails) {
+        return handleError(
+          res,
+          CONSTANT.USER.USER_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Get user Details"
+        );
+      }
+    }
+
     const userResponse = {
       id: user.id,
       firstName: user.firstName,
@@ -340,10 +373,17 @@ export const getUser = async (req: Request, res: Response) => {
       isActive: user.isActive,
       roleId: user.roleId,
       phoneNumber: user.phoneNumber,
-      clientIdentifier: user.uniqueIdentifier,
+      clientIdentifier: clientDetails?.uniqueIdentifier || null,
+      clientFirstName: clientDetails?.firstName || null,
+      clientLastName: clientDetails?.lastName || null,
+      qaIdentifier: user.uniqueIdentifier,
+      qaFirstName: user.firstName,
+      qaLastName: user.firstName,
+      projects: isSuperAdmin ? user.projects || [] : undefined,
+      qaAssigned: clientDetails?.dataValues,
     };
 
-    handleSuccess(
+    return handleSuccess(
       res,
       CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
       userResponse,
@@ -624,17 +664,20 @@ export const generateQAReport = async (req: Request, res: Response) => {
           },
         });
 
-        const whereCondition = {
-          deletedAt: null,
-          [Op.or]: [
-            { createdBy: req.user.id },
-            {
-              assignUser: {
-                [Op.contains]: [req.user.id],
-              },
-            },
-          ],
-        };
+        const whereCondition =
+          req.user.userType === USERTYPES.SUPER_ADMIN
+            ? { deletedAt: null }
+            : {
+                deletedAt: null,
+                [Op.or]: [
+                  { createdBy: req.user.id },
+                  {
+                    assignUser: {
+                      [Op.contains]: [req.user.id],
+                    },
+                  },
+                ],
+              };
 
         const testCases = await models.TestCase.findAll({
           where: {
@@ -712,7 +755,7 @@ export const getAllTags = async (
       createdBy?: any;
       deletedAt: null;
       clientId?: string;
-      isActive?  : boolean;
+      isActive?: boolean;
     } = { deletedAt: null };
 
     if (from) {
@@ -844,6 +887,17 @@ export const generate_test_structure = async (req: Request, res: Response) => {
 export const resendVerificationLink = async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
+    let confirmationLink;
+    let confirmEmailToken = generateRandomToken();
+
+    let verificationTokenExpiryHours = parseInt(
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      10
+    );
+
+    
+    let tokenExpiry = new Date();
+    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
     const user = await models.Users.findOne({
       where: {
@@ -863,21 +917,59 @@ export const resendVerificationLink = async (req: Request, res: Response) => {
       );
     }
 
-    const userEmail = await sendVerificationEmail(user);
+    if (user.isVerified) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_ALREADY_VERIFIED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Resend Email Verification"
+      );
+    }
+
+    if (user.userType === USERTYPES.QA) {
+      confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
+      const randomPassword = generatePassword();
+
+      sendEmail(
+        mails.SET_PASSWORD,
+        {
+          firstname: user.firstName,
+          verify_link: confirmationLink,
+          email: user.email,
+          tempPassword: randomPassword,
+        },
+        mailsSubject.VERIFY_MAIL
+      );
+
+      await models.Users.update(
+        {
+          password: await hashPassword(randomPassword),
+        },
+        {
+          where: { id: user.id },
+        }
+      );
+    }
+
+    if (user.userType === USERTYPES.CLIENT_ADMIN) {
+      const userEmail = await sendVerificationEmail(user);
+      confirmEmailToken = userEmail.confirmEmailToken;
+      tokenExpiry = userEmail.verificationTokenExpiryHours;
+    }
 
     await models.Users.update(
       {
-        verificationToken: userEmail.confirmEmailToken,
-        verificationTokenExpiry: userEmail.verificationTokenExpiryHours,
+        verificationToken: confirmEmailToken,
+        verificationTokenExpiry: tokenExpiry,
       },
       {
-        where: {
-          id: user.id,
-        },
+        where: { id: user.id },
       }
     );
 
-    handleSuccess(
+    return handleSuccess(
       res,
       CONSTANT.USER.EMAIL_VERIFICATION_SEND_SUCCESS,
       req.body,

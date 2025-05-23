@@ -11,6 +11,7 @@ import {
   generateTestCase,
   saveGeneratedTestCase,
   deleteTestCaseAttachment,
+  listTestCasesManage
 } from "../controller/testCaseController";
 import {
   createTestCaseSchema,
@@ -28,6 +29,8 @@ router.post(
 );
 
 router.get("/list", authenticate(), listTestCases);
+
+router.get("/list/manage", authenticate(), listTestCasesManage);
 
 router.put(
   "/update-test-case/:id",
