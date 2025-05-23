@@ -306,6 +306,73 @@ export const listTestCases = async (
   }
 };
 
+export const listTestCasesManage = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const {
+      search,
+      page,
+      size,
+      sortby,
+      sortorder,
+      testSuite,
+      isAi = "MANUAL",
+      projectId,
+    } = req.query;
+
+    const { limit, offset } = getPagination(page, size);
+
+    const whereCondition: any = {
+      deletedAt: null,
+      projectId: projectId,
+    };
+
+    if (testSuite) {
+      whereCondition.testSuiteId = testSuite;
+    }
+
+    whereCondition.testCaseType = isAi === "true" ? "AI" : "MANUAL";
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search, ["title"]);
+      Object.assign(whereCondition, searchValue);
+    }
+
+    const orderby: [string, SortOrder][] = [["createdAt", SortOrder.DESC]];
+    if (
+      typeof sortby === "string" &&
+      typeof sortorder === "string" &&
+      [SortOrder.ASC, SortOrder.DESC].includes(sortorder as SortOrder)
+    ) {
+      orderby[0] = [sortby, sortorder as SortOrder];
+    }
+    
+    const testCases = await models.TestCase.findAndCountAll({
+      where: whereCondition,
+      attributes: { exclude: ["updatedAt", "deletedAt"] },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.TEST_CASE.TEST_CASES_FETCH_SUCCESS,
+      getPaginationData({ ...testCases }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "List All Test Cases"
+    );
+  } catch (error) {
+    console.error("Error fetching test cases:", error);
+  }
+};
+
+
+
 export const viewTestCase = async (
   req: Request<{ id: string }>,
   res: Response

@@ -2,8 +2,8 @@ import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
-import { Op, where } from "sequelize";
-import { USERTYPES } from "../utils/constant";
+import { Op } from "sequelize";
+import { PROJECT, USERTYPES } from "../utils/constant";
 
 export const getDashboardCounts = async (req: Request, res: Response) => {
   try {
@@ -122,17 +122,29 @@ export const getDashboardProjectCounts = async (
     }
 
     if (req.user.userType === USERTYPES.QA) {
-      const projectCount = await models.Projects.count({
+      const projectCount = await models.Projects.findAll({
         where: {
           deletedAt: null,
           id: projectId,
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
         },
       });
 
-      totalQAUsersCount = projectCount;
+      let assignUserCount = 0;
+
+      if (projectCount.length > 0) {
+        assignUserCount = projectCount[0].assignUser?.length || 0;
+      } else {
+        return handleError(
+          res,
+          PROJECT.PROJECT_NOT_FOUND,
+          "",
+          {},
+          _statuscode.BAD_REQUEST,
+          "Get Dashboard counts"
+        );
+      }
+
+      totalQAUsersCount = assignUserCount;
     }
 
     const testCases = await models.TestCase.findAll({

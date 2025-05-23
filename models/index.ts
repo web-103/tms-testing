@@ -166,4 +166,9 @@ DB.Projects.belongsTo(DB.Users, {
   as: 'user', // alias used in your include
 });
 
+DB.Users.hasMany(DB.Projects, {
+  foreignKey: 'createdBy',
+  as: 'projects',
+});
+
 export default DB;
