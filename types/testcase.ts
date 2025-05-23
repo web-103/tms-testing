@@ -28,7 +28,7 @@ export interface UpdateTestCaseRequest {
   isCompleted?: boolean;
   status?: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked";
   statusPriorityId: number;
-  tagsId: number;
+  tagsId: number |string;
   projectId: number;
   moduleId: number;
 }
