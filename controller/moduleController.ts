@@ -168,6 +168,7 @@ export const listModule = async (
       include: [
         {
           association: "project",
+          attributes: ["id", "name"],
         },
         {
           model: models.Users,

@@ -6,6 +6,7 @@ import {
   comparePassword,
   createSearchCondition,
   createUniqueIdentifier,
+  generatePassword,
   generateRandomToken,
   hashPassword,
   SortOrder,
@@ -844,12 +845,22 @@ export const generate_test_structure = async (req: Request, res: Response) => {
 export const resendVerificationLink = async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
+    let confirmationLink;
+    let confirmEmailToken = generateRandomToken();
+
+    let verificationTokenExpiryHours = parseInt(
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      10
+    );
+
+    const tokenExpiry = new Date();
+    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
     const user = await models.Users.findOne({
       where: {
         email,
         deletedAt: null,
-      },
+      },  
     });
 
     if (!user) {
@@ -863,21 +874,59 @@ export const resendVerificationLink = async (req: Request, res: Response) => {
       );
     }
 
-    const userEmail = await sendVerificationEmail(user);
+    if (user.isVerified) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_ALREADY_VERIFIED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Resend Email Verification"
+      );
+    }
+
+    if (user.userType === USERTYPES.QA) {
+      confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
+      const randomPassword = generatePassword();
+      
+      sendEmail(
+        mails.SET_PASSWORD,
+        {
+          firstname: user.firstName,
+          verify_link: confirmationLink,
+          email: user.email,
+          tempPassword: randomPassword,
+        },
+        mailsSubject.VERIFY_MAIL
+      );
+
+      await models.Users.update(
+        {
+          password: await hashPassword(randomPassword),
+        },
+        {
+          where: { id: user.id },
+        }
+      );
+    }
+
+    if (user.userType === USERTYPES.CLIENT_ADMIN) {
+      const userEmail = await sendVerificationEmail(user);
+      confirmEmailToken = userEmail.confirmEmailToken;
+      verificationTokenExpiryHours = userEmail.verificationTokenExpiryHours;
+    }
 
     await models.Users.update(
       {
-        verificationToken: userEmail.confirmEmailToken,
-        verificationTokenExpiry: userEmail.verificationTokenExpiryHours,
+        verificationToken: confirmEmailToken,
+        verificationTokenExpiry: verificationTokenExpiryHours,
       },
       {
-        where: {
-          id: user.id,
-        },
+        where: { id: user.id },
       }
     );
 
-    handleSuccess(
+    return handleSuccess(
       res,
       CONSTANT.USER.EMAIL_VERIFICATION_SEND_SUCCESS,
       req.body,
