@@ -179,5 +179,14 @@ DB.TestRunnerTestCase.belongsTo(DB.TestCase, {
 DB.TestRunnerResult.belongsTo(DB.TestRunner, {
   foreignKey: 'testRunnerId'
 })
+DB.TestCaseImage.belongsTo(DB.TestCase, {
+  foreignKey: 'testCaseId',
+  as: 'testCase',
+});
+
+DB.TestCase.hasMany(DB.TestCaseImage, {
+  foreignKey: 'testCaseId',
+  as: 'testCaseImages',
+});
 
 export default DB;

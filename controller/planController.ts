@@ -42,9 +42,10 @@ export const createPlan = async (
       name: body.name,
       description: body.description,
       numberOfQa: body.numberOfQa,
-      isActive: typeof body.isActive === "boolean" ? body.isActive : false,
-      features: body.features || {}, 
+      isActive: typeof body.isActive === "boolean" ? body.isActive : true,
+      features: body.features || {},
       createdBy: +req.user?.id,
+      price: body.price,
     });
 
     return handleSuccess(
@@ -113,7 +114,7 @@ export const listAllPlans = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -207,19 +208,19 @@ export const updatePlan = async (
 
     const activePlanCount = await models.Plan.count({
       where: {
-        createdBy: req.user.id, 
+        createdBy: req.user.id,
         isActive: true,
-        deletedAt: null, 
+        deletedAt: null,
       },
     });
-       
+
     if (activePlanCount >= CONSTANT.PLAN.MAX_PLAN_LIMIT) {
       return handleError(
         res,
         CONSTANT.PLAN.CAN_NOT_CREATE_MORE_THAN_FIVE_PLAN,
         req.body,
         {},
-        _statuscode.BAD_REQUEST, 
+        _statuscode.BAD_REQUEST,
         "Create Plan"
       );
     }
@@ -245,7 +246,7 @@ export const updatePlan = async (
       name: updatedPlan.name,
       description: updatedPlan.description ?? undefined,
       numberOfQa: updatedPlan.numberOfQa,
-      features: updatedPlan.features ?? {}, 
+      features: updatedPlan.features ?? {},
       createdBy: updatedPlan.createdBy,
       isActive: updatedPlan.isActive,
     };
@@ -280,8 +281,8 @@ export const deletePlan = async (
     const checkAssignPlan = await models.UserPlans.count({
       where: {
         planId: id,
-        deletedAt: null
-      }
+        deletedAt: null,
+      },
     });
     if (checkAssignPlan > 0) {
       return handleError(
