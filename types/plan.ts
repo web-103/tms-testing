@@ -6,6 +6,7 @@ export interface CreatePlanRequest {
   numberOfQa: number;
   isActive?: boolean;
   features?: JSON;
+  price?: string;
 }
 
 export interface PlanResponse {
