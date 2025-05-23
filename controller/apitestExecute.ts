@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { createTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
-import { Sequelize } from "sequelize";
+import { CreateTestRunnerResultRequest, createTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
+import { Op, Sequelize } from "sequelize";
 import { CONSTANT } from "./../utils/constant";
 import { _statuscode } from "./../utils/helper";
 import { handleError, handleSuccess } from "./../utils/responseHandler";
@@ -11,7 +11,7 @@ export const createTestRunner = async (
     res: Response
 ) => {
     try {
-        const { name, projectId, clientId } = req.body;
+        const { name, projectId, testCaseIds } = req.body;
         const userId = req.user.id;
 
         // Check if project exists
@@ -22,30 +22,31 @@ export const createTestRunner = async (
             },
         });
 
+        if (!project) {
+            return handleError(
+                res,
+                "Project not found",
+                req.body,
+                {},
+                _statuscode.BAD_REQUEST,
+                "Project not found"
+            );
+        }
         const client = await models.Users.findOne({
             where: {
-                id: clientId,
+                id: userId,
                 deletedAt: null,
             },
         });
 
-        if (!project && !client) {
-            return handleError(
-                res,
-                "Project Or Client not found",
-                req.body,
-                {},
-                _statuscode.BAD_REQUEST,
-                "Project Or Client not found"
-            );
-        }
+
 
         // Check for existing collection with the same name
         const existing = await models.TestRunner.findOne({
             where: {
                 name,
                 projectId,
-                clientId,
+                clientId: client.clientId || userId,
                 deletedAt: null,
             },
         });
@@ -65,12 +66,21 @@ export const createTestRunner = async (
         const newCollection = await models.TestRunner.create({
             name,
             projectId: projectId,
-            clientId: clientId,
+            clientId: client.clientId || userId,
             createdBy: userId,
             createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
             updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
         });
-
+        for (let i = 0; i < testCaseIds.length; i++) {
+            const testCaseId = testCaseIds[i];
+            await models.TestRunnerTestCase.create({
+                testCaseId,
+                testRunnerId: newCollection.id,
+                createdBy: userId,
+                createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+                updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+            });
+        }
         return handleSuccess(
             res,
             "Test Runner created successfully",
@@ -97,9 +107,9 @@ export const getTestRunners = async (
     res: Response
 ) => {
     try {
-        const { projectId, clientId } = req.query;
-
-        if (!projectId || !clientId) {
+        const { projectId } = req.query;
+        const userId = req.user.id;
+        if (!projectId) {
             return handleError(
                 res,
                 "Missing required query parameters: projectId and clientId",
@@ -109,11 +119,16 @@ export const getTestRunners = async (
                 "Missing Query Parameters"
             );
         }
-
+        const client = await models.Users.findOne({
+            where: {
+                id: userId,
+                deletedAt: null,
+            },
+        });
         const testRunners = await models.TestRunner.findAll({
             where: {
                 projectId: +projectId,
-                clientId: +clientId,
+                clientId: client.clientId || userId,
                 deletedAt: null,
             },
             order: [['name', 'ASC']],
@@ -344,6 +359,148 @@ export const updateTestCaseStatus = async (
             {},
             _statuscode.ERROR,
             'Update Test Case Status'
+        );
+    }
+};
+
+export const createTestRunnerResult = async (
+    req: Request<{}, {}, CreateTestRunnerResultRequest>,
+    res: Response
+) => {
+    try {
+        const { testRunnerId } = req.body;
+        const userId = req.user.id;
+        // Validate input
+        const testRunner = await models.TestRunner.findOne({
+            where: {
+                id: testRunnerId,
+                deletedAt: null,
+            },
+        });
+
+        if (!testRunner) {
+            return handleError(
+                res,
+                'Test runner not found',
+                req.body,
+                {},
+                _statuscode.BAD_REQUEST,
+                'Invalid testRunnerId'
+            );
+        }
+
+        // Check if test runner exists
+        const total = await models.TestRunnerTestCase.count({
+            where: {
+                testRunnerId,
+                deletedAt: null,
+                testCaseStatus: { [Op.in]: ["Pass", "Fail"] },
+            },
+        });
+
+        const pass = await models.TestRunnerTestCase.count({
+            where: {
+                testRunnerId,
+                testCaseStatus: "Pass",
+                deletedAt: null,
+            },
+        });
+
+        const fail = await models.TestRunnerTestCase.count({
+            where: {
+                testRunnerId,
+                test_case_status: 'Fail',
+                deletedAt: null,
+            },
+        });
+
+        // Create test_runner_result entry
+        const result = await models.TestRunnerResult.create({
+            createdBy: userId,
+            testRunnerId,
+            projectId: testRunner.projectId,
+            totalTestCase: total,
+            passTestCase: pass,
+            failedTestCase: fail,
+            createdAt: Sequelize.literal('CURRENT_TIMESTAMP'),
+            updatedAt: Sequelize.literal('CURRENT_TIMESTAMP'),
+        });
+
+        return handleSuccess(
+            res,
+            'Test runner result created successfully',
+            result,
+            {},
+            _statuscode.CREATED,
+            'Create TestRunnerResult'
+        );
+    } catch (err: any) {
+        console.error('Error creating test runner result:', err);
+        return handleError(
+            res,
+            `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
+            req.body,
+            {},
+            _statuscode.ERROR,
+            'Create TestRunnerResult'
+        );
+    }
+};
+
+export const getTestRunnerResult = async (
+    req: Request<{ projectId: string }, {}, {}>,
+    res: Response
+) => {
+    try {
+        const { projectId } = req.params;
+        // Validate input
+        const project = await models.Projects.findOne({
+            where: {
+                id: projectId,
+                deletedAt: null,
+            },
+        });
+
+        if (!project) {
+            return handleError(
+                res,
+                'project not found',
+                req.body,
+                {},
+                _statuscode.BAD_REQUEST,
+                'Invalid project'
+            );
+        }
+
+        // Check if test runner exists
+
+        const result = await models.TestRunnerResult.findAll({
+            where: { projectId: +projectId, deletedAt: null },
+            include: [
+                {
+                    model: await models.TestRunner,
+                    attributes: ['id', 'name'],
+                },
+            ],
+        });
+
+        return handleSuccess(
+            res,
+            'Test runner result created successfully',
+            result,
+            {},
+            _statuscode.CREATED,
+            'Create TestRunnerResult'
+        );
+    } catch (err: any) {
+        console.error('Error creating test runner result:', err);
+        return handleError(
+            res,
+            `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
+            req.body,
+            {},
+            _statuscode.ERROR,
+            'Create TestRunnerResult'
         );
     }
 };

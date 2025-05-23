@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { authenticate } from "./../middlewares/authMiddleware";
 import { validateRequest } from "./../middlewares/validationMiddleware";
-import { createTestRunnerSchema, createTestRunnerTestCasesSchema } from "./../validators/testRunnerValidations";
-import { assignTestRunnerTestCases, createTestRunner, getTestRunners, getTestRunnerWithTestCases, updateTestCaseStatus } from "./../controller/apitestExecute";
+import { createTestRunnerResultSchema, createTestRunnerSchema, createTestRunnerTestCasesSchema } from "./../validators/testRunnerValidations";
+import { assignTestRunnerTestCases, createTestRunner, createTestRunnerResult, getTestRunnerResult, getTestRunners, getTestRunnerWithTestCases, updateTestCaseStatus } from "./../controller/apitestExecute";
 const router = Router();
 
 router.post(
@@ -37,4 +37,16 @@ router.put(
     updateTestCaseStatus
 );
 
+router.post(
+    "/test-runner-result",
+    authenticate(),
+    validateRequest(createTestRunnerResultSchema),
+    createTestRunnerResult
+);
+
+router.get(
+    "/test-runner-result/:projectId",
+    authenticate(),
+    getTestRunnerResult
+);
 export default router;

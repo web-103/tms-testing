@@ -20,6 +20,7 @@ import ApiRequestModel from "./apiRequest";
 import testRunner from "./testRunner";
 import testRunnerTestCase from "./testRunnerTestCase";
 import TestCaseImageModel from "./testCaseImage";
+import TestRunnerResultModel from "./testRunnerResult";
 
 
 const sequelize = new Sequelize(
@@ -77,6 +78,7 @@ const DB: any = {
   ApiRequest: ApiRequestModel(sequelize),
   TestRunner: testRunner(sequelize),
   TestRunnerTestCase: testRunnerTestCase(sequelize),
+  TestRunnerResult: TestRunnerResultModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -172,6 +174,10 @@ DB.Projects.belongsTo(DB.Users, {
 
 DB.TestRunnerTestCase.belongsTo(DB.TestCase, {
   foreignKey: 'testCaseId'
+})
+
+DB.TestRunnerResult.belongsTo(DB.TestRunner, {
+  foreignKey: 'testRunnerId'
 })
 
 export default DB;

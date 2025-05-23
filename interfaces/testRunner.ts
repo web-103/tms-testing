@@ -13,12 +13,16 @@ export class TestRunnerModel extends Model {
 export interface TestRunnerRequest {
   name: string;
   projectId: number;
-  clientId: number;
+  testCaseIds: number[];
 }
 
 export interface createTestRunnerTestCase {
   testRunnerId: number;
   testCaseId: number;
+}
+
+export interface CreateTestRunnerResultRequest {
+  testRunnerId: number;
 }
 
 export interface UpdateTestCaseStatusRequest {

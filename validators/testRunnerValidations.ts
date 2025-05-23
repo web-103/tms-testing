@@ -25,22 +25,34 @@ export const globalValidationSchema = {
         "number.positive": "testRunnerId must be positive",
         "any.required": "testRunnerId is required",
     }),
-    testCaseId: Joi.number().integer().positive().required().messages({
-        "number.base": "testCaseId must be a number",
-        "number.integer": "testCaseId must be an integer",
-        "number.positive": "testCaseId must be positive",
-        "any.required": "testCaseId is required",
+    testCaseId: Joi.alternatives().try(
+        Joi.number().integer().positive(),
+        Joi.array().items(
+            Joi.number().integer().positive().messages({
+                "number.base": "Each testCaseId must be a number",
+                "number.integer": "Each testCaseId must be an integer",
+                "number.positive": "Each testCaseId must be positive"
+            })
+        )
+    ).required().messages({
+        "alternatives.types": "testCaseId must be a number or an array of numbers",
+        "any.required": "testCaseId is required"
     }),
+
 }
 const createTestRunnerSchema = Joi.object({
     name: globalValidationSchema.name,
     projectId: globalValidationSchema.projectId,
-    clientId: globalValidationSchema.clientId
+    testCaseIds: globalValidationSchema.testCaseId
 });
 
 const createTestRunnerTestCasesSchema = Joi.object({
     testRunnerId: globalValidationSchema.testRunnerId,
     testCaseId: globalValidationSchema.testCaseId
+});
+
+const createTestRunnerResultSchema = Joi.object({
+    testRunnerId: globalValidationSchema.testRunnerId,
 });
 
 const updateCollectionSchema = Joi.object({
@@ -131,4 +143,4 @@ const updateApiRequestSchema = Joi.object({
     }),
 });
 
-export { createTestRunnerSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema, createTestRunnerTestCasesSchema };
+export { createTestRunnerSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema, createTestRunnerTestCasesSchema, createTestRunnerResultSchema };
