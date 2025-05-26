@@ -13,6 +13,7 @@ import testCaseRoutes from "./testCaseRoutes";
 import testPriority from "./testPriorityRoutes";
 import apiTestRunner from "./apiTestRunnerRoutes";
 import tagsRoutes from "./tagRoutes";
+import apiTestExecute from "./apiTestExecute"
 
 const router: Router = express.Router();
 
@@ -30,5 +31,6 @@ router.use("/test-case", testCaseRoutes);
 router.use("/test-priority", testPriority);
 router.use("/api-test-runner", apiTestRunner);
 router.use("/tags", tagsRoutes);
+router.use("/apiTestExecute", apiTestExecute);
 
 export default router;

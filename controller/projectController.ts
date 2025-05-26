@@ -103,7 +103,7 @@ export const listProjects = async (
         "name",
         "description",
         "tags",
-      ]);
+      ], true);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
