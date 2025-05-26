@@ -36,6 +36,9 @@ export interface PaginationParams {
   roleId?: string;
   userType?: UserTypes;
   from?: number;
+  isAi?: string;
+  projectId?: string;
+  clientId?: string
 }
 
 export interface UpdatePlanRequest {

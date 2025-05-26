@@ -179,6 +179,11 @@ DB.TestRunnerTestCase.belongsTo(DB.TestCase, {
 DB.TestRunnerResult.belongsTo(DB.TestRunner, {
   foreignKey: 'testRunnerId'
 })
+
+DB.Users.hasMany(DB.Projects, {
+  foreignKey: 'createdBy',
+  as: 'projects',
+})
 DB.TestCaseImage.belongsTo(DB.TestCase, {
   foreignKey: 'testCaseId',
   as: 'testCase',
