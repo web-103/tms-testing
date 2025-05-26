@@ -3,7 +3,7 @@ import { handleSuccess, handleError } from "../utils/responseHandler";
 
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { createSearchCondition, SortOrder } from "../utils/helper";
+import { createSearchCondition, sortByUser, SortOrder } from "../utils/helper";
 import { _statuscode, CONSTANT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
@@ -137,7 +137,7 @@ export const listTestSuite = async (
         "$modules.description$",
         "$modules.module_identifier$",
         "$testCases.test_case_identifier$",
-      ]);
+      ], true);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -148,14 +148,14 @@ export const listTestSuite = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
 
     if (sortByString && sortOrderString) {
-      orderby = [[sortByString, sortOrderString]];
+      orderby = await sortByUser(sortByString, sortOrderString);
     }
 
     const modules = await models.TestSuites.findAndCountAll({
@@ -176,11 +176,11 @@ export const listTestSuite = async (
         ],
       },
       include: [
-  {
-      model: models.Users,
-      as: "user",
-      attributes: ["id", "first_name", "last_name", "unique_identifier"],
-    },
+        {
+          model: models.Users,
+          as: "user",
+          attributes: ["id", "first_name", "last_name", "unique_identifier", [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), 'fullName']],
+        },
         {
           model: models.Modules,
           as: "modules",
@@ -271,7 +271,7 @@ export const listTestSuiteDropdown = async (req: Request, res: Response) => {
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 

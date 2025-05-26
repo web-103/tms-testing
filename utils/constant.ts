@@ -149,7 +149,7 @@ export const CONSTANT = {
     USER_CANNOT_DELETE: "User Cannot be deleted.",
     EMAIL_VERIFICATION_SEND_SUCCESS:
       "Email Verification link has been send to your email",
-      USER_ALREADY_VERIFIED: "User already verified",
+    USER_ALREADY_VERIFIED: "User already verified",
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -311,3 +311,9 @@ export const PLAN = {
   PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
   PLAN_DELETE_FAILED: "Failed to delete plan.",
 };
+
+export const TestCaseStatus = {
+  PUBLISHED: 'Published',
+  PASS: 'Pass',
+  FAIL: 'Fail'
+}
