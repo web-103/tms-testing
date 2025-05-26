@@ -546,9 +546,14 @@ export const getAllUsers = async (
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition.client_id = req.user.id;
     }
+    const clientId = req.query.clientId;
 
-    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
-      whereCondition.client_id = req.query.clientId || null;
+    if (
+      req.user.userType === USERTYPES.SUPER_ADMIN &&
+      (typeof clientId === "string" || typeof clientId === "number") &&
+      `${clientId}`.trim() !== ""
+    ) {
+      whereCondition.client_id = clientId;
     }
     
     const users = await models.Users.findAndCountAll({
