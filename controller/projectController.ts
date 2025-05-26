@@ -80,12 +80,13 @@ export const listProjects = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, clientId } = req.query;
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition: {
       deletedAt: null;
       createdBy?: string;
+      clientId?: string;
       assignUser?: string | { [key: symbol]: string[] };
     } = { deletedAt: null };
 
@@ -97,6 +98,10 @@ export const listProjects = async (
         [Op.contains]: [req.user.id],
       };
     }
+    if (req.user.userType === USERTYPES.SUPER_ADMIN && clientId) {
+      whereCondition.createdBy = clientId;
+    }
+
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [

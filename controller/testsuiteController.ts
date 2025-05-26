@@ -467,6 +467,25 @@ export const deleteTestSuite = async (
 ) => {
   try {
     const { id } = req.params;
+    
+    const isLinkedTestCase = await models.TestCase.findOne({
+        where:{
+          testSuiteId: id,
+          deletedAt: null,
+        }
+    })
+    
+    if(isLinkedTestCase){
+      return handleError(
+        res,
+        CONSTANT.TEST_SUITS.TEST_SUITS_LINKED_TEST_CASES,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        CONSTANT.TEST_SUITS.TEST_SUITS_LINKED_TEST_CASES
+      );
+    }
+
     const testSuits = await models.TestSuites.findOne({
       where: {
         id: id,
