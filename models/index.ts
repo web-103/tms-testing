@@ -17,7 +17,10 @@ import TagsModels from "./tags";
 import TagsPriorityModel from "./tagsPriority";
 import CollectionModel from "./collection";
 import ApiRequestModel from "./apiRequest";
+import testRunner from "./testRunner";
+import testRunnerTestCase from "./testRunnerTestCase";
 import TestCaseImageModel from "./testCaseImage";
+import TestRunnerResultModel from "./testRunnerResult";
 
 
 const sequelize = new Sequelize(
@@ -73,6 +76,9 @@ const DB: any = {
   TestPriority: TagsPriorityModel(sequelize),
   Collections: CollectionModel(sequelize),
   ApiRequest: ApiRequestModel(sequelize),
+  TestRunner: testRunner(sequelize),
+  TestRunnerTestCase: testRunnerTestCase(sequelize),
+  TestRunnerResult: TestRunnerResultModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -165,6 +171,14 @@ DB.Projects.belongsTo(DB.Users, {
   foreignKey: 'createdBy',
   as: 'user', // alias used in your include
 });
+
+DB.TestRunnerTestCase.belongsTo(DB.TestCase, {
+  foreignKey: 'testCaseId'
+})
+
+DB.TestRunnerResult.belongsTo(DB.TestRunner, {
+  foreignKey: 'testRunnerId'
+})
 
 DB.Users.hasMany(DB.Projects, {
   foreignKey: 'createdBy',

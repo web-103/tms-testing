@@ -305,3 +305,9 @@ export const PLAN = {
   PLAN_DELETE_SUCCESS: "Plan deleted successfully.",
   PLAN_DELETE_FAILED: "Failed to delete plan.",
 };
+
+export const TestCaseStatus = {
+  PUBLISHED: 'Published',
+  PASS: 'Pass',
+  FAIL: 'Fail'
+}
