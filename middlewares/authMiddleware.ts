@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { _error, handleError } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
-import { MIDDLEWARE } from "../utils/constant";
+import { CONSTANT, MIDDLEWARE, USERTYPES } from "../utils/constant";
 import models from "../models/index";
 import { Op } from "sequelize";
 import { UserTypes } from "../interfaces/users";
@@ -69,9 +69,6 @@ export const authenticate = () => {
         );
       }
 
-      // Fetch user from DB
-      // const user = await User.findById(decoded.id);
-
       const user = await models.Users.findByPk(decoded.id);
 
       if (!user) {
@@ -83,8 +80,30 @@ export const authenticate = () => {
           _statuscode.UNAUTHORISED,
           MIDDLEWARE.USER_NOT_FOUND
         );
+      } else if (!user.isActive) {
+        return handleError(
+          res,
+          CONSTANT.AUTH.USER_NOT_ACTIVE,
+          req.body,
+          {},
+          _statuscode.UNAUTHORISED,
+          MIDDLEWARE.UNAUTHORIZED
+        );
       }
 
+      if (user.userType === USERTYPES.QA) {
+        const userData = await models.Users.findByPk(user.clientId);
+        if (!userData.isActive) {
+          return handleError(
+            res,
+            CONSTANT.AUTH.CLIENT_DEACTIVATE_QA,
+            req.body,
+            {},
+            _statuscode.UNAUTHORISED,
+            MIDDLEWARE.UNAUTHORIZED
+          );
+        }
+      }
       req.user = {
         id: user.id,
         email: user.email,

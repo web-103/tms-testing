@@ -31,7 +31,7 @@ export const mails = {
           <a
             href="{{tokenMail}}"
             style="
-              background-color: #1677ff;
+              background-color: #0078d4;
               color: #fff;
               text-decoration: none;
               padding: 14px 32px;
@@ -54,7 +54,7 @@ export const mails = {
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
           If you have any questions or need help, please reach out to our support team at
-          <a href="mailto:support@test.com" style="color: #1677ff; font-weight: 500; text-decoration: none;">support@tms.com</a>.
+          <a href="mailto:support@test.com" style="color: #0078d4; font-weight: 500; text-decoration: none;">support@tms.com</a>.
         </p>
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
@@ -68,7 +68,7 @@ export const mails = {
       </div>
 
       <!-- Footer -->
-      <div style="background-color: #f0f2f5; padding: 16px; text-align: center; font-size: 12pt; color: #888;">
+      <div style="background-color: #00B1FF; padding: 16px; text-align: center; font-size: 12pt; color: #888;">
         &copy; 2025 TMS One. All rights reserved.
       </div>
     </div>
@@ -109,7 +109,7 @@ export const mails = {
             <tr>
               <td align="center" style="padding: 10px 40px 20px;">
                 <a href="{{verify_link}}" target="_blank" style="
-                    background-color: #1677ff;
+                    background-color: #0078d4;
                     color: #ffffff;
                     padding: 12px 28px;
                     border-radius: 30px;
@@ -208,7 +208,7 @@ export const mails = {
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
           If you have any questions or need help, please reach out to our support team at
-          <a href="mailto:support@tms.com" style="color: #007BFF; font-weight: 500; text-decoration: none;">support@tms.com</a>.
+          <a href="mailto:support@tms.com" style="color: #0078d4; font-weight: 500; text-decoration: none;">support@tms.com</a>.
         </p>
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0;">

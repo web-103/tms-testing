@@ -14,14 +14,12 @@ export const globalValidationSchema = {
     "string.max": "Description should be at most 500 characters",
   }),
 
-  startDate: Joi.date().iso().required().messages({
+  startDate: Joi.date().iso().optional().messages({
     "date.base": "Start date must be a valid ISO date",
-    "any.required": "Start date is required",
   }),
 
-  endDate: Joi.date().iso().required().greater(Joi.ref("startDate")).messages({
+  endDate: Joi.date().iso().optional().greater(Joi.ref("startDate")).messages({
     "date.base": "End date must be a valid ISO date",
-    "any.required": "End date is required",
     "date.greater": "End date must be after start date",
   }),
 

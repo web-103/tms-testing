@@ -32,6 +32,8 @@ export const CONSTANT = {
     CANNOT_DELETE_LAST_CLIENT_ADMIN: "Cannot delete the last Client Admin.",
     CANNOT_DELETE_LAST_QA: "Cannot delete the last Qa.",
     TEMP_PASSS_NOT_MATCH: "Temporary password does not match.",
+    CLIENT_DEACTIVATE_QA:
+      "Client admin has been deactivate so cannot use TMS ONE",
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
@@ -147,7 +149,7 @@ export const CONSTANT = {
     USER_CANNOT_DELETE: "User Cannot be deleted.",
     EMAIL_VERIFICATION_SEND_SUCCESS:
       "Email Verification link has been send to your email",
-      USER_ALREADY_VERIFIED: "User already verified",
+    USER_ALREADY_VERIFIED: "User already verified",
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -172,12 +174,7 @@ export const CONSTANT = {
     FILE_PROCESS_SUCCESS: "File processed successfully",
     FILE_PROCESS_FAILED: "File processing failed",
     ONLY_CSV_FILE: "Only CSV files are allowed.",
-    ALLOWED_FILE_TYPES: [
-      "image/jpeg",
-      "image/png",
-      "video/mp4",
-      "video/webm",
-    ],
+    ALLOWED_FILE_TYPES: ["image/jpeg", "image/png", "video/mp4", "video/webm"],
   },
   TAGS: {
     TAG_ALREADY_EXISTS: "Tag already exists.",

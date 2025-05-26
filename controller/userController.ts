@@ -142,7 +142,7 @@ export const updateUser = async (req: Request, res: Response) => {
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
     let whereCondition: any = { deletedAt: null };
-  
+
     // Get user by ID
     const userToUpdate = await models.Users.findOne({
       where: {
@@ -434,11 +434,14 @@ export const changePassword = async (req: Request, res: Response) => {
     if (!passwordValidation) {
       return handleError(
         res,
-        "Current Password doesnot match",
+        "❌ The current password you entered is incorrect. Please try again or contact support if you’ve forgotten your password.",
         body,
         {},
         _statuscode.BAD_REQUEST,
-        "Change Password"
+        "Change Password",
+        {
+          currentError: true,
+        }
       );
     }
 
@@ -449,7 +452,10 @@ export const changePassword = async (req: Request, res: Response) => {
         body,
         {},
         _statuscode.BAD_REQUEST,
-        "Change Password"
+        "Change Password",
+        {
+          newPasswordError: true,
+        }
       );
     }
 
@@ -895,7 +901,6 @@ export const resendVerificationLink = async (req: Request, res: Response) => {
       10
     );
 
-    
     let tokenExpiry = new Date();
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
