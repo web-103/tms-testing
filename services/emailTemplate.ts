@@ -28,7 +28,7 @@ export const mails = {
           <a
             href="{{tokenMail}}"
             style="
-              background-color: #1677ff;
+              background-color: #0078d4;
               color: #fff;
               text-decoration: none;
               padding: 14px 32px;
@@ -51,7 +51,7 @@ export const mails = {
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
           If you did not request this reset or experience any issues, please contact our support team immediately at
-          <a href="mailto:support@test.com" style="color: #1677ff; font-weight: 500; text-decoration: none;">support@tmsone.app</a>
+          <a href="mailto:support@test.com" style="color: #0078d4; font-weight: 500; text-decoration: none;">support@tmsone.app</a>
         </p>
 
         <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
@@ -98,7 +98,7 @@ export const mails = {
             <tr>
               <td style="padding: 0 40px 10px;">
                 <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #555555;">
-                  Thank you for signing up to <strong style="color: #1677ff;">TMS ONE</strong> – your intelligent Test Management Suite.
+                  Thank you for signing up to <strong style="color: #0078d4;">TMS ONE</strong> – your intelligent Test Management Suite.
                 </p>
                 <p style="margin-top: 16px; font-size: 16px; line-height: 1.5; color: #555555;">
                   To get started, please verify your email address by clicking the button below:
@@ -110,7 +110,7 @@ export const mails = {
             <tr>
               <td align="center" style="padding: 5px 15px 20px;">
                 <a href="{{verify_link}}" target="_blank" style="
-                    background-color: #1677ff;
+                    background-color: #0078d4;
                     color: #ffffff;
                     padding: 12px 28px;
                     border-radius: 30px;
@@ -131,7 +131,7 @@ export const mails = {
                 <p style="margin: 0; font-size: 14px; color: #888888;">
                   If the button above doesn’t work, copy and paste this link into your browser:
                 </p>
-                <p style="margin-top: 8px; font-size: 14px; word-break: break-all; color: #1677ff;">
+                <p style="margin-top: 8px; font-size: 14px; word-break: break-all; color: #0078d4;">
                   {{verify_link}}
                 </p>
               </td>
@@ -151,10 +151,10 @@ export const mails = {
               <td align="center" style="padding: 16px; background-color: #f0f2f5; font-size: 12px; color: #888;">
                 Welcome aboard, <br />
                 The TMS ONE Team – Powered by IHOQ <br />
-                🌐 <a href="https://www.testmanagementsuite.com" style="color: #1677ff; text-decoration: none;">www.testmanagementsuite.com</a> |
-                ✉️ <a href="mailto:support@tmsone.app" style="color: #1677ff; text-decoration: none;">support@tmsone.app</a>
+                🌐 <a href="https://www.testmanagementsuite.com" style="color: #0078d4; text-decoration: none;">www.testmanagementsuite.com</a> |
+                ✉️ <a href="mailto:support@tmsone.app" style="color: #0078d4; text-decoration: none;">support@tmsone.app</a>
                 <br /><br />
-                &copy; 2025 <span style="color: #1677ff;">TMS ONE</span>. All rights reserved.
+                &copy; 2025 <span style="color: #0078d4;">TMS ONE</span>. All rights reserved.
               </td>
             </tr>
 
