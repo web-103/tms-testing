@@ -510,24 +510,19 @@ export const getAllUsers = async (
 
     let whereCondition: {
       deletedAt: null;
-      userType?: UserTypes;
+      userType: UserTypes;
       client_id?: string;
-      createdBy?: string;
     } = {
       deletedAt: null,
       userType: userType ?? "client_admin",
     };
-
-    if (req.user.userType === USERTYPES.SUPER_ADMIN && req.query.clientId) {
-      whereCondition.client_id = req.query.clientId;
-    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "first_name",
         "last_name",
         "email",
-      ]);
+      ],false);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -552,6 +547,10 @@ export const getAllUsers = async (
       whereCondition.client_id = req.user.id;
     }
 
+    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+      whereCondition.client_id = req.query.clientId || null;
+    }
+    
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: {

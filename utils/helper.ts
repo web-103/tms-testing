@@ -138,10 +138,27 @@ export const createSearchCondition = <T>(
       ],
     };
   } else {
+    const fullNameCondition = Sequelize.where(
+      Sequelize.fn(
+        "concat",
+        Sequelize.col(`first_name`),
+        " ",
+        Sequelize.col(`last_name`)
+      ),
+      {
+        [Op.iLike]: searchLower,
+      }
+    );
+
+     const uniqueIdentifierCondition = Sequelize.where(
+      Sequelize.col('unique_identifier'),
+      {
+        [Op.iLike]: searchLower
+      }
+    )
+
     return {
-      [Op.or]: [
-        ...baseConditions,
-      ],
+      [Op.or]: [...baseConditions, fullNameCondition, uniqueIdentifierCondition],
     };
   }
 
