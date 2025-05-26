@@ -7,69 +7,89 @@ export const mails = {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   </head>
   <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Segoe UI', sans-serif; color: #333;">
-    <div style="max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);">
-      
-      <!-- Body -->
-      <div style="padding: 32px 24px;">
-        <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
-          <strong>Hello {{firstname}},</strong>
-        </p>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+      <tr>
+        <td align="center" style="padding: 40px 20px;">
+          <!-- Email Container -->
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);">
+            
+            <!-- Body -->
+            <tr>
+              <td style="padding: 32px 24px;">
+                <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
+                  <strong>Hello {{firstname}},</strong>
+                </p>
 
-        <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
-          We’ve received your request to reset the password associated with your <strong>TMS One</strong> account.
-        </p>
+                <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
+                  We’ve received your request to reset the password associated with your <strong>TMS One</strong> account.
+                </p>
 
-        <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 24px;">
-          To proceed securely, please click the button below to reset your password:
-        </p>
+                <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 24px;">
+                  To proceed securely, please click the button below to reset your password:
+                </p>
 
-        <!-- Reset Button -->
-        <div style="text-align: center; margin: 30px 0;">
-          <a
-            href="{{tokenMail}}"
-            style="
-              background-color: #0078d4;
-              color: #fff;
-              text-decoration: none;
-              padding: 14px 32px;
-              border-radius: 50px;
-              font-size: 15pt;
-              font-weight: 600;
-              display: inline-block;
-              transition: background-color 0.3s ease;
-              box-shadow: 0 2px 6px rgba(22, 119, 255, 0.3);
-            "
-          >
-            Reset My Password
-          </a>
-        </div>
+                <!-- Reset Button -->
+                <div style="text-align: center; margin: 30px 0;">
+                  <a
+                    href="{{tokenMail}}"
+                    style="
+                      background-color: #0078d4;
+                      color: #fff;
+                      text-decoration: none;
+                      padding: 14px 32px;
+                      border-radius: 50px;
+                      font-size: 15pt;
+                      font-weight: 600;
+                      display: inline-block;
+                      transition: background-color 0.3s ease;
+                      box-shadow: 0 2px 6px rgba(22, 119, 255, 0.3);
+                    "
+                  >
+                    Reset My Password
+                  </a>
+                </div>
 
-        <!-- Info -->
-        <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
-          For security purposes, this link will expire 24 hours after being issued.
-        </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
+                  For security purposes, this link will expire 24 hours after being issued.
+                </p>
 
-        <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
-          If you did not request this reset or experience any issues, please contact our support team immediately at
-          <a href="mailto:support@test.com" style="color: #0078d4; font-weight: 500; text-decoration: none;">support@tmsone.app</a>
-        </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
+                  If you did not request this reset or experience any issues, please contact our support team immediately at
+                  <a href="mailto:support@tmsone.app" style="color: #0078d4; font-weight: 500; text-decoration: none;">support@tmsone.app</a>.
+                </p>
 
-        <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
-          We’re here to help should you require any further assistance.
-        </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
+                  We’re here to help should you require any further assistance.
+                </p>
 
-        <p style="font-size: 13pt; line-height: 1.6; margin: 12px 0 0;">
-          Best regards,<br />
-          <strong>The TMS ONE Team </strong>- Powered by <strong>IHOQ</strong>
-        </p>
-      </div>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 12px 0 0;">
+                  Best regards,<br />
+                  <strong>The TMS ONE Team</strong> – Powered by <strong>IHOQ</strong>
+                </p>
+              </td>
+            </tr>
 
-      <!-- Footer -->
-      <div style="background-color: #f0f2f5; padding: 16px; text-align: center; font-size: 12pt; color: #888;">
-        &copy; 2025 TMS One. All rights reserved.<br /><br />
-        This message, including any attachments, is confidential and intended solely for the use of the individual or entity it addresses. If you are not the intended recipient, please delete this email and notify the sender immediately. Unauthorised distribution, disclosure, or copying of this communication is strictly prohibited.
-      </div>
-    </div>
+            <!-- Footer -->
+            <tr>
+              <td align="center" style="padding: 16px; background-color: #f0f2f5; font-size: 12px; color: #888;">
+                Welcome aboard, <br />
+                The TMS ONE Team – Powered by IHOQ <br />
+                🌐 <a href="https://www.testmanagementsuite.com" style="color: #0078d4; text-decoration: none;">www.testmanagementsuite.com</a> |
+                ✉️ <a href="mailto:support@tmsone.app" style="color: #0078d4; text-decoration: none;">support@tmsone.app</a>
+                <br /><br />
+                &copy; 2025 <span style="color: #0078d4;">TMS ONE</span>. All rights reserved.
+                <br /><br />
+                <span style="display: block; font-size: 11px; color: #999; line-height: 1.4; max-width: 540px; margin: 0 auto;">
+                  Disclaimer: This message, including any attachments, is confidential and intended solely for the use of the individual or entity it addresses. If you are not the intended recipient, please delete this email and notify the sender immediately. Unauthorised distribution, disclosure, or copying of this communication is strictly prohibited.
+                </span>
+              </td>
+            </tr>
+
+          </table>
+          <!-- End Email Container -->
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
 `,
