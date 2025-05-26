@@ -102,40 +102,69 @@ export const generatePassword = (): string => {
 
 export const createSearchCondition = <T>(
   search: string,
-  searchFields: any
+  searchFields: any,
+  isUser: boolean = false
 ): { [key: string]: any } => {
   const searchLower = `%${search.toLowerCase()}%`;
   const baseConditions = searchFields.map(field => ({
     [field]: { [Op.iLike]: searchLower }
   }));
-  const fullNameCondition = Sequelize.where(
-    Sequelize.fn(
-      'concat',
-      Sequelize.col(`user.first_name`),
-      ' ',
-      Sequelize.col(`user.last_name`)
-    ),
-    {
-      [Op.iLike]: searchLower
-    }
-  );
 
-  const uniqueIdentifierCondition = Sequelize.where(
-    Sequelize.col('user.unique_identifier'),
-    {
-      [Op.iLike]: searchLower
-    }
-  );
+  if (isUser) {
+    const fullNameCondition = Sequelize.where(
+      Sequelize.fn(
+        'concat',
+        Sequelize.col(`user.first_name`),
+        ' ',
+        Sequelize.col(`user.last_name`)
+      ),
+      {
+        [Op.iLike]: searchLower
+      }
+    );
 
-  return {
-    [Op.or]: [
-      ...baseConditions,
-      fullNameCondition,
-      uniqueIdentifierCondition
-    ],
-  };
+    const uniqueIdentifierCondition = Sequelize.where(
+      Sequelize.col('user.unique_identifier'),
+      {
+        [Op.iLike]: searchLower
+      }
+    );
+
+    return {
+      [Op.or]: [
+        ...baseConditions,
+        fullNameCondition,
+        uniqueIdentifierCondition
+      ],
+    };
+  } else {
+    return {
+      [Op.or]: [
+        ...baseConditions,
+      ],
+    };
+  }
+
 
 };
+
+export const sortByUser = async (sortByString, sortOrderString) => {
+  let orderby = [];
+  if (sortByString && sortOrderString) {
+    if (sortByString === "fullName") {
+      orderby = [
+        [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), sortOrderString]
+      ];
+    } else if (sortByString === "uniqueIdentifier") {
+      orderby = [
+        [Sequelize.literal(`"user"."unique_identifier"`), sortOrderString]
+      ];
+    } else {
+      orderby = [[sortByString, sortOrderString]];
+    }
+  }
+  return orderby
+}
 
 export const createUniqueIdentifier = async (type: string, id: number) => {
   return `${stringEnum[type]}-${id}`;
