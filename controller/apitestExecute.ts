@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { CreateTestRunnerResultRequest, createTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
 import { Op, Sequelize } from "sequelize";
-import { CONSTANT } from "./../utils/constant";
+import { CONSTANT, TestCaseStatus } from "./../utils/constant";
 import { _statuscode } from "./../utils/helper";
 import { handleError, handleSuccess } from "./../utils/responseHandler";
 import models from "./../models"
@@ -308,7 +308,7 @@ export const updateTestCaseStatus = async (
     try {
         const { id, status } = req.body;
 
-        if (!id || !['Published', 'Pass', 'Fail'].includes(status)) {
+        if (!id || ![TestCaseStatus.PUBLISHED, TestCaseStatus.PASS, TestCaseStatus.FAIL].includes(status)) {
             return handleError(
                 res,
                 'Invalid request: Provide valid id and status',
@@ -394,14 +394,14 @@ export const createTestRunnerResult = async (
             where: {
                 testRunnerId,
                 deletedAt: null,
-                testCaseStatus: { [Op.in]: ["Pass", "Fail"] },
+                testCaseStatus: { [Op.in]: [TestCaseStatus.PASS, TestCaseStatus.FAIL] },
             },
         });
 
         const pass = await models.TestRunnerTestCase.count({
             where: {
                 testRunnerId,
-                testCaseStatus: "Pass",
+                testCaseStatus: TestCaseStatus.PASS,
                 deletedAt: null,
             },
         });
@@ -409,7 +409,7 @@ export const createTestRunnerResult = async (
         const fail = await models.TestRunnerTestCase.count({
             where: {
                 testRunnerId,
-                test_case_status: 'Fail',
+                test_case_status: TestCaseStatus.FAIL,
                 deletedAt: null,
             },
         });
