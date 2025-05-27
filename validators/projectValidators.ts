@@ -14,16 +14,19 @@ export const globalValidationSchema = {
     "string.max": "Description should be at most 500 characters",
   }),
 
-  startDate: Joi.date().iso().required().messages({
+  startDate: Joi.date().optional().iso().allow(null, "").messages({
     "date.base": "Start date must be a valid ISO date",
-    "any.required": "Start date is required",
   }),
 
-  endDate: Joi.date().iso().required().greater(Joi.ref("startDate")).messages({
-    "date.base": "End date must be a valid ISO date",
-    "any.required": "End date is required",
-    "date.greater": "End date must be after start date",
-  }),
+  endDate: Joi.date()
+    .optional()
+    .iso()
+    .allow(null, "")
+    .greater(Joi.ref("startDate"))
+    .messages({
+      "date.base": "End date must be a valid ISO date",
+      "date.greater": "End date must be after start date",
+    }),
 
   tags: Joi.string().trim().max(50),
 
@@ -46,8 +49,8 @@ const createProjectSchema = Joi.object({
 const updateProjectSchema = Joi.object({
   name: globalValidationSchema.name.optional(),
   description: globalValidationSchema.description.optional(),
-  startDate: globalValidationSchema.startDate.optional(),
-  endDate: globalValidationSchema.endDate.optional(),
+  startDate: globalValidationSchema.startDate,
+  endDate: globalValidationSchema.endDate,
   tags: globalValidationSchema.tags.optional(),
   isArchive: globalValidationSchema.isArchive.optional(),
   assignUser: Joi.array().items(Joi.number()).optional(),

@@ -91,12 +91,13 @@ export const handleError = async (
   reqBody: any,
   apiLogsObject: any,
   statusCode: number,
-  module: string
+  module: string,
+  data?: any
 ) => {
   try {
     const errorMessage = errorKey;
 
-    return _error(res, errorMessage, statusCode);
+    return _error(res, errorMessage, statusCode, data);
   } catch (error) {
     console.log("error  ", error);
   }

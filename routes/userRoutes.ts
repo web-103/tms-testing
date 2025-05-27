@@ -64,10 +64,6 @@ router.get("/qa/generate-report", authenticate(), generateQAReport);
 
 router.post("/generate-test-structure", generate_test_structure);
 
-router.post(
-  "/resend-email-verification",
-  authenticate(),
-  resendVerificationLink
-);
+router.post("/resend-email-verification", resendVerificationLink);
 
 export default router;
