@@ -17,6 +17,7 @@ export enum stringEnum {
   "qa_user" = "QAID",
   "client_admin" = "CLID",
   "project" = "PRID",
+  "test_runner" = "TR",
 }
 
 export const _statuscode: Record<string, number> = {
@@ -150,7 +151,7 @@ export const createSearchCondition = <T>(
       }
     );
 
-     const uniqueIdentifierCondition = Sequelize.where(
+    const uniqueIdentifierCondition = Sequelize.where(
       Sequelize.col('unique_identifier'),
       {
         [Op.iLike]: searchLower

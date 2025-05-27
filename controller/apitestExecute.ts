@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { CreateTestRunnerResultRequest, createTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
 import { Op, Sequelize } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
-import { _statuscode } from "./../utils/helper";
+import { _statuscode, createUniqueIdentifier } from "./../utils/helper";
 import { handleError, handleSuccess } from "./../utils/responseHandler";
 import models from "./../models"
 
@@ -71,6 +71,10 @@ export const createTestRunner = async (
             createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
             updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
         });
+
+        const clientIdentify = await createUniqueIdentifier("test_runner", newCollection.id);
+        newCollection.uniqueIdentifier = clientIdentify;
+        newCollection.save();
         for (let i = 0; i < testCaseIds.length; i++) {
             const testCaseId = testCaseIds[i];
             await models.TestRunnerTestCase.create({
