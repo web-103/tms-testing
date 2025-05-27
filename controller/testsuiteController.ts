@@ -9,6 +9,7 @@ import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
 import { col, fn, Op, Sequelize, where } from "sequelize";
 import { ITestSuite } from "../interfaces/testsuite";
+import { commonProjectQuery } from "../services/commonQueryServices";
 
 export const createTestSuite = async (
   req: Request<{}, {}, ITestSuite>,
@@ -173,6 +174,8 @@ export const listTestSuite = async (
       }
     }
 
+    const projectAccess = await commonProjectQuery(req.user.id);
+
     const modules = await models.TestSuites.findAndCountAll({
       where: whereCondition,
       attributes: {
@@ -194,7 +197,18 @@ export const listTestSuite = async (
         {
           model: models.Users,
           as: "user",
-          attributes: ["id", "first_name", "last_name", "unique_identifier", [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), 'fullName']],
+          attributes: [
+            "id",
+            "first_name",
+            "last_name",
+            "unique_identifier",
+            [
+              Sequelize.literal(
+                `"user"."first_name" || ' ' || "user"."last_name"`
+              ),
+              "fullName",
+            ],
+          ],
         },
         {
           model: models.Modules,
@@ -203,6 +217,19 @@ export const listTestSuite = async (
             deletedAt: null,
             ...(projectId && { projectId }),
           },
+          include: [
+            {
+              model: models.Projects,
+              as: "project",
+              where: {
+                deletedAt: null,
+                ...(projectId && { id: projectId }),
+                ...projectAccess,
+              },
+              required: true,
+              attributes: [],
+            },
+          ],
         },
         {
           model: models.TestCase,
@@ -344,11 +371,33 @@ export const updateTestSuite = async (
     const { id } = req.params;
     const { name, description, moduleId } = req.body;
 
+    const projectAccessCondition = await commonProjectQuery(req.user.id);
+
     const testSuiteToUpdate = await models.TestSuites.findOne({
       where: {
         id,
         deletedAt: null,
       },
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          attributes: ["id", "name"],
+          required: true,
+          include: [
+            {
+              model: models.Projects,
+              as: "project",
+              where: {
+                deletedAt: null,
+                ...projectAccessCondition,
+              },
+              required: true,
+              attributes: [],
+            },
+          ],
+        },
+      ],
     });
 
     let whereCondition: {
@@ -500,12 +549,33 @@ export const deleteTestSuite = async (
         CONSTANT.TEST_SUITS.TEST_SUITS_LINKED_TEST_CASES
       );
     }
+    const projectAccessCondition = await commonProjectQuery(req.user.id);
 
     const testSuits = await models.TestSuites.findOne({
       where: {
-        id: id,
+        id,
         deletedAt: null,
       },
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          attributes: ["id", "name"],
+          required: true,
+          include: [
+            {
+              model: models.Projects,
+              as: "project",
+              where: {
+                deletedAt: null,
+                ...projectAccessCondition,
+              },
+              required: true,
+              attributes: [],
+            },
+          ],
+        },
+      ],
     });
     if (!testSuits) {
       return handleError(

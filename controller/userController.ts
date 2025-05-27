@@ -143,15 +143,15 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
-    let whereCondition: any = { deletedAt: null };
 
-    // Get user by ID
-    const userToUpdate = await models.Users.findOne({
-      where: {
-        id,
-        ...whereCondition,
-      },
-    });
+        const whereCondition: any = {
+      id,
+      deletedAt: null,
+      clientId: req.user.id,
+    };
+
+    const userToUpdate = await models.Users.findOne({ where: whereCondition });
+
 
     // If not found
     if (!userToUpdate) {
@@ -245,17 +245,12 @@ export const deleteUser = async (req: Request, res: Response) => {
     const { id } = req.params;
 
     const whereCondition: any = {
-      id: id,
+      id,
       deletedAt: null,
+      clientId: req.user.id,
     };
 
-    if (!req.user.isAdmin) {
-      whereCondition.clientId = req.user.id;
-    }
-
-    const user = await models.Users.findOne({
-      where: whereCondition,
-    });
+    const user = await models.Users.findOne({ where: whereCondition });
 
     if (!user) {
       return handleError(
