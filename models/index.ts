@@ -181,7 +181,7 @@ DB.TestRunner.hasMany(DB.TestRunnerTestCase, {
 })
 
 DB.TestRunner.belongsTo(DB.Users, {
-  foreignKey: 'id'
+  foreignKey: 'createdBy'
 })
 
 DB.TestRunnerResult.belongsTo(DB.TestRunner, {

@@ -40,6 +40,12 @@ export default function (sequelize: Sequelize): typeof TestRunnerModel {
                     key: 'id',
                 },
             },
+            uniqueIdentifier: {
+                type: DataTypes.STRING(50),
+                allowNull: true,
+                field: "unique_identifier",
+                defaultValue: null,
+            },
             createdAt: {
                 type: DataTypes.DATE,
                 allowNull: false,
