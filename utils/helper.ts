@@ -187,3 +187,50 @@ export const sortByUser = async (sortByString, sortOrderString) => {
 export const createUniqueIdentifier = async (type: string, id: number) => {
   return `${stringEnum[type]}-${id}`;
 };
+
+
+interface ModelAliasMap {
+  user?: any;
+  [key: string]: any;
+}
+
+export const generateOrderBy = async ({
+  sortBy,
+  sortOrder,
+  userFields = [],
+  specialFields = {},
+  modelAliasMap = {},
+  fallbackSortFn,
+}: {
+  sortBy: string;
+  sortOrder: string;
+  userFields?: string[];
+  specialFields?: { [key: string]: string };
+  modelAliasMap?: ModelAliasMap;
+  fallbackSortFn?: (sortBy: string, sortOrder: string) => Promise<any>;
+}) => {
+  if (!sortBy || !sortOrder) return [];
+
+  // Handle special Sequelize.literal fields
+  if (specialFields[sortBy]) {
+    return [[Sequelize.literal(specialFields[sortBy]), sortOrder]];
+  }
+
+  // Handle user fields
+  if (userFields.includes(sortBy) && modelAliasMap.user) {
+    return [[{ model: modelAliasMap.user, as: "user" }, sortBy, sortOrder]];
+  }
+
+  // Handle related model alias mapping
+  if (modelAliasMap[sortBy]) {
+    const { model, as, column = sortBy } = modelAliasMap[sortBy];
+    return [[{ model, as }, column, sortOrder]];
+  }
+
+  // Fallback
+  if (fallbackSortFn) {
+    return await fallbackSortFn(sortBy, sortOrder);
+  }
+
+  return [[sortBy, sortOrder]];
+};

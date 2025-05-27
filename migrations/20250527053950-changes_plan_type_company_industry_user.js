@@ -20,19 +20,11 @@ module.exports = {
         allowNull: true,
       }),
 
-
-      queryInterface.addColumn("user_plans", "plan_type", {
-        type: Sequelize.ENUM("free", "trial", "paid"),
+      queryInterface.addColumn("users", "plan_type", {
+        type: Sequelize.ENUM("free", "paid"),
         allowNull: true,
         field: "plan_type",
         defaultValue: "free",
-      }),
-
-      queryInterface.addColumn("user_plans", "is_paid", {
-        type: Sequelize.BOOLEAN,
-        allowNull: true,
-        field: "is_paid",
-        defaultValue: false,
       }),
     ]);
   },
@@ -47,9 +39,7 @@ module.exports = {
     await Promise.all([
       queryInterface.removeColumn("users", "company_name"),
       queryInterface.removeColumn("users", "industry"),
-      queryInterface.removeColumn("user_plans", "plan_type"),
-      queryInterface.removeColumn("user_plans", "is_paid")
-
+      queryInterface.removeColumn("users", "plan_type"),
     ]);
   }
 };

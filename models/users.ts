@@ -37,6 +37,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         defaultValue: false,
         field: "is_verified",
       },
+      planType: {
+        type: DataTypes.ENUM("free", "paid"),
+        allowNull: true,
+        field: "plan_type",
+        defaultValue: "free",
+      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: true,

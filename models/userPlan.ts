@@ -26,18 +26,6 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
         field: "isActive",
         defaultValue: null,
       },
-      planType: {
-        type: DataTypes.ENUM("free", "trial", "paid"),
-        allowNull: true,
-        field: "plan_type",
-        defaultValue: "free",
-      },
-      isPaid: {
-        type: DataTypes.BOOLEAN,
-        allowNull: true,
-        defaultValue: false,
-        field: "is_paid",
-      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
