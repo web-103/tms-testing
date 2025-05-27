@@ -7,7 +7,7 @@ import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import { ModuleRequest, UpdateModuleRequest } from "../types/module";
 import { createSearchCondition, SortOrder } from "../utils/helper";
-import { allowAccess } from "./../services/commonQueryServices";
+import { allowAccess, commonProjectQuery } from "./../services/commonQueryServices";
 
 export const createModule = async (
   req: Request<{}, {}, ModuleRequest>,
@@ -136,21 +136,14 @@ export const listModule = async (
     }
     const projectWhereCondition = {
       deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
+      ...commonProjectQuery(req.user.id),
     };
 
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -437,14 +430,7 @@ export const deleteModule = async (
 
     const whereCondition = {
       deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
+      ...commonProjectQuery(req.user.id)
     };
 
     const module = await models.Modules.findOne({
@@ -505,14 +491,7 @@ export const getModule = async (
 
     const whereCondition = {
       deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
+      ...commonProjectQuery(req.user.id)
     };
 
     const module = await models.Modules.findOne({

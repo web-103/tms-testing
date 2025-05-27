@@ -42,7 +42,7 @@ export const allowAccess = async (
       attributes: ["clientId", "userType"],
     });
     if (users && users.userType === USERTYPES.SUPER_ADMIN) {
-      console.log(userId, "/", users.clientId,"super");
+      console.log(userId, "/", users.clientId, "super");
     } else if (users && users.userType === USERTYPES.CLIENT_ADMIN) {
       console.log(userId, "/", users.clientId,);
     } else {
@@ -53,3 +53,18 @@ export const allowAccess = async (
   }
   return whereCondition;
 };
+
+export const commonProjectQuery = async (userId) => {
+  return {
+    [Op.or]: [
+      { createdBy: userId },
+      {
+        assignUser: {
+          [Op.contains]: [userId],
+        },
+      },
+    ],
+  }
+};
+
+

@@ -198,35 +198,35 @@ export const updateTestRunner = async (
             raw: true,
         });
 
-        const existingTestCaseIds = existingAssignments.map(row => row.testCaseId);
+        const existingTestCaseIds = existingAssignments.map(row => Number(row.testCaseId));
+        const incomingTestCaseIds = testCaseIds.map(Number);
 
-        // Determine which test cases to add and which to remove
-        const newTestCaseIdsSet = new Set(testCaseIds);
+        const newTestCaseIdsSet = new Set(incomingTestCaseIds);
         const existingTestCaseIdsSet = new Set(existingTestCaseIds);
 
-        const testCasesToAdd = testCaseIds.filter(id => !existingTestCaseIdsSet.has(id));
-        const testCasesToRemove = existingTestCaseIds.filter(id => !newTestCaseIdsSet.has(id));
+        const testCasesToAdd = incomingTestCaseIds.filter(tid => !existingTestCaseIdsSet.has(tid));
+        const testCasesToRemove = existingTestCaseIds.filter(tid => !newTestCaseIdsSet.has(tid));
 
-        // Remove outdated assignments
+        // Step 4: Delete only those no longer included in the payload
         if (testCasesToRemove.length > 0) {
             await models.TestRunnerTestCase.destroy({
                 where: {
                     testRunnerId: id,
-                    testCaseId: testCasesToRemove,
+                    testCaseId: { [Op.in]: testCasesToRemove }, // Correct use of Op.in
                 },
             });
         }
 
-        // Add new test case assignments
-        const newAssignments = testCasesToAdd.map(testCaseId => ({
-            testRunnerId: id,
-            testCaseId,
-            createdBy: userId,
-            createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
-            updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
-        }));
+        // Step 5: Bulk create new ones
+        if (testCasesToAdd.length > 0) {
+            const newAssignments = testCasesToAdd.map(testCaseId => ({
+                testRunnerId: id,
+                testCaseId,
+                createdBy: userId,
+                createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+                updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+            }));
 
-        if (newAssignments.length > 0) {
             await models.TestRunnerTestCase.bulkCreate(newAssignments);
         }
         return handleSuccess(
@@ -752,7 +752,7 @@ export const getTestRunnerResult = async (
             include: [
                 {
                     model: await models.TestRunner,
-                    attributes: ['id', 'name'],
+                    attributes: ['id', 'name', 'uniqueIdentifier'],
                 },
             ],
         });
