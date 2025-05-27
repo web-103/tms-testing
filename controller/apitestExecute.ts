@@ -102,6 +102,211 @@ export const createTestRunner = async (
     }
 };
 
+export const updateTestRunner = async (
+    req: Request<{ id: string }, {}, TestRunnerRequest>,
+    res: Response
+) => {
+    try {
+        const { name, projectId, testCaseIds } = req.body;
+        const { id } = req.params;
+        const userId = req.user.id;
+
+        // Check if project exists
+        const project = await models.Projects.findOne({
+            where: {
+                id: projectId,
+                deletedAt: null,
+            },
+        });
+
+        if (!project) {
+            return handleError(
+                res,
+                "Project not found",
+                req.body,
+                {},
+                _statuscode.BAD_REQUEST,
+                "Project not found"
+            );
+        }
+        const client = await models.Users.findOne({
+            where: {
+                id: userId,
+                deletedAt: null,
+            },
+        });
+
+
+
+        // Check for existing collection with the same name
+        const existing = await models.TestRunner.findOne({
+            where: {
+                name,
+                projectId,
+                clientId: client.clientId || userId,
+                deletedAt: null,
+                id: { [Op.ne]: id },
+            },
+        });
+
+        if (existing) {
+            return handleError(
+                res,
+                "Test Runner with the same name already exists",
+                req.body,
+                {},
+                _statuscode.BAD_REQUEST,
+                "Test Runner already exists"
+            );
+        }
+
+        const testRunner = await models.TestRunner.findOne({
+            where: {
+                id,
+                deletedAt: null,
+            },
+        });
+
+        if (!testRunner) {
+            return handleError(
+                res,
+                "Test Runner not found",
+                req.body,
+                {},
+                _statuscode.NOT_FOUND,
+                "Test Runner not found"
+            );
+        }
+
+        // Create the collection
+        await testRunner.update({
+            name,
+            projectId,
+            createdBy: userId,
+            clientId: client.clientId || userId,
+            updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+        });
+
+        // Remove old assigned test cases
+        const existingAssignments = await models.TestRunnerTestCase.findAll({
+            where: { testRunnerId: id },
+            attributes: ['testCaseId'],
+            raw: true,
+        });
+
+        const existingTestCaseIds = existingAssignments.map(row => row.testCaseId);
+
+        // Determine which test cases to add and which to remove
+        const newTestCaseIdsSet = new Set(testCaseIds);
+        const existingTestCaseIdsSet = new Set(existingTestCaseIds);
+
+        const testCasesToAdd = testCaseIds.filter(id => !existingTestCaseIdsSet.has(id));
+        const testCasesToRemove = existingTestCaseIds.filter(id => !newTestCaseIdsSet.has(id));
+
+        // Remove outdated assignments
+        if (testCasesToRemove.length > 0) {
+            await models.TestRunnerTestCase.destroy({
+                where: {
+                    testRunnerId: id,
+                    testCaseId: testCasesToRemove,
+                },
+            });
+        }
+
+        // Add new test case assignments
+        const newAssignments = testCasesToAdd.map(testCaseId => ({
+            testRunnerId: id,
+            testCaseId,
+            createdBy: userId,
+            createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+            updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+        }));
+
+        if (newAssignments.length > 0) {
+            await models.TestRunnerTestCase.bulkCreate(newAssignments);
+        }
+        return handleSuccess(
+            res,
+            "Test Runner updated successfully",
+            testRunner,
+            {},
+            _statuscode.OK,
+            "Update Test Runner"
+        );
+    } catch (err: any) {
+        console.error("Error updating test runner:", err);
+        return handleError(
+            res,
+            `${CONSTANT.INTERNAL_SERVER_ERROR} - Update Test Runner`,
+            req.body,
+            {},
+            _statuscode.ERROR,
+            "Update Test Runner"
+        );
+    }
+};
+
+export const deleteTestRunner = async (
+    req: Request<{ id: string }>,
+    res: Response
+) => {
+    const { id } = req.params;
+
+    try {
+        // Check if test runner exists
+        const testRunner = await models.TestRunner.findOne({
+            where: {
+                id,
+            },
+        });
+
+        if (!testRunner) {
+            return handleError(
+                res,
+                "Test Runner not found",
+                {},
+                {},
+                _statuscode.NOT_FOUND,
+                "Test Runner not found"
+            );
+        }
+
+        // Delete assigned test cases
+        await models.TestRunnerTestCase.destroy({
+            where: {
+                testRunnerId: id,
+            },
+        });
+
+        // Delete test runner
+        await models.TestRunner.destroy({
+            where: {
+                id,
+            },
+        });
+
+        return handleSuccess(
+            res,
+            "Test Runner and its assigned test cases deleted successfully",
+            {},
+            {},
+            _statuscode.SUCCESS,
+            "Delete Test Runner"
+        );
+    } catch (err: any) {
+        console.error("Error deleting Test Runner:", err);
+        return handleError(
+            res,
+            CONSTANT.INTERNAL_SERVER_ERROR,
+            {},
+            err,
+            _statuscode.ERROR,
+            "Delete Test Runner"
+        );
+    }
+};
+
+
 export const getTestRunners = async (
     req: Request<{}, {}, { projectId: number; clientId: number }>,
     res: Response
@@ -141,6 +346,70 @@ export const getTestRunners = async (
             {},
             _statuscode.SUCCESS,
             "Get Test Runners"
+        );
+    } catch (err: any) {
+        console.error("Error fetching test runners:", err);
+        return handleError(
+            res,
+            `${CONSTANT.INTERNAL_SERVER_ERROR} - Get Test Runners`,
+            req.query,
+            {},
+            _statuscode.ERROR,
+            "Get Test Runners"
+        );
+    }
+};
+
+export const getTestRunnerDetails = async (
+    req: Request<{ id: string }, {}, {}>,
+    res: Response
+) => {
+    try {
+        const { id } = req.params;
+        const testRunner = await models.TestRunner.findOne({
+            where: {
+                id: +id,
+            },
+            include: [
+                {
+                    model: models.TestRunnerTestCase,
+                    attributes: ['testCaseId'],
+                },
+                {
+                    model: models.Users,
+                    attributes: ['id', 'firstName', 'lastName'],
+                },
+            ],
+        });
+
+        if (!testRunner) {
+            return handleError(
+                res,
+                "Test Runner not found",
+                req.params,
+                {},
+                _statuscode.NOT_FOUND,
+                "Get Test Runner"
+            );
+        }
+        const result = {
+            id: testRunner.id,
+            name: testRunner.name,
+            projectId: testRunner.projectId,
+            clientId: testRunner.clientId,
+            createdAt: testRunner.createdAt,
+            updatedAt: testRunner.updatedAt,
+            testCaseIds: testRunner.TestRunnerTestCaseModels.map((t: any) => t.testCaseId),
+            createdBy: `${testRunner.UserModel.firstName} ${testRunner.UserModel.lastName}`
+        };
+
+        return handleSuccess(
+            res,
+            "Test Runner details fetched successfully",
+            result,
+            {},
+            _statuscode.SUCCESS,
+            "Get Test Runner Details"
         );
     } catch (err: any) {
         console.error("Error fetching test runners:", err);
