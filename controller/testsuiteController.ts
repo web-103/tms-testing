@@ -155,7 +155,22 @@ export const listTestSuite = async (
     let orderby: any = [["createdAt", SortOrder.DESC]];
 
     if (sortByString && sortOrderString) {
-      orderby = await sortByUser(sortByString, sortOrderString);
+      if (sortByString === "testCasesCount") {
+        orderby = [[Sequelize.literal('"testCasesCount"'), sortOrderString]];
+      } else if (
+        sortByString === "first_name" ||
+        sortByString === "unique_identifier"
+      ) {
+        orderby = [
+          [{ model: models.Users, as: "user" }, sortByString, sortOrderString],
+        ];
+      } else if (sortByString === "module_name") {
+        orderby = [
+          [{ model: models.Modules, as: "modules" }, "name", sortOrderString],
+        ];
+      } else {
+        orderby = await sortByUser(sortByString, sortOrderString);
+      }
     }
 
     const modules = await models.TestSuites.findAndCountAll({

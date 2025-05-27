@@ -93,6 +93,16 @@ export default function (sequelize: Sequelize): typeof UserModel {
         field: "unique_identifier",
         defaultValue: null,
       },
+      companyName: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "company_name",
+      },
+      industry: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "industry",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

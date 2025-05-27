@@ -315,21 +315,12 @@ export const getUser = async (req: Request, res: Response) => {
     if (!isSuperAdmin) {
       whereCondition.clientId = req.user.id;
     }
-    const includeOptions = isSuperAdmin
-      ? [
-          {
-            model: models.Projects,
-            as: "projects",
-          },
-        ]
-      : [];
-
+        
     const user = await models.Users.findOne({
       where: {
         id: id,
         ...whereCondition,
       },
-      include: includeOptions,
     });
 
     if (!user) {
@@ -345,9 +336,11 @@ export const getUser = async (req: Request, res: Response) => {
 
     let clientDetails = null;
 
-    if (isSuperAdmin && user.projects) {
-      clientDetails = await models.Users.findOne({
+    if (isSuperAdmin) {
+     
+      clientDetails=  await models.Users.findOne({
         where: {
+          id: user.clientId,
           deletedAt: null,
         },
       });
@@ -364,10 +357,10 @@ export const getUser = async (req: Request, res: Response) => {
       }
     }
 
-    if (!isSuperAdmin) {
+    if (!isSuperAdmin) {      
       clientDetails = await models.Users.findOne({
         where: {
-          clientId: req.user.id,
+          id: req.user.id,
           deletedAt: null,
         },
       });
@@ -388,8 +381,6 @@ export const getUser = async (req: Request, res: Response) => {
       qaIdentifier: user.uniqueIdentifier,
       qaFirstName: user.firstName,
       qaLastName: user.firstName,
-      projects: isSuperAdmin ? user.projects || [] : undefined,
-      qaAssigned: clientDetails?.dataValues,
     };
 
     return handleSuccess(

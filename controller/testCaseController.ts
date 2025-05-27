@@ -218,6 +218,34 @@ export const listTestCases = async (
       testSuite,
     } = req.query;
 
+      const projectWhereCondition = {
+        id: project,
+        deletedAt: null,
+        [Op.or]: [
+          { createdBy: req.user.id },
+          {
+            assignUser: {
+              [Op.contains]: [req.user.id],
+            },
+          },
+        ],
+      };
+
+      const projectExists = await models.Projects.findOne({
+        where: projectWhereCondition,
+      });
+
+      if (!projectExists) {
+        return handleError(
+          res,
+        CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
+          {},
+          {},
+          _statuscode.FORBIDDEN,
+          "List Test Cases"
+        );
+    }
+
     const { limit, offset } = getPagination(page, size);
 
     const whereCondition: any = {
@@ -394,6 +422,18 @@ export const viewTestCase = async (
   try {
     const { id } = req.params;
 
+    const whereCondition = {
+      deletedAt: null,
+      [Op.or]: [
+        { createdBy: req.user.id },
+        {
+          assignUser: {
+            [Op.contains]: [req.user.id],
+          },
+        },
+      ],
+    };
+
     const testCase = await models.TestCase.findOne({
       where: {
         id,
@@ -408,11 +448,13 @@ export const viewTestCase = async (
             {
               model: models.Modules,
               as: "modules",
+              required: true,
               include: [
                 {
                   model: models.Projects,
                   as: "project",
                   exclude: ["assignUser"],
+                  where: whereCondition,
                 },
               ],
             },
@@ -487,7 +529,23 @@ export const updateTestCase = async (req: Request, res: Response) => {
       },
     });
 
-    if (!testCaseToUpdate) {
+    const whereCondition = {
+      id: testCaseToUpdate.projectId,
+      deletedAt: null,
+      [Op.or]: [
+        { createdBy: req.user.id },
+        {
+          assignUser: {
+            [Op.contains]: [req.user.id],
+          },
+        },
+      ],
+    };
+
+    const project = await models.Projects.findOne({
+      where: whereCondition,
+    });
+    if (!testCaseToUpdate || !project) {
       return handleError(
         res,
         CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
@@ -640,6 +698,34 @@ export const deleteTestCase = async (req: Request, res: Response) => {
         {},
         {},
         _statuscode.NOT_FOUND,
+        "Delete Test Case"
+      );
+    }
+
+    const whereCondition = {
+      id: testCase.projectId,
+      deletedAt: null,
+      [Op.or]: [
+        { createdBy: req.user.id },
+        {
+          assignUser: {
+            [Op.contains]: [req.user.id],
+          },
+        },
+      ],
+    };
+
+    const project = await models.Projects.findOne({
+      where: whereCondition,
+    });
+
+    if (!project) {
+      return handleError(
+        res,
+        CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
+        {},
+        {},
+        _statuscode.FORBIDDEN,
         "Delete Test Case"
       );
     }
