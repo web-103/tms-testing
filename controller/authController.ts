@@ -309,13 +309,31 @@ export const forgotPassword = async (
 
   try {
     const user = await models.Users.findOne({
-      where: { email, deletedAt: null, isActive: true },
+      where: { email, deletedAt: null },
     });
 
     if (!user) {
       return handleError(
         res,
         CONSTANT.AUTH.USER_NOT_REGISTERED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Forgot Password"
+      );
+    } else if (!user.isActive) {
+      return handleError(
+        res,
+        CONSTANT.AUTH.USER_NOT_ACTIVE,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Forgot Password"
+      );
+    } else if (!user.isVerified) {
+      return handleError(
+        res,
+        CONSTANT.AUTH.USER_NOT_VERIFIED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
