@@ -207,6 +207,7 @@ export const _statuscode = {
   BAD_REQUEST: 400,
   NOT_FOUND: 404,
   VALIDATON_ERROR: 422,
+  UNAUTHORISED: 401,
 };
 
 export const USER = {
@@ -268,6 +269,7 @@ export const MIDDLEWARE = {
   AUTHORIZATION_ERROR: "Authorization error",
   USER_PLAN_CHECK: "No active plan found. Access denied.",
   RATE_LIMIT_EXCEEDED: "Too many requests, please try again later.",
+  SUPER_ADMIN_ONLY:"Not authorized to access this route."
 };
 
 export const JOIVALIDATION = {
