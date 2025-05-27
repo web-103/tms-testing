@@ -321,26 +321,33 @@ export const listTestCases = async (
 };
 
 export const listTestCasesWithProjectId = async (
-  req: Request<{ projectId: string }, {}, {}, {}>,
+  req: Request<{ projectId: string }, {}, {}, PaginationParams>,
   res: Response
 ) => {
   try {
+    const {
+      page,
+      size,
+    } = req.query;
+    const { limit, offset } = getPagination(page, size);
     const whereCondition: any = {
       deletedAt: null,
       projectId: +req.params.projectId,
     };
 
-    const testCases = await models.TestCase.findAll({
+    const testCases = await models.TestCase.findAndCountAll({
       where: whereCondition,
       attributes: ["id", "title", "testCaseIdentifier"],
       order: [["createdAt", SortOrder.DESC]],
+      limit,
+      offset,
       logging: true
     });
 
     handleSuccess(
       res,
       CONSTANT.TEST_CASE.TEST_CASES_FETCH_SUCCESS,
-      testCases,
+      getPaginationData({ ...testCases }, +page, limit),
       {},
       _statuscode.SUCCESS,
       "List All Test Cases"
