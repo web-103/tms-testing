@@ -23,6 +23,7 @@ import path from "path";
 import { col, fn, Op, where } from "sequelize";
 import { UploadedFile } from "express-fileupload";
 import axios from "axios";
+import { commonProjectQuery } from "./../services/commonQueryServices";
 
 declare global {
   namespace Express {
@@ -218,32 +219,25 @@ export const listTestCases = async (
       testSuite,
     } = req.query;
 
-      const projectWhereCondition = {
-        id: project,
-        deletedAt: null,
-        [Op.or]: [
-          { createdBy: req.user.id },
-          {
-            assignUser: {
-              [Op.contains]: [req.user.id],
-            },
-          },
-        ],
-      };
+    const projectWhereCondition = {
+      id: project,
+      deletedAt: null,
+      ...commonProjectQuery(req.user.id)
+    };
 
-      const projectExists = await models.Projects.findOne({
-        where: projectWhereCondition,
-      });
+    const projectExists = await models.Projects.findOne({
+      where: projectWhereCondition,
+    });
 
-      if (!projectExists) {
-        return handleError(
-          res,
+    if (!projectExists) {
+      return handleError(
+        res,
         CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
-          {},
-          {},
-          _statuscode.FORBIDDEN,
-          "List Test Cases"
-        );
+        {},
+        {},
+        _statuscode.FORBIDDEN,
+        "List Test Cases"
+      );
     }
 
     const { limit, offset } = getPagination(page, size);
@@ -467,14 +461,7 @@ export const viewTestCase = async (
 
     const whereCondition = {
       deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
+      ...commonProjectQuery(req.user.id)
     };
 
     const testCase = await models.TestCase.findOne({
@@ -575,14 +562,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
     const whereCondition = {
       id: testCaseToUpdate.projectId,
       deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
+      ...commonProjectQuery(req.user.id)
     };
 
     const project = await models.Projects.findOne({
@@ -748,14 +728,7 @@ export const deleteTestCase = async (req: Request, res: Response) => {
     const whereCondition = {
       id: testCase.projectId,
       deletedAt: null,
-      [Op.or]: [
-        { createdBy: req.user.id },
-        {
-          assignUser: {
-            [Op.contains]: [req.user.id],
-          },
-        },
-      ],
+      ...commonProjectQuery(req.user.id)
     };
 
     const project = await models.Projects.findOne({
