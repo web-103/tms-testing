@@ -20,6 +20,7 @@ import { mails, mailsSubject } from "../services/emailTemplate";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
 import { Op, where } from "sequelize";
+import { model } from "mongoose";
 
 /**
  * Create a new user with:
@@ -347,7 +348,6 @@ export const getUser = async (req: Request, res: Response) => {
     if (isSuperAdmin && user.projects) {
       clientDetails = await models.Users.findOne({
         where: {
-          clientId: user.id,
           deletedAt: null,
         },
       });
@@ -362,6 +362,15 @@ export const getUser = async (req: Request, res: Response) => {
           "Get user Details"
         );
       }
+    }
+
+    if (!isSuperAdmin) {
+      clientDetails = await models.Users.findOne({
+        where: {
+          clientId: req.user.id,
+          deletedAt: null,
+        },
+      });
     }
 
     const userResponse = {
@@ -519,7 +528,7 @@ export const getAllUsers = async (
         "first_name",
         "last_name",
         "email",
-      ]);
+      ],false);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -543,7 +552,16 @@ export const getAllUsers = async (
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition.client_id = req.user.id;
     }
+    const clientId = req.query.clientId;
 
+    if (
+      req.user.userType === USERTYPES.SUPER_ADMIN &&
+      (typeof clientId === "string" || typeof clientId === "number") &&
+      `${clientId}`.trim() !== ""
+    ) {
+      whereCondition.client_id = clientId;
+    }
+    
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: {
@@ -645,11 +663,22 @@ export const listUsers = async (
 
 export const generateQAReport = async (req: Request, res: Response) => {
   try {
-    const findQa = await models.Users.findAll({
-      where: {
+    let baseCondition;
+
+    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+      baseCondition = {
+        deletedAt: null,
+        userType: USERTYPES.QA,
+      };
+    } else {
+      baseCondition = {
         clientId: req.user.id,
         deletedAt: null,
-      },
+      };
+    }
+
+    const findQa = await models.Users.findAll({
+      where: baseCondition,
       attributes: [
         "id",
         "firstName",
