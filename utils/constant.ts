@@ -43,6 +43,7 @@ export const CONSTANT = {
     MODULE_CREATION_SUCCESS: "Module created successfully.",
     MODULE_UPDATE_SUCCESS: "Module updated successfully.",
     MODULE_CREATION_FAILED: "Module Creation Failed",
+    MODULE_LINKED_TEST_SUITS:"Module has linked test suite, cannot delete.",
   },
   TEST_SUITS: {
     TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suites.",
@@ -53,6 +54,7 @@ export const CONSTANT = {
     TEST_SUITS_ALREADY_EXISTS: "A Test Suite with that name already exists.",
     TEST_SUITS_CREATION_SUCCESS: "Test Suites created successfully.",
     TEST_SUITS_UPDATE_SUCCESS: "Test Suites updated successfully.",
+    TEST_SUITS_LINKED_TEST_CASES:"Test Suite has linked test cases, cannot delete.",
   },
   PLAN: {
     MAX_PLAN_LIMIT: 5,
@@ -286,6 +288,7 @@ export const PROJECT = {
   PROJECT_DELETE_SUCCESS: "Project deleted successfully.",
   PROJECT_DELETE_FAILED: "Failed to delete project.",
   PROJECT_NOT_FOUND: "Project not found.",
+  PROJECT_LINKED_WITH_MODULES: "Project has Contains data therefor cannot be delete.",
 };
 
 export const ROLE = {

@@ -79,25 +79,6 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     const normalizedName = body.title.toLowerCase();
 
-    const isTestcaseExist = await models.TestCase.findOne({
-      where: {
-        [Op.and]: [
-          where(fn("lower", col("title")), normalizedName),
-          { deletedAt: null },
-        ],
-      },
-    });
-
-    if (isTestcaseExist) {
-      return handleError(
-        res,
-        CONSTANT.TEST_CASE.TEST_CASE_ALREADY_EXISTS,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Create Test Case"
-      );
-    }
     const existingTestSuite = await models.TestSuites.findOne({
       where: {
         id: body.testSuiteId,
@@ -116,6 +97,28 @@ export const createTestCase = async (req: Request, res: Response) => {
         },
       ],
     });
+
+    const isTestcaseExist = await models.TestCase.findOne({
+      where: {
+        [Op.and]: [
+          where(fn("lower", col("title")), normalizedName),
+          { projectId: existingTestSuite.modules.project.id }, 
+
+          { deletedAt: null },
+        ],
+      },
+    });
+
+    if (isTestcaseExist) {
+      return handleError(
+        res,
+        CONSTANT.TEST_CASE.TEST_CASE_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Test Case"
+      );
+    }
 
     const testSuitesCount = await models.TestCase.findAndCountAll({
       where: {

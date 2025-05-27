@@ -393,6 +393,24 @@ export const deleteModule = async (
   try {
     const { id } = req.params;
 
+    const isLinkedTestSuites = await models.TestSuites.findOne({
+        where:{
+          moduleId: id,
+          deletedAt: null,
+        }
+    })
+    
+    if(isLinkedTestSuites){
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS
+      );
+    }
+
     const module = await models.Modules.findOne({
       where: {
         id,
