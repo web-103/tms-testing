@@ -19,12 +19,12 @@ export default function (sequelize: Sequelize): typeof ProjectModel {
       },
       startDate: {
         type: DataTypes.DATE,
-        allowNull: false,
+        allowNull: true,
         field: "start_date",
       },
       endDate: {
         type: DataTypes.DATE,
-        allowNull: false,
+        allowNull: true,
         field: "end_date",
       },
       tags: {

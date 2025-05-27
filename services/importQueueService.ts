@@ -174,7 +174,8 @@ class ImportQueue {
     // Validate required fields
     const requiredFields = [
       "title",
-      "description",
+      "teststep",
+      "comment",
       "priority",
       "tag",
       "expected_outcome",
@@ -260,8 +261,8 @@ class ImportQueue {
       isActive: true,
       isCompleted: false,
       title: record.title,
-      description: record.description,
-      notes: record.notes,
+      description: record.teststep,
+      notes: record.comment,
       testSuiteId: testSuiteId,
       statusPriorityId: priority.id,
       tagsId: tag?.id,
