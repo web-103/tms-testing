@@ -120,10 +120,9 @@ export const sendVerificationEmail = async (user: any) => {
     },
     mailsSubject.VERIFY_MAIL
   );
-  
+
   return {
     confirmEmailToken,
     verificationTokenExpiryHours: tokenExpiry,
-    
   };
 };

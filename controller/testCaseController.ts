@@ -102,7 +102,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       where: {
         [Op.and]: [
           where(fn("lower", col("title")), normalizedName),
-          { projectId: existingTestSuite.modules.project.id }, 
+          { projectId: existingTestSuite.modules.project.id },
 
           { deletedAt: null },
         ],
@@ -320,6 +320,51 @@ export const listTestCases = async (
   }
 };
 
+export const listTestCasesWithProjectId = async (
+  req: Request<{ projectId: string }, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const {
+      page,
+      size,
+    } = req.query;
+    const { limit, offset } = getPagination(page, size);
+    const whereCondition: any = {
+      deletedAt: null,
+      projectId: +req.params.projectId,
+    };
+
+    const testCases = await models.TestCase.findAndCountAll({
+      where: whereCondition,
+      attributes: ["id", "title", "testCaseIdentifier"],
+      order: [["createdAt", SortOrder.DESC]],
+      limit,
+      offset,
+      logging: true
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.TEST_CASE.TEST_CASES_FETCH_SUCCESS,
+      getPaginationData({ ...testCases }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "List All Test Cases"
+    );
+  } catch (error) {
+    console.error("Error in listing Test Case:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Test Cases"
+    );
+  }
+};
+
 export const listTestCasesManage = async (
   req: Request<{}, {}, {}, PaginationParams>,
   res: Response
@@ -362,7 +407,7 @@ export const listTestCasesManage = async (
     ) {
       orderby[0] = [sortby, sortorder as SortOrder];
     }
-    
+
     const testCases = await models.TestCase.findAndCountAll({
       where: whereCondition,
       attributes: { exclude: ["updatedAt", "deletedAt"] },
