@@ -529,7 +529,7 @@ export const getAllUsers = async (
         "first_name",
         "last_name",
         "email",
-      ], false);
+      ], false, "isUser");
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -627,7 +627,7 @@ export const listUsers = async (
         "first_name",
         "last_name",
         "email",
-      ]);
+      ], false, "isUser");
       whereCondition = {
         ...whereCondition,
         ...searchValue,
