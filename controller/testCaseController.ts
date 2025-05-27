@@ -313,7 +313,7 @@ export const listTestCases = async (
         {
           model: models.Users,
           as: "users",
-          attributes: ["email", "firstName", "lastName"],
+          attributes: ["email", "firstName", "lastName", "uniqueIdentifier"],
         },
         {
           model: models.TestSuites,
