@@ -8,10 +8,10 @@ export const findCollection = async (projectId, name, userId) => {
       name,
       createdBy: userId,
       projectId: +projectId,
-      deletedAt: null
+      deletedAt: null,
     },
   });
-}
+};
 
 export const findProject = async (projectId, userId) => {
   return await models.Projects.findOne({
@@ -66,3 +66,5 @@ export const commonProjectQuery = async (userId) => {
     ],
   }
 };
+
+

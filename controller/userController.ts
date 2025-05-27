@@ -21,6 +21,7 @@ import { UserTypes } from "../interfaces/users";
 import axios from "axios";
 import { Op, where } from "sequelize";
 import { model } from "mongoose";
+import { commonProjectQuery } from "./../services/commonQueryServices";
 
 /**
  * Create a new user with:
@@ -142,15 +143,15 @@ export const updateUser = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
 
-    let whereCondition: any = { deletedAt: null };
 
-    // Get user by ID
-    const userToUpdate = await models.Users.findOne({
-      where: {
-        id,
-        ...whereCondition,
-      },
-    });
+        const whereCondition: any = {
+      id,
+      deletedAt: null,
+      clientId: req.user.id,
+    };
+
+    const userToUpdate = await models.Users.findOne({ where: whereCondition });
+
 
     // If not found
     if (!userToUpdate) {
@@ -244,17 +245,12 @@ export const deleteUser = async (req: Request, res: Response) => {
     const { id } = req.params;
 
     const whereCondition: any = {
-      id: id,
+      id,
       deletedAt: null,
+      clientId: req.user.id,
     };
 
-    if (!req.user.isAdmin) {
-      whereCondition.clientId = req.user.id;
-    }
-
-    const user = await models.Users.findOne({
-      where: whereCondition,
-    });
+    const user = await models.Users.findOne({ where: whereCondition });
 
     if (!user) {
       return handleError(
@@ -315,21 +311,12 @@ export const getUser = async (req: Request, res: Response) => {
     if (!isSuperAdmin) {
       whereCondition.clientId = req.user.id;
     }
-    const includeOptions = isSuperAdmin
-      ? [
-          {
-            model: models.Projects,
-            as: "projects",
-          },
-        ]
-      : [];
-
+        
     const user = await models.Users.findOne({
       where: {
         id: id,
         ...whereCondition,
       },
-      include: includeOptions,
     });
 
     if (!user) {
@@ -345,9 +332,11 @@ export const getUser = async (req: Request, res: Response) => {
 
     let clientDetails = null;
 
-    if (isSuperAdmin && user.projects) {
-      clientDetails = await models.Users.findOne({
+    if (isSuperAdmin) {
+     
+      clientDetails=  await models.Users.findOne({
         where: {
+          id: user.clientId,
           deletedAt: null,
         },
       });
@@ -364,10 +353,10 @@ export const getUser = async (req: Request, res: Response) => {
       }
     }
 
-    if (!isSuperAdmin) {
+    if (!isSuperAdmin) {      
       clientDetails = await models.Users.findOne({
         where: {
-          clientId: req.user.id,
+          id: req.user.id,
           deletedAt: null,
         },
       });
@@ -388,8 +377,6 @@ export const getUser = async (req: Request, res: Response) => {
       qaIdentifier: user.uniqueIdentifier,
       qaFirstName: user.firstName,
       qaLastName: user.firstName,
-      projects: isSuperAdmin ? user.projects || [] : undefined,
-      qaAssigned: clientDetails?.dataValues,
     };
 
     return handleSuccess(
@@ -528,7 +515,7 @@ export const getAllUsers = async (
         "first_name",
         "last_name",
         "email",
-      ],false);
+      ], false);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -539,7 +526,7 @@ export const getAllUsers = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -561,7 +548,7 @@ export const getAllUsers = async (
     ) {
       whereCondition.client_id = clientId;
     }
-    
+
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: {
@@ -703,16 +690,9 @@ export const generateQAReport = async (req: Request, res: Response) => {
           req.user.userType === USERTYPES.SUPER_ADMIN
             ? { deletedAt: null }
             : {
-                deletedAt: null,
-                [Op.or]: [
-                  { createdBy: req.user.id },
-                  {
-                    assignUser: {
-                      [Op.contains]: [req.user.id],
-                    },
-                  },
-                ],
-              };
+              deletedAt: null,
+              ...commonProjectQuery(req.user.id)
+            };
 
         const testCases = await models.TestCase.findAll({
           where: {
@@ -826,7 +806,7 @@ export const getAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 

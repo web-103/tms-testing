@@ -4,6 +4,7 @@ import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
 import { Op } from "sequelize";
 import { PROJECT, USERTYPES } from "../utils/constant";
+import { commonProjectQuery } from "./../services/commonQueryServices";
 
 export const getDashboardCounts = async (req: Request, res: Response) => {
   try {
@@ -76,14 +77,7 @@ export const getDashboardProjectCounts = async (
             where: {
               id: projectId,
               deletedAt: null,
-              [Op.or]: [
-                { createdBy: req.user.id },
-                {
-                  assignUser: {
-                    [Op.contains]: [req.user.id],
-                  },
-                },
-              ],
+              ...commonProjectQuery(req.user.id)
             },
             required: true,
             attributes: [],
@@ -109,14 +103,7 @@ export const getDashboardProjectCounts = async (
               where: {
                 id: projectId,
                 deletedAt: null,
-                [Op.or]: [
-                  { createdBy: req.user.id },
-                  {
-                    assignUser: {
-                      [Op.contains]: [req.user.id],
-                    },
-                  },
-                ],
+                ...commonProjectQuery(req.user.id)
               },
               required: true,
               attributes: [],
@@ -185,14 +172,7 @@ export const getDashboardProjectCounts = async (
           where: {
             id: projectId,
             deletedAt: null,
-            [Op.or]: [
-              { createdBy: req.user.id },
-              {
-                assignUser: {
-                  [Op.contains]: [req.user.id],
-                },
-              },
-            ],
+            ...commonProjectQuery(req.user.id)
           },
           required: true,
           attributes: [],
@@ -217,14 +197,7 @@ export const getDashboardProjectCounts = async (
               where: {
                 id: projectId,
                 deletedAt: null,
-                [Op.or]: [
-                  { createdBy: req.user.id },
-                  {
-                    assignUser: {
-                      [Op.contains]: [req.user.id],
-                    },
-                  },
-                ],
+                ...commonProjectQuery(req.user.id)
               },
               required: true,
               attributes: [],

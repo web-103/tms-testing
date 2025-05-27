@@ -13,12 +13,12 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
       userId: {
         type: DataTypes.INTEGER,
         allowNull: false,
-        field: "user_id"
+        field: "user_id",
       },
       planId: {
         type: DataTypes.INTEGER,
         allowNull: false,
-        field: "plan_id"
+        field: "plan_id",
       },
       isActive: {
         type: DataTypes.BOOLEAN,

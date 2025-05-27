@@ -37,6 +37,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         defaultValue: false,
         field: "is_verified",
       },
+      planType: {
+        type: DataTypes.ENUM("free", "paid"),
+        allowNull: true,
+        field: "plan_type",
+        defaultValue: "free",
+      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: true,
@@ -92,6 +98,16 @@ export default function (sequelize: Sequelize): typeof UserModel {
         allowNull: true,
         field: "unique_identifier",
         defaultValue: null,
+      },
+      companyName: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "company_name",
+      },
+      industry: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "industry",
       },
       createdAt: {
         type: DataTypes.DATE,
