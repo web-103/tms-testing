@@ -85,11 +85,9 @@ export const changePasswordSchema = Joi.object({
     "string.empty": "Current password is required",
     "any.required": "Current password is required",
   }),
-  newPassword: globalValidationSchema.password
-    .invalid(Joi.ref("currentPassword"))
-    .messages({
-      "any.invalid": "New password cannot be same as current password",
-    }),
+  newPassword: globalValidationSchema.password.messages({
+    "any.invalid": "New password cannot be same as current password",
+  }),
 });
 
 /**
