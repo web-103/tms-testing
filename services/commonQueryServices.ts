@@ -14,13 +14,13 @@ export const findCollection = async (projectId, name, userId) => {
 };
 
 export const findProject = async (projectId, userId) => {
-    return await models.Projects.findOne({
-      where: {
-        id: +projectId,
-        createdBy: userId,
-        deletedAt: null,
-      },
-    });
+  return await models.Projects.findOne({
+    where: {
+      id: +projectId,
+      createdBy: userId,
+      deletedAt: null,
+    },
+  });
 };
 
 export const allowAccess = async (
@@ -42,9 +42,9 @@ export const allowAccess = async (
       attributes: ["clientId", "userType"],
     });
     if (users && users.userType === USERTYPES.SUPER_ADMIN) {
-      console.log(userId, "/", users.clientId, "super");
+      console.log(userId, "/", users.clientId,"super");
     } else if (users && users.userType === USERTYPES.CLIENT_ADMIN) {
-      console.log(userId, "/", users.clientId);
+      console.log(userId, "/", users.clientId,);
     } else {
       whereCondition.assignUser = {
         [Op.contains]: [userId],

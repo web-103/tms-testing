@@ -53,7 +53,6 @@ export const createModule = async (
       },
     });
 
-
     if (existingModule) {
       return handleError(
         res,
@@ -419,13 +418,13 @@ export const deleteModule = async (
     const { id } = req.params;
 
     const isLinkedTestSuites = await models.TestSuites.findOne({
-        where:{
-          moduleId: id,
-          deletedAt: null,
-        }
-    })
-    
-    if(isLinkedTestSuites){
+      where: {
+        moduleId: id,
+        deletedAt: null,
+      },
+    });
+
+    if (isLinkedTestSuites) {
       return handleError(
         res,
         CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS,

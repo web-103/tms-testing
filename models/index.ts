@@ -160,6 +160,10 @@ DB.Collections.hasMany(DB.ApiRequest, {
   foreignKey: "collectionId",
 });
 
+DB.Collections.belongsTo(DB.Projects, {
+  foreignKey: "projectId",
+});
+
 DB.ApiRequest.belongsTo(DB.Collections, {
   foreignKey: 'collectionId'
 });
