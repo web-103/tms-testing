@@ -66,7 +66,29 @@ export const getDashboardProjectCounts = async (
   try {
     const [moduleQaCount] = await Promise.all([
       await models.Modules.count({
-        where: { deletedAt: null, projectId: projectId },
+        where: {
+          deletedAt: null, projectId: projectId
+        },
+        include: [
+          {
+            model: models.Projects,
+            as: "project",
+            where: {
+              id: projectId,
+              deletedAt: null,
+              [Op.or]: [
+                { createdBy: req.user.id },
+                {
+                  assignUser: {
+                    [Op.contains]: [req.user.id],
+                  },
+                },
+              ],
+            },
+            required: true,
+            attributes: [],
+          },
+        ],
       }),
     ]);
 
@@ -151,10 +173,31 @@ export const getDashboardProjectCounts = async (
       where: {
         deletedAt: null,
         projectId: projectId,
+
         testCaseType: {
           [Op.in]: ["MANUAL", "AI"],
         },
       },
+      include: [
+        {
+          model: models.Projects,
+          as: "projects",
+          where: {
+            id: projectId,
+            deletedAt: null,
+            [Op.or]: [
+              { createdBy: req.user.id },
+              {
+                assignUser: {
+                  [Op.contains]: [req.user.id],
+                },
+              },
+            ],
+          },
+          required: true,
+          attributes: [],
+        },
+      ],
     });
 
     const totalApiCount = await models.ApiRequest.count({
@@ -168,9 +211,28 @@ export const getDashboardProjectCounts = async (
             deletedAt: null,
             projectId: projectId,
           },
+          include: [
+            {
+              model: models.Projects,
+              where: {
+                id: projectId,
+                deletedAt: null,
+                [Op.or]: [
+                  { createdBy: req.user.id },
+                  {
+                    assignUser: {
+                      [Op.contains]: [req.user.id],
+                    },
+                  },
+                ],
+              },
+              required: true,
+              attributes: [],
+            },
+          ],
           required: true,
         },
-      ],
+      ]
     });
 
     const testcasemanualcount = testCases.filter(
@@ -224,7 +286,7 @@ async function getSuperAdminDashboard(whereCondition) {
   });
 
   const totalActivePlanCount = await models.Plan.count({
-    where:{
+    where: {
       isActive: true,
       deletedAt: null,
     }

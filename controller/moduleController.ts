@@ -7,6 +7,7 @@ import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import { ModuleRequest, UpdateModuleRequest } from "../types/module";
 import { createSearchCondition, SortOrder } from "../utils/helper";
+import { allowAccess, commonProjectQuery } from "./../services/commonQueryServices";
 
 export const createModule = async (
   req: Request<{}, {}, ModuleRequest>,
@@ -51,7 +52,6 @@ export const createModule = async (
         ],
       },
     });
-
 
     if (existingModule) {
       return handleError(
@@ -134,19 +134,35 @@ export const listModule = async (
         ...searchValue,
       };
     }
+    const projectWhereCondition = {
+      deletedAt: null,
+      ...commonProjectQuery(req.user.id),
+    };
 
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
 
     if (sortByString && sortOrderString) {
-      orderby = [[sortByString, sortOrderString]];
+      if (sortByString === "testCasesCount") {
+        orderby = [[Sequelize.literal('"testCasesCount"'), sortOrderString]];
+      } else if (
+        sortByString === "first_name" ||
+        sortByString === "last_name" ||
+        sortByString === "unique_identifier"
+      ) {
+        orderby = [
+          [{ model: models.Users, as: "user" }, sortByString, sortOrderString],
+        ];
+      } else {
+        orderby = [[sortByString, sortOrderString]];
+      }
     }
 
     const modules = await models.Modules.findAndCountAll({
@@ -169,6 +185,7 @@ export const listModule = async (
         {
           association: "project",
           attributes: ["id", "name"],
+          where: projectWhereCondition,
         },
         {
           model: models.Users,
@@ -255,15 +272,6 @@ export const updateModule = async (
   try {
     const { id } = req.params;
     const { name, description, projectId } = req.body;
-    const userId = req.user.id;
-
-    const moduleToUpdate = await models.Modules.findOne({
-      where: {
-        id,
-        deletedAt: null,
-      },
-      include: [{ model: models.Projects, as: "project" }],
-    });
 
     let whereCondition: {
       deletedAt: null;
@@ -281,15 +289,24 @@ export const updateModule = async (
         CONSTANT.USER.USER_TYPE_FOUND
       );
     } else {
-      if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-        whereCondition.createdBy = req.user.id;
-      }
-      if (req.user.userType === USERTYPES.QA) {
-        whereCondition.assignUser = {
-          [Op.contains]: [req.user.id],
-        };
-      }
+      whereCondition = await allowAccess(
+        "",
+        req.user.userType,
+        req.user.id,
+        whereCondition
+      );
     }
+
+    const moduleToUpdate = await models.Modules.findOne({
+      where: {
+        id,
+        deletedAt: null,
+      },
+      include: [
+        { model: models.Projects, as: "project", where: whereCondition },
+      ],
+    });
+
     if (!moduleToUpdate) {
       return handleError(
         res,
@@ -394,13 +411,13 @@ export const deleteModule = async (
     const { id } = req.params;
 
     const isLinkedTestSuites = await models.TestSuites.findOne({
-        where:{
-          moduleId: id,
-          deletedAt: null,
-        }
-    })
-    
-    if(isLinkedTestSuites){
+      where: {
+        moduleId: id,
+        deletedAt: null,
+      },
+    });
+
+    if (isLinkedTestSuites) {
       return handleError(
         res,
         CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS,
@@ -411,11 +428,24 @@ export const deleteModule = async (
       );
     }
 
+    const whereCondition = {
+      deletedAt: null,
+      ...commonProjectQuery(req.user.id)
+    };
+
     const module = await models.Modules.findOne({
       where: {
         id,
         deletedAt: null,
       },
+      include: [
+        {
+          model: models.Projects,
+          as: "project",
+          required: true,
+          where: whereCondition,
+        },
+      ],
     });
 
     if (!module) {
@@ -459,6 +489,11 @@ export const getModule = async (
   try {
     const { id } = req.params;
 
+    const whereCondition = {
+      deletedAt: null,
+      ...commonProjectQuery(req.user.id)
+    };
+
     const module = await models.Modules.findOne({
       where: {
         id,
@@ -468,6 +503,8 @@ export const getModule = async (
         {
           model: models.Projects,
           as: "project",
+          required: true,
+          where: whereCondition,
         },
       ],
     });

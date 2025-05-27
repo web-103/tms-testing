@@ -10,6 +10,7 @@ import {
 } from "../controller/planController";
 import { createPlanSchema, updatePlanSchema, updatePlanStatusSchema } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
+import { validateSuperAdminRequest } from "../middlewares/superAdminMiddleware";
 
 const router = Router();
 
@@ -17,6 +18,7 @@ const router = Router();
 router.post(
   "/create-plan",
   authenticate(),
+  validateSuperAdminRequest(),
   validateRequest(createPlanSchema),
   createPlan
 );
@@ -25,6 +27,7 @@ router.post(
 router.put(
   "/update-plan/:id",
   authenticate(),
+    validateSuperAdminRequest(),
   validateRequest(updatePlanSchema),
   updatePlan
 );
@@ -32,16 +35,17 @@ router.put(
 router.put(
   "/updatePlanStatus/:id",
   authenticate(),
+    validateSuperAdminRequest(),
   validateRequest(updatePlanStatusSchema),
   updatePlanStatus
 );
 
 // DELETE_/api/plans/delete-plan
-router.delete("/delete-plan/:id", authenticate(), deletePlan);
+router.delete("/delete-plan/:id", authenticate(),  validateSuperAdminRequest(), deletePlan);
 
 // GET_/api/plans
-router.get("/", authenticate(), listAllPlans);
+router.get("/", authenticate(),  validateSuperAdminRequest(), listAllPlans);
 
-router.get("/:id", authenticate(), getPlanById);
+router.get("/:id", authenticate(),  validateSuperAdminRequest(), getPlanById);
 
 export default router;
