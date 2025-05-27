@@ -752,7 +752,7 @@ export const getTestRunnerResult = async (
             include: [
                 {
                     model: await models.TestRunner,
-                    attributes: ['id', 'name'],
+                    attributes: ['id', 'name', 'uniqueIdentifier'],
                 },
             ],
         });
