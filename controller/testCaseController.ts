@@ -102,7 +102,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       where: {
         [Op.and]: [
           where(fn("lower", col("title")), normalizedName),
-          { projectId: existingTestSuite.modules.project.id }, 
+          { projectId: existingTestSuite.modules.project.id },
 
           { deletedAt: null },
         ],
@@ -336,7 +336,6 @@ export const listTestCasesWithProjectId = async (
       order: [["createdAt", SortOrder.DESC]],
       logging: true
     });
-    console.log("🚀 ~ testCases:", testCases)
 
     handleSuccess(
       res,
