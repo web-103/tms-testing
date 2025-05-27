@@ -21,6 +21,7 @@ import { UserTypes } from "../interfaces/users";
 import axios from "axios";
 import { Op, where } from "sequelize";
 import { model } from "mongoose";
+import { commonProjectQuery } from "./../services/commonQueryServices";
 
 /**
  * Create a new user with:
@@ -317,11 +318,11 @@ export const getUser = async (req: Request, res: Response) => {
     }
     const includeOptions = isSuperAdmin
       ? [
-          {
-            model: models.Projects,
-            as: "projects",
-          },
-        ]
+        {
+          model: models.Projects,
+          as: "projects",
+        },
+      ]
       : [];
 
     const user = await models.Users.findOne({
@@ -528,7 +529,7 @@ export const getAllUsers = async (
         "first_name",
         "last_name",
         "email",
-      ],false);
+      ], false);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -539,7 +540,7 @@ export const getAllUsers = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -561,7 +562,7 @@ export const getAllUsers = async (
     ) {
       whereCondition.client_id = clientId;
     }
-    
+
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: {
@@ -703,16 +704,9 @@ export const generateQAReport = async (req: Request, res: Response) => {
           req.user.userType === USERTYPES.SUPER_ADMIN
             ? { deletedAt: null }
             : {
-                deletedAt: null,
-                [Op.or]: [
-                  { createdBy: req.user.id },
-                  {
-                    assignUser: {
-                      [Op.contains]: [req.user.id],
-                    },
-                  },
-                ],
-              };
+              deletedAt: null,
+              ...commonProjectQuery(req.user.id)
+            };
 
         const testCases = await models.TestCase.findAll({
           where: {
@@ -826,7 +820,7 @@ export const getAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
