@@ -45,10 +45,10 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       );
 
     const newUser = await models.Users.findOne({ where: { email, deletedAt: null } });
-    const userEmail = await sendVerificationEmail(newUser);
+      const userEmail = await sendVerificationEmail(newUser);
 
-    newUser.verificationToken = userEmail.confirmEmailToken;
-    newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
+      newUser.verificationToken = userEmail.confirmEmailToken;
+      newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
 
     // Prepare response
     const userResponse = {

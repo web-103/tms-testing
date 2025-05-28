@@ -328,5 +328,10 @@ export const rolesToCreate = [
 
 export const roleSlug = {
   QA: "qa",
-  ADMIN:"admin"
-}
+  ADMIN: "admin",
+};
+
+export const restrictedModulesByRole = {
+  [roleSlug.QA]: ["Role", "Permission", "RolePermission", "Plans"],
+  [roleSlug.ADMIN]: ["Plans"],
+};

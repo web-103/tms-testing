@@ -15,6 +15,7 @@ import {
 import {
   AUTH,
   CONSTANT,
+  restrictedModulesByRole,
   roleSlug,
   rolesToCreate,
   USERTYPES,
@@ -966,22 +967,51 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
         "Send SignUp Link"
       );
     }
+    const verificationTokenExpiryHours = parseInt(
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      10
+    );
 
-    const result = await models.Users.create({
-      email: email,
-      password: "",
-      companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
-      userType: USERTYPES.CLIENT_ADMIN,
-    });
+    const tokenExpiry = new Date();
+
+    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
     const encodedToken = encodeSignupData(email, planType);
     const signupLink = `${
       process.env.FRONTED_BASE_URL
     }/invite/${encodeURIComponent(encodedToken)}`;
 
+    const result = await models.Users.create({
+      email: email,
+      password: "",
+      companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
+      userType: USERTYPES.CLIENT_ADMIN,
+      verificationToken: encodedToken,
+      verificationTokenExpiryHours: tokenExpiry,
+    });
+
+    for (const role of rolesToCreate) {
+      const createRole = await models.Roles.create({
+        name: role.name,
+        description: role.description,
+        slug: role.name.replace(/\s+/g, "_").toLowerCase(),
+        displayRegister: false,
+        displayLogin: false,
+        createdBy: result.id,
+      });     
+      await assignPermissionsToSingleRole(createRole.id, createRole.slug);
+    }
+
+    const clientIdentify = await createUniqueIdentifier(
+      result.userType,
+      result.id
+    );
+    result.uniqueIdentifier = clientIdentify;
+    result.save();
+
     // Send email with the link
     await sendEmail(
-      mails.VERIFY_EMAIL,
+      mails.USER_INVITE,
       {
         firstname: "Test",
         verify_link: signupLink,
@@ -989,17 +1019,6 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       },
       mailsSubject.USER_INVITE
     );
-
-    for (const role of rolesToCreate) {
-      await models.Roles.create({
-        name: role.name,
-        description: role.description,
-        slug: role.name.replace(/\s+/g, "_").toLowerCase(),
-        displayRegister: false,
-        displayLogin: false,
-        createdBy: result.id,
-      });
-    }
     return handleSuccess(
       res,
       "Signup link sent successfully",
@@ -1182,14 +1201,10 @@ const assignPermissionsToSingleRole = async (role_id: number, slug: string) => {
     deletedAt: null,
   };
 
-  if (slug === roleSlug.QA) {
+  const restrictedModules = restrictedModulesByRole[slug];
+  if (restrictedModules) {
     whereClause.mainModule = {
-      [Op.notIn]: ["Role", "Permission", "RolePermission","Plans"],
-    };
-  }
-  if (slug === roleSlug.ADMIN) {
-    whereClause.mainModule = {
-      [Op.notIn]: ["Plans"],
+      [Op.notIn]: restrictedModules,
     };
   }
 
@@ -1197,7 +1212,9 @@ const assignPermissionsToSingleRole = async (role_id: number, slug: string) => {
     where: whereClause,
     attributes: ["id", "subModuleName", "mainModule"],
   });
+
   const allPermissionIds = allPermissions.map((permission) => permission.id);
+
   await models.RolePermissions.create({
     roleId: role_id,
     permissionIds: allPermissionIds,
