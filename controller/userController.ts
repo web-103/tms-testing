@@ -741,6 +741,49 @@ export const listUsers = async (
   }
 };
 
+export const userList = async (
+  req: Request<{}, {}, {}, { search?: string; userType: string }>,
+  res: Response
+) => {
+  try {
+    const whereCondition: { [key: string]: any } = {
+      deletedAt: null,
+    };
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      whereCondition.clientId = req.user.id;
+    }
+
+    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+      whereCondition.userType = USERTYPES.CLIENT_ADMIN;
+    }
+
+    const users = await models.Users.findAll({
+      where: whereCondition,
+      attributes: ["id", "firstName", "lastName"],
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
+      users,
+      {},
+      _statuscode.SUCCESS,
+      "User Dropdown"
+    );
+  } catch (error) {
+    console.error("Error Listing All Users", error);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Failed to fetch user list`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "User Dropdown"
+    );
+  }
+};
+
 export const generateQAReport = async (req: Request, res: Response) => {
   try {
     let baseCondition;

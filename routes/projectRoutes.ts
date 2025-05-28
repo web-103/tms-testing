@@ -8,6 +8,7 @@ import {
   updateProject,
   deleteProject,
   viewProject,
+  getProjects,
 } from "../controller/projectController";
 
 const router = Router();
@@ -27,6 +28,8 @@ router.put(
 );
 
 router.delete("/delete-project/:id", authenticate(), deleteProject);
+
+router.get("/list", authenticate(), getProjects); // Listing API
 
 router.get("/:id", authenticate(), viewProject);
 
