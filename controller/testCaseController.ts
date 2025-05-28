@@ -214,13 +214,13 @@ export const listTestCases = async (
       sortorder,
       isActive,
       isCompleted,
-      project,
+      projectId,
       module,
       testSuite,
     } = req.query;
 
     const projectWhereCondition = {
-      id: project,
+      id: projectId,
       deletedAt: null,
       ...commonProjectQuery(req.user.id)
     };
@@ -255,8 +255,8 @@ export const listTestCases = async (
       whereCondition.isCompleted = isCompleted === "true";
     }
 
-    if (project) {
-      whereCondition.projectId = project;
+    if (projectId) {
+      whereCondition.projectId = projectId;
     }
 
     if (module) {
