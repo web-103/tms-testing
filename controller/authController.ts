@@ -24,7 +24,7 @@ import { Op } from "sequelize";
 import bcrypt from "bcryptjs";
 
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
-  const { firstName, lastName, email, password } = req.body;
+  const { firstName, lastName, email, password, companyName, industry, planType } = req.body;
   try {
     // Check existing user
     const existing = await models.Users.findOne({
@@ -52,6 +52,9 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       password: hashedPassword,
       roleId: 0,
       userType: USERTYPES.CLIENT_ADMIN,
+      companyName,
+      industry,
+      planType
     });
 
     const userEmail = await sendVerificationEmail(newUser);

@@ -45,6 +45,21 @@ export const globalValidationSchema = {
     "string.base": "phoneNumber must be a string",
     "any.required": "phoneNumber is required",
   }),
+  companyName: Joi.string().optional().messages({
+    "string.base": "companyName must be a string",
+    "string.empty": "companyName  is required",
+    "any.required": "companyName is required",
+  }),
+  industry: Joi.string().optional().messages({
+    "string.base": "industry must be a string",
+    "string.empty": "industry is required",
+    "any.required": "industryis required",
+  }),
+  planType: Joi.string().optional().messages({
+    "string.base": "planType a string",
+    "string.empty": "planType is required",
+    "any.required": "planType is required",
+  }),
 };
 
 /**
@@ -57,6 +72,9 @@ export const createUserSchema = Joi.object({
   password: globalValidationSchema.password,
   userType: globalValidationSchema.userType,
   phoneNumber: globalValidationSchema.phoneNumber.optional(),
+  companyName: globalValidationSchema.companyName,
+  industry: globalValidationSchema.industry.optional(),
+  planType: globalValidationSchema.planType.optional(),
 });
 
 export const updateUserSchema = Joi.object({
@@ -65,6 +83,9 @@ export const updateUserSchema = Joi.object({
   userType: globalValidationSchema.userType.optional(),
   phoneNumber: globalValidationSchema.phoneNumber.optional(),
   isActive: Joi.boolean().allow(true, false).optional(),
+  companyName: globalValidationSchema.companyName.optional(),
+  industry: globalValidationSchema.industry.optional(),
+  planType: globalValidationSchema.planType.optional(),
 })
   .min(1)
   .messages({
