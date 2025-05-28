@@ -540,6 +540,7 @@ export const getTestRunnerWithTestCases = async (
                     attributes: ['id', 'testCaseIdentifier'],
                 },
             ],
+            order: [['id', 'ASC']],
         });
 
         if (!testRunner) {
@@ -701,7 +702,7 @@ export const createTestRunnerResult = async (
 
         return handleSuccess(
             res,
-            'Test runner result created successfully',
+            'Test run executed and results have been saved.',
             result,
             {},
             _statuscode.CREATED,
@@ -762,7 +763,7 @@ export const getTestRunnerResult = async (
             'Test runner result created successfully',
             result,
             {},
-            _statuscode.CREATED,
+            _statuscode.OK,
             'Create TestRunnerResult'
         );
     } catch (err: any) {
