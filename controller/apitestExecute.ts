@@ -728,9 +728,26 @@ export const getTestRunnerResult = async (
 ) => {
     try {
         const { projectId } = req.params;
-        const { page, size } = req.query;
+        const { page, size, search } = req.query;
         const { limit, offset } = getPagination(+page, +size);
         // Validate input
+
+        let whereCondition = { projectId: +projectId, deletedAt: null };
+        let testRunnerInclude: any = {
+            model: models.TestRunner,
+            attributes: ['id', 'name', 'uniqueIdentifier'],
+        };
+
+        if (typeof search === "string" && search.trim() !== "") {
+            const searchLower = `%${search.toLowerCase()}%`;
+            testRunnerInclude.where = {
+                [Op.or]: [
+                    { name: { [Op.iLike]: searchLower } },
+                    { uniqueIdentifier: { [Op.iLike]: searchLower } },
+                ],
+            };
+        }
+
         const project = await models.Projects.findOne({
             where: {
                 id: projectId,
@@ -752,13 +769,8 @@ export const getTestRunnerResult = async (
         // Check if test runner exists
         let orderby: any = [["createdAt", SortOrder.DESC]];
         const result = await models.TestRunnerResult.findAndCountAll({
-            where: { projectId: +projectId, deletedAt: null },
-            include: [
-                {
-                    model: await models.TestRunner,
-                    attributes: ['id', 'name', 'uniqueIdentifier'],
-                },
-            ],
+            where: whereCondition,
+            include: [testRunnerInclude],
             limit,
             offset,
             order: orderby,
