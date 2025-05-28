@@ -241,4 +241,5 @@ export const mailsSubject = {
   FORGOT_PASSWORD: "TMS ONE – Password Reset Request",
   VERIFY_MAIL: "Verify Your TMS ONE Account",
   SET_PASSWORD: "You're Invited to Join TMS ONE",
+  USER_INVITE:"You've been invited to join TMS ONE"
 };

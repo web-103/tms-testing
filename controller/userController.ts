@@ -6,12 +6,13 @@ import {
   comparePassword,
   createSearchCondition,
   createUniqueIdentifier,
+  encodeSignupData,
   generatePassword,
   generateRandomToken,
   hashPassword,
   SortOrder,
 } from "../utils/helper";
-import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
+import { AUTH, CONSTANT, rolesToCreate, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
@@ -31,8 +32,17 @@ import { commonProjectQuery } from "./../services/commonQueryServices";
  */
 export const createUser = async (req: Request, res: Response) => {
   try {
-    const { firstName, password, lastName, email, userType, phoneNumber, companyName,  industry, planType } =
-      req.body;
+    const {
+      firstName,
+      password,
+      lastName,
+      email,
+      userType,
+      phoneNumber,
+      companyName,
+      industry,
+      planType,
+    } = req.body;
 
     const existingUser = await models.Users.findOne({
       where: {
@@ -86,7 +96,7 @@ export const createUser = async (req: Request, res: Response) => {
       clientId,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
-      companyName,
+      companyName: companyName || CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       industry,
       planType
     });
@@ -104,6 +114,16 @@ export const createUser = async (req: Request, res: Response) => {
       mailsSubject.VERIFY_MAIL
     );
 
+    for (const role of rolesToCreate) {
+      await models.Roles.create({
+        name: role.name,
+        description: role.description,
+        slug: role.name.replace(/\s+/g, "_").toLowerCase(),
+        displayRegister: false,
+        displayLogin: false,
+        createdBy: newUser.id,
+      });
+    }
     const userResponse = {
       id: newUser.id,
       firstName: newUser.firstName,
@@ -708,11 +728,19 @@ export const generateQAReport = async (req: Request, res: Response) => {
 
     const enrichedQaData = await Promise.all(
       findQa.map(async (qa) => {
-        const projectCount = await models.Projects.count({
-          where: {
-            deletedAt: null,
-            createdBy: req.user.id,
+        const baseCondition: any = {
+          deletedAt: null,
+          assignUser: {
+            [Op.contains]: [qa.id],
           },
+        };
+
+        if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+          baseCondition.createdBy = req.user.id;
+        }
+
+        const projectCount = await models.Projects.count({
+          where: baseCondition,
         });
 
         const whereCondition =
@@ -736,7 +764,7 @@ export const generateQAReport = async (req: Request, res: Response) => {
               model: models.Projects,
               as: "projects",
               required: true,
-              where: whereCondition,
+              where: baseCondition,
             },
           ],
           attributes: ["testCaseType"],
@@ -873,6 +901,84 @@ export const getAllTags = async (
       {},
       _statuscode.ERROR,
       "Get User List"
+    );
+  }
+};
+
+export const sendSignUpLink = async (req: Request, res: Response) => {
+  try {
+    const { email, planType } = req.body;
+
+    const existingUser = await models.Users.findOne({
+      where: { email, deletedAt: null },
+    });
+
+    if (existingUser) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Send SignUp Link"
+      );
+    }
+
+    const result = await models.Users.create({
+      email: email,
+      password: "",
+      companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
+      userType: USERTYPES.CLIENT_ADMIN
+    });
+
+    const encodedToken = encodeSignupData(email, planType);
+    const signupLink = `${
+      process.env.FRONTED_BASE_URL
+    }/invite?token=${encodeURIComponent(encodedToken)}`;
+
+    // Send email with the link
+    await sendEmail(
+      mails.VERIFY_EMAIL,
+      {
+        firstname: "Test",
+        verify_link: signupLink,
+        email,
+      },
+      mailsSubject.USER_INVITE
+    );
+
+    const rolesToCreate = [
+      { name: "Admin", description: "Admin Role" },
+      { name: "Qa", description: "QA Role" },
+    ];
+
+    for (const role of rolesToCreate) {
+      await models.Roles.create({
+        name: role.name,
+        description: role.description,
+        slug: role.name.replace(/\s+/g, "_").toLowerCase(),
+        displayRegister: false,
+        displayLogin: false,
+        createdBy: result.id,
+      });
+    }
+    return handleSuccess(
+      res,
+      "Signup link sent successfully",
+      { email },
+      {},
+      _statuscode.OK,
+      "Send SignUp Link"
+    );
+  } catch (err) {
+    console.error("Error Send Signup Link:", err);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Send SignUp Link"
     );
   }
 };

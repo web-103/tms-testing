@@ -91,3 +91,8 @@ export const updateUserSchema = Joi.object({
   .messages({
     "object.min": "At least one field must be provided for update",
   });
+
+export const createUserSignUpLinkSchema = Joi.object({
+  email: globalValidationSchema.email,
+  planType: globalValidationSchema.planType.optional(),
+});

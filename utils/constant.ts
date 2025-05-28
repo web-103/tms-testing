@@ -129,6 +129,7 @@ export const CONSTANT = {
     ROLE_ALREADY_ASSIGNED: "Role Is alerady assigned to the user.",
   },
   USER: {
+    USER_DEFAULT_COMPANY_NAME: "Unknown Comapany",
     USER_ALREADY_EXISTS: "A user with this email already exists.",
     USER_CREATION_SUCCESS: "User created successfully.",
     USER_CREATION_FAILED: "Failed to create the user. Please try again.",
@@ -312,7 +313,15 @@ export const PLAN = {
 };
 
 export const TestCaseStatus = {
-  PUBLISHED: 'Published',
-  PASS: 'Pass',
-  FAIL: 'Fail'
-}
+  PUBLISHED: "Published",
+  PASS: "Pass",
+  FAIL: "Fail",
+};
+
+export const rolesToCreate = [
+  {
+    name: "Admin",
+    description: "Admin Role",
+  },
+  { name: "Qa", description: "QA Role" },
+];
