@@ -31,7 +31,7 @@ import { commonProjectQuery } from "./../services/commonQueryServices";
  */
 export const createUser = async (req: Request, res: Response) => {
   try {
-    const { firstName, password, lastName, email, userType, phoneNumber } =
+    const { firstName, password, lastName, email, userType, phoneNumber, companyName,  industry, planType } =
       req.body;
 
     const existingUser = await models.Users.findOne({
@@ -86,6 +86,9 @@ export const createUser = async (req: Request, res: Response) => {
       clientId,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
+      companyName,
+      industry,
+      planType
     });
 
     const confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
@@ -141,17 +144,38 @@ export const createUser = async (req: Request, res: Response) => {
 export const updateUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
+    const {
+      firstName,
+      lastName,
+      isActive,
+      userType,
+      phoneNumber,
+      companyName,
+      industry,
+      planType,
+    } = req.body;
 
-
-        const whereCondition: any = {
+    let whereCondition: any = {
       id,
       deletedAt: null,
-      clientId: req.user.id,
     };
 
-    const userToUpdate = await models.Users.findOne({ where: whereCondition });
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      whereCondition = {
+        [Op.or]: [{ id: req.user.id }, { clientId: req.user.id }],
+      };
+    }
 
+    if (req.user.userType === USERTYPES.QA) {
+      whereCondition.id = req.user.id;
+    }
+    
+    const userToUpdate = await models.Users.findOne({
+      where: {
+        id, // or id: someVariable
+        ...whereCondition,
+      },
+    });
 
     // If not found
     if (!userToUpdate) {
@@ -199,6 +223,10 @@ export const updateUser = async (req: Request, res: Response) => {
       userToUpdate.uniqueIdentifier = clientIdentify;
     }
 
+    if (companyName) userToUpdate.companyName = companyName;
+    if (industry) userToUpdate.industry = industry;
+    if (planType) userToUpdate.planType = planType;
+
     // Save update
     await userToUpdate.save();
 
@@ -212,6 +240,9 @@ export const updateUser = async (req: Request, res: Response) => {
       isActive: userToUpdate.isActive,
       userType: userToUpdate.userType,
       phoneNumber: userToUpdate.phoneNumber,
+      companyName: userToUpdate.companyName,
+      industry: userToUpdate.industry,
+      planType: userToUpdate.planType,
     };
 
     return handleSuccess(
@@ -308,10 +339,17 @@ export const getUser = async (req: Request, res: Response) => {
 
     const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
 
-    if (!isSuperAdmin) {
-      whereCondition.clientId = req.user.id;
+    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+      whereCondition = {
+        deletedAt: null,
+      };
     }
-        
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      whereCondition = {
+        [Op.or]: [{ id: req.user.id }, { clientId: req.user.id }],
+      };
+    }
+
     const user = await models.Users.findOne({
       where: {
         id: id,
@@ -333,27 +371,15 @@ export const getUser = async (req: Request, res: Response) => {
     let clientDetails = null;
 
     if (isSuperAdmin) {
-     
-      clientDetails=  await models.Users.findOne({
+      clientDetails = await models.Users.findOne({
         where: {
           id: user.clientId,
           deletedAt: null,
         },
       });
-
-      if (!clientDetails) {
-        return handleError(
-          res,
-          CONSTANT.USER.USER_NOT_FOUND,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Get user Details"
-        );
-      }
     }
 
-    if (!isSuperAdmin) {      
+    if (!isSuperAdmin) {
       clientDetails = await models.Users.findOne({
         where: {
           id: req.user.id,
@@ -377,6 +403,9 @@ export const getUser = async (req: Request, res: Response) => {
       qaIdentifier: user.uniqueIdentifier,
       qaFirstName: user.firstName,
       qaLastName: user.firstName,
+      companyName: user.companyName,
+      industry: user.industry,
+      planType: user.planType,
     };
 
     return handleSuccess(
@@ -511,11 +540,11 @@ export const getAllUsers = async (
     };
 
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "first_name",
-        "last_name",
-        "email",
-      ], false);
+      const searchValue = createSearchCondition(
+        search.trim(),
+        ["first_name", "last_name", "email"],
+        false
+      );
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -526,7 +555,7 @@ export const getAllUsers = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -690,9 +719,9 @@ export const generateQAReport = async (req: Request, res: Response) => {
           req.user.userType === USERTYPES.SUPER_ADMIN
             ? { deletedAt: null }
             : {
-              deletedAt: null,
-              ...commonProjectQuery(req.user.id)
-            };
+                deletedAt: null,
+                ...commonProjectQuery(req.user.id),
+              };
 
         const testCases = await models.TestCase.findAll({
           where: {
@@ -806,7 +835,7 @@ export const getAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 

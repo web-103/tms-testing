@@ -155,19 +155,19 @@ export const listModule = async (
         : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
-
-    orderby = await generateOrderBy({
-      sortBy: sortByString,
-      sortOrder: sortOrderString,
-      userFields: ["first_name", "last_name", "unique_identifier"],
-      specialFields: {
-        testSuitesCount: `(SELECT COUNT(*) FROM "test_suites" AS ts WHERE ts."module_id" = "ModuleModel"."id" AND ts."deleted_at" IS NULL)`,
-      },
-      modelAliasMap: {
-        user: models.Users,
-      },
-      fallbackSortFn: async () => [["createdAt", SortOrder.DESC]],
-    });
+    if (sortByString === "testSuitesCount") {
+      orderby = [[Sequelize.literal('"testSuitesCount"'), sortOrderString]];
+    } else {
+      orderby = await generateOrderBy({
+        sortBy: sortByString,
+        sortOrder: sortOrderString,
+        userFields: ["first_name", "last_name", "unique_identifier"],
+        modelAliasMap: {
+          user: models.Users,
+        },
+        fallbackSortFn: async () => [["createdAt", SortOrder.DESC]],
+      });
+    }
 
     const modules = await models.Modules.findAndCountAll({
       where: whereCondition,
@@ -434,7 +434,7 @@ export const deleteModule = async (
 
     const whereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id)
+      ...commonProjectQuery(req.user.id),
     };
 
     const module = await models.Modules.findOne({
@@ -495,7 +495,7 @@ export const getModule = async (
 
     const whereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id)
+      ...commonProjectQuery(req.user.id),
     };
 
     const module = await models.Modules.findOne({
