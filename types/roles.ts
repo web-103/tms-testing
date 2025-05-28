@@ -110,7 +110,7 @@ export interface RoleResponse {
 export interface RolePermission {
   id?: string;
   roleId: string;
-  permissionId: string;
+  permissionIds: string;
   status?: EntityStatus;
   createdAt?: Date;
   updatedAt?: Date;
@@ -132,7 +132,7 @@ export interface PaginationParams {
 
 export interface AssignPermissionRequest {
   roleId: string;
-  permissionId: string;
+  permissionIds: string;
 }
 
 export interface UpdateRolePermissionRequest {
@@ -153,7 +153,7 @@ export interface Permission {
 export interface RolePermissionResponse {
   id: string;
   roleId: string;
-  permissionId: string | Permission;
+  permissionIds: string | Permission;
   status: EntityStatus;
   createdAt: Date;
 }

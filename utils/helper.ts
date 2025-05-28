@@ -239,3 +239,9 @@ export const generateOrderBy = async ({
 
   return [[sortBy, sortOrder]];
 };
+
+export const encodeSignupData = (email: string, planType: string) => {
+  const payload = JSON.stringify({ email, planType });
+  return Buffer.from(payload).toString("base64");
+};
+

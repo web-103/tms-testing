@@ -102,13 +102,12 @@ export const listProjects = async (
       whereCondition.createdBy = clientId;
     }
 
-
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "name",
-        "description",
-        "tags",
-      ], req.user.userType === USERTYPES.SUPER_ADMIN ? true : false);
+      const searchValue = createSearchCondition(
+        search.trim(),
+        ["name", "description", "tags"],
+        req.user.userType === USERTYPES.SUPER_ADMIN ? true : false
+      );
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -119,7 +118,7 @@ export const listProjects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -128,11 +127,16 @@ export const listProjects = async (
     if (sortByString && sortOrderString) {
       if (sortByString === "fullName") {
         orderby = [
-          [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), sortOrderString]
+          [
+            Sequelize.literal(
+              `"user"."first_name" || ' ' || "user"."last_name"`
+            ),
+            sortOrderString,
+          ],
         ];
       } else if (sortByString === "uniqueIdentifier") {
         orderby = [
-          [Sequelize.literal(`"user"."unique_identifier"`), sortOrderString]
+          [Sequelize.literal(`"user"."unique_identifier"`), sortOrderString],
         ];
       } else {
         orderby = [[sortByString, sortOrderString]];
@@ -155,10 +159,15 @@ export const listProjects = async (
     if (req.user.userType === USERTYPES.SUPER_ADMIN) {
       modelIncludes.push({
         model: models.Users,
-        as: 'user',
+        as: "user",
         attributes: [
-          'uniqueIdentifier',
-          [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), 'fullName']
+          "uniqueIdentifier",
+          [
+            Sequelize.literal(
+              `"user"."first_name" || ' ' || "user"."last_name"`
+            ),
+            "fullName",
+          ],
         ],
         required: false,
       });
@@ -184,7 +193,7 @@ export const listProjects = async (
       limit,
       offset,
       order: orderby,
-      distinct: true
+      distinct: true,
     });
 
     handleSuccess(

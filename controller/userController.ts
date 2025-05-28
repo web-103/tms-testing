@@ -6,12 +6,20 @@ import {
   comparePassword,
   createSearchCondition,
   createUniqueIdentifier,
+  encodeSignupData,
   generatePassword,
   generateRandomToken,
   hashPassword,
   SortOrder,
 } from "../utils/helper";
-import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
+import {
+  AUTH,
+  CONSTANT,
+  restrictedModulesByRole,
+  roleSlug,
+  rolesToCreate,
+  USERTYPES,
+} from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
@@ -95,7 +103,7 @@ export const createUser = async (req: Request, res: Response) => {
       clientId,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
-      companyName: companyName || "Unknown Company",
+      companyName: companyName || CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       industry,
       planType,
     });
@@ -113,6 +121,17 @@ export const createUser = async (req: Request, res: Response) => {
       mailsSubject.VERIFY_MAIL
     );
 
+    for (const role of rolesToCreate) {
+      const createRole = await models.Roles.create({
+        name: role.name,
+        description: role.description,
+        slug: role.name.replace(/\s+/g, "_").toLowerCase(),
+        displayRegister: false,
+        displayLogin: false,
+        createdBy: newUser.id,
+      });
+      await assignPermissionsToSingleRole(createRole.id, createRole.slug);
+    }
     const userResponse = {
       id: newUser.id,
       firstName: newUser.firstName,
@@ -536,13 +555,15 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, userType } = req.query;
+    const { page, size, search, sortby, sortorder, userType, projectId } =
+      req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
       userType: UserTypes;
       client_id?: string;
+      id?: number[];
     } = {
       deletedAt: null,
       userType: userType ?? "client_admin",
@@ -552,8 +573,7 @@ export const getAllUsers = async (
       const searchValue = createSearchCondition(
         search.trim(),
         ["first_name", "last_name", "email"],
-        false,
-        "isUser"
+        false
       );
       whereCondition = {
         ...whereCondition,
@@ -586,6 +606,39 @@ export const getAllUsers = async (
       `${clientId}`.trim() !== ""
     ) {
       whereCondition.client_id = clientId;
+    }
+
+    if (projectId) {
+      const project = await models.Projects.findOne({
+        where: { id: projectId, deletedAt: null },
+        attributes: ["assignUser"],
+      });
+
+      if (!project) {
+        return handleError(
+          res,
+          `Project with id ${projectId} not found.`,
+          {},
+          {},
+          _statuscode.NOT_FOUND,
+          "Filter by projectId"
+        );
+      }
+
+      const assignedUserIds: number[] = project.get("assignUser") as number[];
+
+      if (!assignedUserIds || assignedUserIds.length === 0) {
+        return handleSuccess(
+          res,
+          "No users assigned to this project",
+          getPaginationData({ count: 0, rows: [] }, +page, limit),
+          {},
+          _statuscode.SUCCESS,
+          "User listing"
+        );
+      }
+
+      whereCondition.id = assignedUserIds;
     }
 
     const users = await models.Users.findAndCountAll({
@@ -719,11 +772,19 @@ export const generateQAReport = async (req: Request, res: Response) => {
 
     const enrichedQaData = await Promise.all(
       findQa.map(async (qa) => {
-        const projectCount = await models.Projects.count({
-          where: {
-            deletedAt: null,
-            createdBy: req.user.id,
+        const baseCondition: any = {
+          deletedAt: null,
+          assignUser: {
+            [Op.contains]: [qa.id],
           },
+        };
+
+        if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+          baseCondition.createdBy = req.user.id;
+        }
+
+        const projectCount = await models.Projects.count({
+          where: baseCondition,
         });
 
         const whereCondition =
@@ -747,7 +808,7 @@ export const generateQAReport = async (req: Request, res: Response) => {
               model: models.Projects,
               as: "projects",
               required: true,
-              where: whereCondition,
+              where: baseCondition,
             },
           ],
           attributes: ["testCaseType"],
@@ -884,6 +945,97 @@ export const getAllTags = async (
       {},
       _statuscode.ERROR,
       "Get User List"
+    );
+  }
+};
+
+export const sendSignUpLink = async (req: Request, res: Response) => {
+  try {
+    const { email, planType } = req.body;
+
+    const existingUser = await models.Users.findOne({
+      where: { email, deletedAt: null },
+    });
+
+    if (existingUser) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_ALREADY_EXISTS,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Send SignUp Link"
+      );
+    }
+    const verificationTokenExpiryHours = parseInt(
+      process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
+      10
+    );
+
+    const tokenExpiry = new Date();
+
+    tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
+
+    const encodedToken = encodeSignupData(email, planType);
+    const signupLink = `${
+      process.env.FRONTED_BASE_URL
+    }/invite/${encodeURIComponent(encodedToken)}`;
+
+    const result = await models.Users.create({
+      email: email,
+      password: "",
+      companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
+      userType: USERTYPES.CLIENT_ADMIN,
+      verificationToken: encodedToken,
+      verificationTokenExpiryHours: tokenExpiry,
+    });
+
+    for (const role of rolesToCreate) {
+      const createRole = await models.Roles.create({
+        name: role.name,
+        description: role.description,
+        slug: role.name.replace(/\s+/g, "_").toLowerCase(),
+        displayRegister: false,
+        displayLogin: false,
+        createdBy: result.id,
+      });     
+      await assignPermissionsToSingleRole(createRole.id, createRole.slug);
+    }
+
+    const clientIdentify = await createUniqueIdentifier(
+      result.userType,
+      result.id
+    );
+    result.uniqueIdentifier = clientIdentify;
+    result.save();
+
+    // Send email with the link
+    await sendEmail(
+      mails.USER_INVITE,
+      {
+        firstname: "Test",
+        verify_link: signupLink,
+        email,
+      },
+      mailsSubject.USER_INVITE
+    );
+    return handleSuccess(
+      res,
+      "Signup link sent successfully",
+      { email },
+      {},
+      _statuscode.OK,
+      "Send SignUp Link"
+    );
+  } catch (err) {
+    console.error("Error Send Signup Link:", err);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.INTERNAL_SERVER_ERROR,
+      "Send SignUp Link"
     );
   }
 };
@@ -1042,4 +1194,29 @@ export const resendVerificationLink = async (req: Request, res: Response) => {
       "Resend Email Verification"
     );
   }
+};
+
+const assignPermissionsToSingleRole = async (role_id: number, slug: string) => {
+  const whereClause: any = {
+    deletedAt: null,
+  };
+
+  const restrictedModules = restrictedModulesByRole[slug];
+  if (restrictedModules) {
+    whereClause.mainModule = {
+      [Op.notIn]: restrictedModules,
+    };
+  }
+
+  const allPermissions = await models.Permissions.findAll({
+    where: whereClause,
+    attributes: ["id", "subModuleName", "mainModule"],
+  });
+
+  const allPermissionIds = allPermissions.map((permission) => permission.id);
+
+  await models.RolePermissions.create({
+    roleId: role_id,
+    permissionIds: allPermissionIds,
+  });
 };

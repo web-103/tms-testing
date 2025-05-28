@@ -90,20 +90,6 @@ DB.Modules.hasMany(DB.TestSuites, {
   as: "testSuites",
   foreignKey: "moduleId",
 });
-DB.RolePermissions.belongsTo(DB.Permissions, {
-  foreignKey: "permissionId",
-  as: "role_permissions",
-});
-
-DB.Permissions.hasMany(DB.RolePermissions, {
-  foreignKey: "permissionId",
-  // as: "permissionsValue"
-});
-
-DB.RolePermissions.belongsTo(DB.Roles, {
-  foreignKey: "roleId",
-  as: "roles",
-});
 
 DB.Roles.hasMany(DB.RolePermissions, {
   foreignKey: "roleId",

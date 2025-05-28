@@ -236,9 +236,86 @@ export const mails = {
     </table>
   </body>
 </html>`,
+
+  USER_INVITE: `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Verify Your Email</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Cascadia Mono', monospace; color: #333;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+      <tr>
+        <td align="center" style="padding: 40px 20px;">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 700px; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);">
+            <tr>
+              <td style="padding: 32px 24px 0px 24px;">
+                <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
+                  <strong>Hello {{firstname}},</strong>
+                </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
+                  Thank you for signing up to <strong style="color: #000;">TMS ONE</strong> – your intelligent Test Management Suite.
+                </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 24px;">
+                  To get started, please verify your email address by clicking the button below:
+                </p>
+                <div style="text-align: center; margin: 30px 0;">
+                  <a
+                    href="{{verify_link}}"
+                    style="
+                      background-color: #0078d4;
+                      color: #fff;
+                      text-decoration: none;
+                      padding: 10px 15px;
+                      border-radius: 50px;
+                      font-size: 12pt;
+                      font-weight: 600;
+                      display: inline-block;
+                      transition: background-color 0.3s ease;
+                      box-shadow: 0 2px 6px rgba(22, 119, 255, 0.3);
+                    "
+                  >
+                    Create An Account
+                  </a>
+                </div>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 8px;">
+                  If the button above doesn’t work, copy and paste this link into your browser:
+                </p>
+                <p style="font-size: 13pt; line-height: 1.6; color: #0078d4; word-break: break-all; margin: 0 0 16px;">
+                  {{verify_link}}
+                </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
+                  If you did not sign up for TMS ONE, you can safely ignore this email.
+                </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 12px 0 0;">
+                  Welcome aboard,<br />
+                  <strong>The TMS ONE Team</strong> – Powered by <strong>IHOQ</strong>
+                </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
+                  🌐 <a href="https://www.testmanagementsuite.com" style="color: #0078d4; text-decoration: none;">www.testmanagementsuite.com</a> |
+                  ✉️ <a href="mailto:support@tmsone.app" style="color: #0078d4; text-decoration: none;">support@tmsone.app</a>
+                  <br /><br />
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center">
+                <span style=" padding: 16px; border-top: 2px solid #88888863; display: block; font-size: 11px; line-height: 1.4; max-width: 640px; margin: 0 auto;">
+                 This message, including any attachments, is confidential and intended solely for the use of the individual or entity it addresses. If you are not the intended recipient, please delete this email and notify the sender immediately. Unauthorised distribution, disclosure, or copying of this communication is strictly prohibited.
+                </span>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`,
 };
 export const mailsSubject = {
   FORGOT_PASSWORD: "TMS ONE – Password Reset Request",
   VERIFY_MAIL: "Verify Your TMS ONE Account",
   SET_PASSWORD: "You're Invited to Join TMS ONE",
+  USER_INVITE:"You've been invited to join TMS ONE"
 };
