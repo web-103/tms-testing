@@ -17,12 +17,6 @@ export default function (sequelize: Sequelize): typeof RolePermissionModel {
         field: "role_id",
       },
 
-      permissionId: {
-        type: DataTypes.BIGINT,
-        allowNull: false,
-        field: "permission_id",
-      },
-
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: true,
@@ -49,6 +43,13 @@ export default function (sequelize: Sequelize): typeof RolePermissionModel {
         allowNull: true,
         field: "deleted_at",
       },
+      permissionIds: {
+        type: DataTypes.ARRAY(DataTypes.INTEGER),
+        allowNull: true,
+        defaultValue: [],
+        field: "permission_ids"
+      },
+
     },
     {
       sequelize,
