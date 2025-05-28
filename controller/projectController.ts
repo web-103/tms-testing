@@ -108,7 +108,7 @@ export const listProjects = async (
         "name",
         "description",
         "tags",
-      ], true);
+      ], req.user.userType === USERTYPES.SUPER_ADMIN ? true : false);
       whereCondition = {
         ...whereCondition,
         ...searchValue,
