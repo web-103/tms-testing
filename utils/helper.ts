@@ -104,7 +104,8 @@ export const generatePassword = (): string => {
 export const createSearchCondition = <T>(
   search: string,
   searchFields: any,
-  isUser: boolean = false
+  isUser: boolean = false,
+  optiontional: string = ""
 ): { [key: string]: any } => {
   const searchLower = `%${search.toLowerCase()}%`;
   const baseConditions = searchFields.map(field => ({
@@ -138,7 +139,7 @@ export const createSearchCondition = <T>(
         uniqueIdentifierCondition
       ],
     };
-  } else {
+  } else if (optiontional) {
     const fullNameCondition = Sequelize.where(
       Sequelize.fn(
         "concat",
@@ -160,6 +161,10 @@ export const createSearchCondition = <T>(
 
     return {
       [Op.or]: [...baseConditions, fullNameCondition, uniqueIdentifierCondition],
+    };
+  } else {
+    return {
+      [Op.or]: [...baseConditions],
     };
   }
 

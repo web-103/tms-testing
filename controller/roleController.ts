@@ -135,14 +135,22 @@ export const getRoles = async (
 };
 
 export const listRoles = async (req: Request, res: Response) => {
+  const whereCondition: { [key: string]: any } = {
+    deletedAt: null,
+  };
+
+  if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    whereCondition.createdBy = req.user.id;
+  }
+
   const roles = await models.Roles.findAll({
-    where: {
-      deletedAt: null,
-    },
+    where: whereCondition,
+    attributes: ["id", "name", "slug"],
   });
+
   return handleSuccess(
     res,
-    CONSTANT.ROLE.ROLE_UPDATE_SUCCESS,
+    CONSTANT.ROLE.ROLE_FETCH_SUCCESS,
     roles,
     {},
     _statuscode.SUCCESS,

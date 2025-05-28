@@ -183,6 +183,7 @@ export const getDashboardProjectCounts = async (
     const totalApiCount = await models.ApiRequest.count({
       where: {
         deletedAt: null,
+        isSave: true
       },
       include: [
         {

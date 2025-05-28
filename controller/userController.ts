@@ -91,14 +91,14 @@ export const createUser = async (req: Request, res: Response) => {
       email,
       phoneNumber,
       password: hashedPassword,
-      roleId: 0, // TODO: remove,
+      roleId: 0,
       userType: userType,
       clientId,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
       companyName: companyName || CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       industry,
-      planType
+      planType,
     });
 
     const confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
@@ -189,7 +189,7 @@ export const updateUser = async (req: Request, res: Response) => {
     if (req.user.userType === USERTYPES.QA) {
       whereCondition.id = req.user.id;
     }
-    
+
     const userToUpdate = await models.Users.findOne({
       where: {
         id, // or id: someVariable
@@ -563,7 +563,8 @@ export const getAllUsers = async (
       const searchValue = createSearchCondition(
         search.trim(),
         ["first_name", "last_name", "email"],
-        false
+        false,
+        "isUser"
       );
       whereCondition = {
         ...whereCondition,
@@ -658,11 +659,12 @@ export const listUsers = async (
     }
 
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "first_name",
-        "last_name",
-        "email",
-      ]);
+      const searchValue = createSearchCondition(
+        search.trim(),
+        ["first_name", "last_name", "email"],
+        false,
+        "isUser"
+      );
       whereCondition = {
         ...whereCondition,
         ...searchValue,

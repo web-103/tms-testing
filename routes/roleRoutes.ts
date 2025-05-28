@@ -31,7 +31,7 @@ router.put(
 
 router.delete("/:id", authenticate(), deleteRole);
 
-router.get("/", listRoles);
+router.get("/", authenticate(), listRoles);
 
 router.get("/get-role/:id", authenticate(), getRoleId);
 

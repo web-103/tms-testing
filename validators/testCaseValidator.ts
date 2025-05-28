@@ -70,6 +70,7 @@ const updateTestCaseSchema = Joi.object()
     title: Joi.string().optional(),
     status: Joi.string().optional(),
     attachments: Joi.optional(),
+    testCaseResult: Joi.optional(),
   })
   .required()
   .min(1);
