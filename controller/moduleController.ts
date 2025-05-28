@@ -156,7 +156,11 @@ export const listModule = async (
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
     if (sortByString === "testSuitesCount") {
-      orderby = [[Sequelize.literal('"testSuitesCount"'), sortOrderString]];
+      orderby = [[Sequelize.literal("testSuitesCount"), sortOrderString]];
+    } else if (sortByString === "moduleIdentifier") {
+      orderby = [["moduleIdentifier", sortOrderString || SortOrder.DESC]];
+    } else if (sortByString === "name") {
+      orderby = [["name", sortOrderString || SortOrder.DESC]];
     } else {
       orderby = await generateOrderBy({
         sortBy: sortByString,

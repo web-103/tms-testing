@@ -166,6 +166,10 @@ export const listTestSuite = async (
 
     if (sortByString === "testCasesCount") {
       orderby = [[Sequelize.literal('"testCasesCount"'), sortOrderString]];
+    } else if(sortByString === "testsuiteIdentifier"){
+      orderby = [["testsuiteIdentifier", sortOrderString || SortOrder.DESC]];
+    }else if (sortByString === "name") {
+      orderby = [["name", sortOrderString || SortOrder.DESC]];
     } else {
       orderby = await generateOrderBy({
         sortBy: sortByString,
@@ -242,6 +246,7 @@ export const listTestSuite = async (
             deletedAt: null,
           },
           required: false,
+          separate: true,
           include: [
             {
               model: models.Users,
