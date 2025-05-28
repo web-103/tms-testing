@@ -547,13 +547,15 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, userType } = req.query;
+    const { page, size, search, sortby, sortorder, userType, projectId } =
+      req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
       deletedAt: null;
       userType: UserTypes;
       client_id?: string;
+      id?: number[];
     } = {
       deletedAt: null,
       userType: userType ?? "client_admin",
@@ -563,8 +565,7 @@ export const getAllUsers = async (
       const searchValue = createSearchCondition(
         search.trim(),
         ["first_name", "last_name", "email"],
-        false,
-        "isUser"
+        false
       );
       whereCondition = {
         ...whereCondition,
@@ -597,6 +598,39 @@ export const getAllUsers = async (
       `${clientId}`.trim() !== ""
     ) {
       whereCondition.client_id = clientId;
+    }
+
+    if (projectId) {
+      const project = await models.Projects.findOne({
+        where: { id: projectId, deletedAt: null },
+        attributes: ["assignUser"],
+      });
+
+      if (!project) {
+        return handleError(
+          res,
+          `Project with id ${projectId} not found.`,
+          {},
+          {},
+          _statuscode.NOT_FOUND,
+          "Filter by projectId"
+        );
+      }
+
+      const assignedUserIds: number[] = project.get("assignUser") as number[];
+
+      if (!assignedUserIds || assignedUserIds.length === 0) {
+        return handleSuccess(
+          res,
+          "No users assigned to this project",
+          getPaginationData({ count: 0, rows: [] }, +page, limit),
+          {},
+          _statuscode.SUCCESS,
+          "User listing"
+        );
+      }
+
+      whereCondition.id = assignedUserIds;
     }
 
     const users = await models.Users.findAndCountAll({
