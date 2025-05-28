@@ -13,10 +13,12 @@ import {
   generate_test_structure,
   resendVerificationLink,
   userList,
+  sendSignUpLink,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
   createUserSchema,
+  createUserSignUpLinkSchema,
   updateUserSchema,
 } from "../validators/userValidator";
 import { changePasswordSchema } from "../validators/index";
@@ -36,6 +38,12 @@ router.post(
   createUser
 );
 
+router.post(
+  "/create-user/invite",
+  validateRequest(createUserSignUpLinkSchema),
+  authenticate(),
+  sendSignUpLink
+);
 router.put(
   "/update-user/:id",
   validateRequest(updateUserSchema),
