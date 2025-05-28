@@ -977,7 +977,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     const encodedToken = encodeSignupData(email, planType);
     const signupLink = `${
       process.env.FRONTED_BASE_URL
-    }/invite?token=${encodeURIComponent(encodedToken)}`;
+    }/invite/${encodeURIComponent(encodedToken)}`;
 
     // Send email with the link
     await sendEmail(
@@ -989,11 +989,6 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       },
       mailsSubject.USER_INVITE
     );
-
-    const rolesToCreate = [
-      { name: "Admin", description: "Admin Role" },
-      { name: "Qa", description: "QA Role" },
-    ];
 
     for (const role of rolesToCreate) {
       await models.Roles.create({
