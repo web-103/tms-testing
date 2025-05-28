@@ -277,6 +277,45 @@ export const viewProject = async (
   }
 };
 
+export const getProjects = async (
+  req: Request<{ id: string }>,
+  res: Response<ProjectResponse | ErrorResponse>
+) => {
+  try {
+    const whereCondition: { [key: string]: any } = {
+      deletedAt: null,
+    };
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      whereCondition.createdBy = req.user.id;
+    }
+
+    const roles = await models.Projects.findAll({
+      where: whereCondition,
+      attributes: ["id", "name"],
+    });
+
+    return handleSuccess(
+      res,
+      PROJECT.PROJECT_FETCH_SUCCESS,
+      roles,
+      {},
+      _statuscode.SUCCESS,
+      "List Projects"
+    );
+  } catch (error) {
+    console.log("Error in getting project listing", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Projects"
+    );
+  }
+};
+
 export const deleteProject = async (
   req: Request<{ id: string }>,
   res: Response<{ id: string } | ErrorResponse>

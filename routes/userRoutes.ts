@@ -12,6 +12,7 @@ import {
   listUsers,
   generate_test_structure,
   resendVerificationLink,
+  userList,
   sendSignUpLink,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
@@ -27,6 +28,8 @@ const router = Router();
 router.get("/tags", authenticate(), getAllTags);
 
 router.get("/list", authenticate(), listUsers);
+
+router.get("/user-dropdown", authenticate(), userList);
 
 router.post(
   "/create-user",
