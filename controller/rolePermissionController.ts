@@ -14,25 +14,15 @@ export const assignPermissionToRole = async (
   req: Request<
     {},
     {},
-    CreateRolePermissionRequest | CreateRolePermissionRequest[]
+    CreateRolePermissionRequest
   >,
   res: Response
 ) => {
   try {
-    const inputs = Array.isArray(req.body) ? req.body : [req.body];
-
-    await models.RolePermissions.update(
-      {
-        deletedAt: new Date(),
-      },
-      {
-        where: {
-          roleId: inputs[0].roleId,
-        },
-      }
-    );
-
-    await models.RolePermissions.bulkCreate(inputs);
+    await models.RolePermissions.create({
+      roleId: req.body.roleId,
+      permissionIds: req.body.permissionIds
+    })
 
     return handleSuccess(
       res,
@@ -84,7 +74,7 @@ export const getRolePermissions = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -199,7 +189,7 @@ export const updateRolePermissionStatus = async (
 
     await models.RolePermissions.update(
       {
-        deletedAt: new Date(),
+        permissionIds: req.body.permissionIds,
       },
       {
         where: {
@@ -208,7 +198,6 @@ export const updateRolePermissionStatus = async (
       }
     );
 
-    await models.RolePermissions.bulkCreate(req.body);
 
     return handleSuccess(
       res,
