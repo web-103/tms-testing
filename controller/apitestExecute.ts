@@ -2,9 +2,10 @@ import { Request, Response } from "express";
 import { CreateTestRunnerResultRequest, createTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
 import { Op, Sequelize } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
-import { _statuscode, createUniqueIdentifier } from "./../utils/helper";
+import { _statuscode, createUniqueIdentifier, SortOrder } from "./../utils/helper";
 import { handleError, handleSuccess } from "./../utils/responseHandler";
 import models from "./../models"
+import { getPagination, getPaginationData } from "./../utils/pagination";
 
 export const createTestRunner = async (
     req: Request<{}, {}, TestRunnerRequest>,
@@ -727,6 +728,8 @@ export const getTestRunnerResult = async (
 ) => {
     try {
         const { projectId } = req.params;
+        const { page, size } = req.query;
+        const { limit, offset } = getPagination(+page, +size);
         // Validate input
         const project = await models.Projects.findOne({
             where: {
@@ -747,8 +750,8 @@ export const getTestRunnerResult = async (
         }
 
         // Check if test runner exists
-
-        const result = await models.TestRunnerResult.findAll({
+        let orderby: any = [["createdAt", SortOrder.DESC]];
+        const result = await models.TestRunnerResult.findAndCountAll({
             where: { projectId: +projectId, deletedAt: null },
             include: [
                 {
@@ -756,12 +759,15 @@ export const getTestRunnerResult = async (
                     attributes: ['id', 'name', 'uniqueIdentifier'],
                 },
             ],
+            limit,
+            offset,
+            order: orderby,
         });
 
         return handleSuccess(
             res,
             'Test runner result created successfully',
-            result,
+            getPaginationData({ ...result }, +page, limit),
             {},
             _statuscode.OK,
             'Create TestRunnerResult'
