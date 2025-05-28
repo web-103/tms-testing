@@ -140,7 +140,8 @@ export const createUser = async (req: Request, res: Response) => {
 export const updateUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, isActive, userType, phoneNumber } = req.body;
+    const { firstName, lastName, isActive, userType, phoneNumber, roleId } =
+      req.body;
 
     let whereCondition: any = { deletedAt: null };
 
@@ -187,6 +188,27 @@ export const updateUser = async (req: Request, res: Response) => {
     if (userType) userToUpdate.userType = userType;
     if (phoneNumber !== undefined) userToUpdate.phoneNumber = phoneNumber;
     if (isActive) userToUpdate.isActive = isActive;
+    if (roleId) {
+      const existingRole = await models.Roles.findOne({
+        where: {
+          id: roleId,
+          deletedAt: null,
+        },
+      });
+
+      if (!existingRole) {
+        return handleError(
+          res,
+          CONSTANT.ROLE.ROLE_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Role not found"
+        );
+      }
+
+      userToUpdate.roleId = roleId;
+    }
 
     if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
 
@@ -511,7 +533,7 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, userType } = req.query;
+    const { page, size, search, sortby, sortorder, userType, projectId} = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: {
@@ -524,11 +546,11 @@ export const getAllUsers = async (
     };
 
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "first_name",
-        "last_name",
-        "email",
-      ],false);
+      const searchValue = createSearchCondition(
+        search.trim(),
+        ["first_name", "last_name", "email"],
+        false
+      );
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -561,7 +583,7 @@ export const getAllUsers = async (
     ) {
       whereCondition.client_id = clientId;
     }
-    
+
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: {

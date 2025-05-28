@@ -45,6 +45,10 @@ export const globalValidationSchema = {
     "string.base": "phoneNumber must be a string",
     "any.required": "phoneNumber is required",
   }),
+
+  roleId: Joi.string().messages({
+    "string.base": "userType must be a string",
+  }),
 };
 
 /**
@@ -65,6 +69,7 @@ export const updateUserSchema = Joi.object({
   userType: globalValidationSchema.userType.optional(),
   phoneNumber: globalValidationSchema.phoneNumber.optional(),
   isActive: Joi.boolean().allow(true, false).optional(),
+  roleId: globalValidationSchema.roleId.optional(),
 })
   .min(1)
   .messages({

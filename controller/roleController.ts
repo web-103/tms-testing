@@ -85,14 +85,8 @@ export const getRoles = async (
         ...searchValue,
       };
     }
-    const roleSlug = await models.Roles.findOne({
-      where: {
-        slug: req.user.userType,
-      },
-      attributes: ["id", "slug"],
-    });
 
-    if (roleSlug.slug === USERTYPES.CLIENT_ADMIN) {
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition.createdBy = req.user.id;
     }
     const sortByString: string | null =

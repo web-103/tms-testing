@@ -142,29 +142,78 @@ export const authenticate = () => {
           MIDDLEWARE.UNAUTHORIZED
         );
       }
+
+      // return next();
+
       const fullPath = req.originalUrl;
       const pathWithoutQuery = fullPath.split("?")[0];
       const segments = pathWithoutQuery.split("/").filter(Boolean); // ['api', 'users', '16']
 
-      const exactPath = pathWithoutQuery;
+      // helper to trim a trailing slash
+      const normalize = (p: string) => p.replace(/\/$/, "");
+
+      const exactPath = normalize(pathWithoutQuery);
       let dynamicPath: string | null = null;
       const lastSegment = segments[segments.length - 1];
 
       if (!isNaN(Number(lastSegment))) {
         dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
+        dynamicPath = normalize(dynamicPath);
       }
 
-      return next();
       if (dynamicPath == "/api/users/tags" || exactPath == "/api/users/tags") {
       }
       const conditions = [{ routeName: exactPath }];
       if (dynamicPath) {
         conditions.push({ routeName: dynamicPath });
       }
+
+      console.log("conditions", conditions);
+
+      // const permissions = await models.Permissions.findAll({
+      //   logging: console.log,
+      //   where: {
+      //     deletedAt: null,
+      // [Op.or]: conditions.map((c) => ({
+      //   routeName: { [Op.iLike]: c.routeName },
+      // })),
+      //   },
+      // include: [
+      //   {
+      //     model: models.RolePermissions,
+      //     required: true,
+      //     where: {
+      //       deletedAt: null,
+      //       // roleId: isAdmin.id,
+      //     },
+      //   },
+      // ],
+      // });
+
+      // const permissions = await models.Permissions.findAll({
+      //   where: {
+      //     routeName: "/api/v1/users",
+      //     deletedAt: null,
+      //   },
+      // });
+
+      // const permissions = await models.Permissions.findAll({
+      //   where: {
+      //     routeName: {
+      //       [Op.iLike]: "/api/v1/users",
+      //     },
+      //     deletedAt: null,
+      //   },
+      // });
+
       const permissions = await models.Permissions.findAll({
         where: {
           deletedAt: null,
-          [Op.or]: conditions,
+          [Op.or]: conditions.map((c) => ({
+            routeName: {
+              [Op.iLike]: c.routeName,
+            },
+          })),
         },
         include: [
           {
@@ -172,11 +221,13 @@ export const authenticate = () => {
             required: true,
             where: {
               deletedAt: null,
-              // roleId: isAdmin.id,
+              roleId: req.user.roleId,
             },
           },
         ],
       });
+
+      // console.log("permissions", permissions);
 
       if (!permissions || permissions.length === 0) {
         return handleError(
