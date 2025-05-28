@@ -12,7 +12,13 @@ import {
   hashPassword,
   SortOrder,
 } from "../utils/helper";
-import { AUTH, CONSTANT, rolesToCreate, USERTYPES } from "../utils/constant";
+import {
+  AUTH,
+  CONSTANT,
+  roleSlug,
+  rolesToCreate,
+  USERTYPES,
+} from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import models from "../models/index";
 import { PaginationParams } from "../types/plan";
@@ -115,7 +121,7 @@ export const createUser = async (req: Request, res: Response) => {
     );
 
     for (const role of rolesToCreate) {
-      await models.Roles.create({
+      const createRole = await models.Roles.create({
         name: role.name,
         description: role.description,
         slug: role.name.replace(/\s+/g, "_").toLowerCase(),
@@ -123,6 +129,7 @@ export const createUser = async (req: Request, res: Response) => {
         displayLogin: false,
         createdBy: newUser.id,
       });
+      await assignPermissionsToSingleRole(createRole.id, createRole.slug);
     }
     const userResponse = {
       id: newUser.id,
@@ -964,7 +971,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       email: email,
       password: "",
       companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
-      userType: USERTYPES.CLIENT_ADMIN
+      userType: USERTYPES.CLIENT_ADMIN,
     });
 
     const encodedToken = encodeSignupData(email, planType);
@@ -1173,4 +1180,31 @@ export const resendVerificationLink = async (req: Request, res: Response) => {
       "Resend Email Verification"
     );
   }
+};
+
+const assignPermissionsToSingleRole = async (role_id: number, slug: string) => {
+  const whereClause: any = {
+    deletedAt: null,
+  };
+
+  if (slug === roleSlug.QA) {
+    whereClause.mainModule = {
+      [Op.notIn]: ["Role", "Permission", "RolePermission","Plans"],
+    };
+  }
+  if (slug === roleSlug.ADMIN) {
+    whereClause.mainModule = {
+      [Op.notIn]: ["Plans"],
+    };
+  }
+
+  const allPermissions = await models.Permissions.findAll({
+    where: whereClause,
+    attributes: ["id", "subModuleName", "mainModule"],
+  });
+  const allPermissionIds = allPermissions.map((permission) => permission.id);
+  await models.RolePermissions.create({
+    roleId: role_id,
+    permissionIds: allPermissionIds,
+  });
 };

@@ -325,3 +325,8 @@ export const rolesToCreate = [
   },
   { name: "Qa", description: "QA Role" },
 ];
+
+export const roleSlug = {
+  QA: "qa",
+  ADMIN:"admin"
+}

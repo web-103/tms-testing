@@ -150,31 +150,6 @@ export const login = async (
       );
     }
 
-    const rolePermissions = await models.RolePermissions.findOne({
-      where: { roleId: user.roleId, deletedAt: null },
-      attributes: {
-        exclude: ["updatedAt", "deletedAt", "createdAt"],
-      },
-    });
-
-    if (!rolePermissions) {
-      return handleError(res, 'No role permissions found', {}, {}, 404, 'Not Found');
-    }
-
-    const permissions = await models.Permissions.findAll({
-      where: {
-        id: {
-          [Op.in]: rolePermissions.permissionIds,
-        },
-      },
-      attributes: ['id', 'displayName', 'routeName', 'subModuleName'],
-    });
-
-    const role = await models.Roles.findOne({
-      where: { id: user.roleId },
-      attributes: ['id', 'name', 'slug'],
-    });
-
     if (!user.isVerified) {
       return handleError(
         res,
@@ -197,7 +172,6 @@ export const login = async (
         roleId: user.roleId,
         userType: user.userType,
       },
-      permissions: { permissions, role },
     };
 
     return handleSuccess(
