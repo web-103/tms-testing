@@ -69,10 +69,12 @@ app.set("view engine", "ejs");
 
 // Configure SMTP settings for Nodemailer
 const transporter = nodemailer.createTransport({
-  service: "gmail", // Use Gmail as the email service
+  host: process.env.EMAIL_HOST,
+  port: 587,
+  secure: false,
   auth: {
-    user: process.env.EMAIL_USER, // Email username from environment variables
-    pass: process.env.EMAIL_PASSWORD, // Email password from environment variables
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASSWORD,
   },
 });
 

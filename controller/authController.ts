@@ -26,41 +26,29 @@ import bcrypt from "bcryptjs";
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
   const { firstName, lastName, email, password, companyName, industry, planType } = req.body;
   try {
-    // Check existing user
-    const existing = await models.Users.findOne({
-      where: { email, deletedAt: null },
-    });
-    if (existing) {
-      return handleError(
-        res,
-        CONSTANT.AUTH.EMAIL_ALREADY_EXIST,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Register"
-      );
-    }
-
     // Hash the password
     const hashedPassword = await hashPassword(password);
 
-    // Create user
-    const newUser = await models.Users.create({
-      firstName,
-      lastName,
-      email,
-      password: hashedPassword,
-      roleId: 0,
-      userType: USERTYPES.CLIENT_ADMIN,
-      companyName,
-      industry,
-      planType
-    });
+    // Update user
+      await models.Users.update(
+        {
+          firstName,
+          lastName,
+          password: hashedPassword,
+          roleId: 0,
+          userType: USERTYPES.CLIENT_ADMIN,
+          companyName,
+          industry,
+          planType,
+        },
+        { where: { email, deletedAt: null } }
+      );
 
-    const userEmail = await sendVerificationEmail(newUser);
+    const newUser = await models.Users.findOne({ where: { email, deletedAt: null } });
+      const userEmail = await sendVerificationEmail(newUser);
 
-    newUser.verificationToken = userEmail.confirmEmailToken;
-    newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
+      newUser.verificationToken = userEmail.confirmEmailToken;
+      newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
 
     // Prepare response
     const userResponse = {
@@ -162,31 +150,6 @@ export const login = async (
       );
     }
 
-    const rolePermissions = await models.RolePermissions.findOne({
-      where: { roleId: user.roleId, deletedAt: null },
-      attributes: {
-        exclude: ["updatedAt", "deletedAt", "createdAt"],
-      },
-    });
-
-    if (!rolePermissions) {
-      return handleError(res, 'No role permissions found', {}, {}, 404, 'Not Found');
-    }
-
-    const permissions = await models.Permissions.findAll({
-      where: {
-        id: {
-          [Op.in]: rolePermissions.permissionIds,
-        },
-      },
-      attributes: ['id', 'displayName', 'routeName', 'subModuleName'],
-    });
-
-    const role = await models.Roles.findOne({
-      where: { id: user.roleId },
-      attributes: ['id', 'name', 'slug'],
-    });
-
     if (!user.isVerified) {
       return handleError(
         res,
@@ -209,7 +172,6 @@ export const login = async (
         roleId: user.roleId,
         userType: user.userType,
       },
-      permissions: { permissions, role },
     };
 
     return handleSuccess(
