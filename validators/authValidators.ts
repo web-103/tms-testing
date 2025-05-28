@@ -41,6 +41,21 @@ export const globalValidationSchema = {
     "string.empty": "Role ID is required",
     "any.required": "Role ID is required",
   }),
+    companyName: Joi.string().required().messages({
+    "string.base": "companyName must be a string",
+    "string.empty": "companyName  is required",
+    "any.required": "companyName is required",
+  }),
+    industry: Joi.string().optional().messages({
+    "string.base": "industry must be a string",
+    "string.empty": "industry is required",
+    "any.required": "industryis required",
+  }),
+    planType: Joi.string().optional().messages({
+    "string.base": "planType a string",
+    "string.empty": "planType is required",
+    "any.required": "planType is required",
+  }),
 };
 
 /**
@@ -51,6 +66,9 @@ export const registerUserSchema = Joi.object({
   lastName: globalValidationSchema.lastName,
   email: globalValidationSchema.email,
   password: globalValidationSchema.password,
+  companyName:  globalValidationSchema.companyName,
+  industry: globalValidationSchema.industry,
+  planType: globalValidationSchema.planType,
 });
 
 /**

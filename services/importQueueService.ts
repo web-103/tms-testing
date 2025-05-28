@@ -236,8 +236,22 @@ class ImportQueue {
     });
 
     // Create test case
-    const projectPrefix = existingTestSuite.modules.project.name.split(" ")[0];
+    const projectPrefix = existingTestSuite.modules.project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
+
     const tempName = `${projectPrefix}-TC-temp`;
+
+    const countTestCase = await models.TestCase.findAndCountAll({
+      where: {
+        projectId: +existingTestSuite.modules.project.id,
+        deletedAt: null,
+      },
+    });
+
+    const finalName = `${projectPrefix}-TC-${countTestCase.count + 1}`;
 
     const testCase = await models.TestCase.create({
       moduleId: +existingTestSuite.modules.id,
@@ -258,7 +272,6 @@ class ImportQueue {
     });
 
     // Update with final identifier
-    const finalName = `${projectPrefix}-TC-${testCase.id}`;
     await testCase.update({ testCaseIdentifier: finalName });
 
     return testCase;

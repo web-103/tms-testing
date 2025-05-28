@@ -6,8 +6,15 @@ import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import { ModuleRequest, UpdateModuleRequest } from "../types/module";
-import { createSearchCondition, SortOrder } from "../utils/helper";
-import { allowAccess, commonProjectQuery } from "./../services/commonQueryServices";
+import {
+  createSearchCondition,
+  generateOrderBy,
+  SortOrder,
+} from "../utils/helper";
+import {
+  allowAccess,
+  commonProjectQuery,
+} from "./../services/commonQueryServices";
 
 export const createModule = async (
   req: Request<{}, {}, ModuleRequest>,
@@ -143,26 +150,23 @@ export const listModule = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
-
-    if (sortByString && sortOrderString) {
-      if (sortByString === "testCasesCount") {
-        orderby = [[Sequelize.literal('"testCasesCount"'), sortOrderString]];
-      } else if (
-        sortByString === "first_name" ||
-        sortByString === "last_name" ||
-        sortByString === "unique_identifier"
-      ) {
-        orderby = [
-          [{ model: models.Users, as: "user" }, sortByString, sortOrderString],
-        ];
-      } else {
-        orderby = [[sortByString, sortOrderString]];
-      }
+    if (sortByString === "testSuitesCount") {
+      orderby = [[Sequelize.literal('"testSuitesCount"'), sortOrderString]];
+    } else {
+      orderby = await generateOrderBy({
+        sortBy: sortByString,
+        sortOrder: sortOrderString,
+        userFields: ["first_name", "last_name", "unique_identifier"],
+        modelAliasMap: {
+          user: models.Users,
+        },
+        fallbackSortFn: async () => [["createdAt", SortOrder.DESC]],
+      });
     }
 
     const modules = await models.Modules.findAndCountAll({
@@ -430,7 +434,7 @@ export const deleteModule = async (
 
     const whereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id)
+      ...commonProjectQuery(req.user.id),
     };
 
     const module = await models.Modules.findOne({
@@ -491,7 +495,7 @@ export const getModule = async (
 
     const whereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id)
+      ...commonProjectQuery(req.user.id),
     };
 
     const module = await models.Modules.findOne({

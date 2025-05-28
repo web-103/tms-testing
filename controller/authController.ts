@@ -24,40 +24,31 @@ import { Op } from "sequelize";
 import bcrypt from "bcryptjs";
 
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
-  const { firstName, lastName, email, password } = req.body;
+  const { firstName, lastName, email, password, companyName, industry, planType } = req.body;
   try {
-    // Check existing user
-    const existing = await models.Users.findOne({
-      where: { email, deletedAt: null },
-    });
-    if (existing) {
-      return handleError(
-        res,
-        CONSTANT.AUTH.EMAIL_ALREADY_EXIST,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Register"
-      );
-    }
-
     // Hash the password
     const hashedPassword = await hashPassword(password);
 
-    // Create user
-    const newUser = await models.Users.create({
-      firstName,
-      lastName,
-      email,
-      password: hashedPassword,
-      roleId: 0,
-      userType: USERTYPES.CLIENT_ADMIN,
-    });
+    // Update user
+      await models.Users.update(
+        {
+          firstName,
+          lastName,
+          password: hashedPassword,
+          roleId: 0,
+          userType: USERTYPES.CLIENT_ADMIN,
+          companyName,
+          industry,
+          planType,
+        },
+        { where: { email, deletedAt: null } }
+      );
 
-    const userEmail = await sendVerificationEmail(newUser);
+    const newUser = await models.Users.findOne({ where: { email, deletedAt: null } });
+      const userEmail = await sendVerificationEmail(newUser);
 
-    newUser.verificationToken = userEmail.confirmEmailToken;
-    newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
+      newUser.verificationToken = userEmail.confirmEmailToken;
+      newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
 
     // Prepare response
     const userResponse = {
@@ -159,25 +150,6 @@ export const login = async (
       );
     }
 
-    const permissions = await models.RolePermissions.findAll({
-      where: { roleId: user.roleId, deletedAt: null },
-      attributes: {
-        exclude: ["updatedAt", "deletedAt", "createdAt"],
-      },
-      include: [
-        {
-          model: models.Permissions,
-          as: "role_permissions",
-          attributes: ["id", "displayName", "routeName", "subModuleName"],
-        },
-        {
-          model: models.Roles,
-          as: "roles",
-          attributes: ["id", "name", "slug"],
-        },
-      ],
-    });
-
     if (!user.isVerified) {
       return handleError(
         res,
@@ -200,7 +172,6 @@ export const login = async (
         roleId: user.roleId,
         userType: user.userType,
       },
-      permissions: permissions,
     };
 
     return handleSuccess(

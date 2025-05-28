@@ -3,12 +3,18 @@ import { handleSuccess, handleError } from "../utils/responseHandler";
 
 import { PaginationParams } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { createSearchCondition, sortByUser, SortOrder } from "../utils/helper";
+import {
+  createSearchCondition,
+  generateOrderBy,
+  sortByUser,
+  SortOrder,
+} from "../utils/helper";
 import { _statuscode, CONSTANT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import models from "../models/index";
 import { col, fn, Op, Sequelize, where } from "sequelize";
 import { ITestSuite } from "../interfaces/testsuite";
+import { commonProjectQuery } from "../services/commonQueryServices";
 
 export const createTestSuite = async (
   req: Request<{}, {}, ITestSuite>,
@@ -130,14 +136,18 @@ export const listTestSuite = async (
     }
 
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "name",
-        "description",
-        "$modules.name$",
-        "$modules.description$",
-        "$modules.module_identifier$",
-        "$testCases.test_case_identifier$",
-      ], true);
+      const searchValue = createSearchCondition(
+        search.trim(),
+        [
+          "name",
+          "description",
+          "$modules.name$",
+          "$modules.description$",
+          "$modules.module_identifier$",
+          "$testCases.test_case_identifier$",
+        ],
+        true
+      );
       whereCondition = {
         ...whereCondition,
         ...searchValue,
@@ -148,15 +158,27 @@ export const listTestSuite = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
 
-    if (sortByString && sortOrderString) {
-      orderby = await sortByUser(sortByString, sortOrderString);
+    if (sortByString === "testCasesCount") {
+      orderby = [[Sequelize.literal('"testCasesCount"'), sortOrderString]];
+    } else {
+      orderby = await generateOrderBy({
+        sortBy: sortByString,
+        sortOrder: sortOrderString,
+        userFields: ["first_name", "last_name", "unique_identifier"],
+        modelAliasMap: {
+          user: models.Users,
+        },
+        fallbackSortFn: async () => [["createdAt", SortOrder.DESC]],
+      });
     }
+
+    const projectAccess = await commonProjectQuery(req.user.id);
 
     const modules = await models.TestSuites.findAndCountAll({
       where: whereCondition,
@@ -179,7 +201,18 @@ export const listTestSuite = async (
         {
           model: models.Users,
           as: "user",
-          attributes: ["id", "first_name", "last_name", "unique_identifier", [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), 'fullName']],
+          attributes: [
+            "id",
+            "first_name",
+            "last_name",
+            "unique_identifier",
+            [
+              Sequelize.literal(
+                `"user"."first_name" || ' ' || "user"."last_name"`
+              ),
+              "fullName",
+            ],
+          ],
         },
         {
           model: models.Modules,
@@ -188,6 +221,19 @@ export const listTestSuite = async (
             deletedAt: null,
             ...(projectId && { projectId }),
           },
+          include: [
+            {
+              model: models.Projects,
+              as: "project",
+              where: {
+                deletedAt: null,
+                ...(projectId && { id: projectId }),
+                ...projectAccess,
+              },
+              required: true,
+              attributes: [],
+            },
+          ],
         },
         {
           model: models.TestCase,
@@ -271,7 +317,7 @@ export const listTestSuiteDropdown = async (req: Request, res: Response) => {
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -329,11 +375,33 @@ export const updateTestSuite = async (
     const { id } = req.params;
     const { name, description, moduleId } = req.body;
 
+    const projectAccessCondition = await commonProjectQuery(req.user.id);
+
     const testSuiteToUpdate = await models.TestSuites.findOne({
       where: {
         id,
         deletedAt: null,
       },
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          attributes: ["id", "name"],
+          required: true,
+          include: [
+            {
+              model: models.Projects,
+              as: "project",
+              where: {
+                deletedAt: null,
+                ...projectAccessCondition,
+              },
+              required: true,
+              attributes: [],
+            },
+          ],
+        },
+      ],
     });
 
     let whereCondition: {
@@ -467,15 +535,15 @@ export const deleteTestSuite = async (
 ) => {
   try {
     const { id } = req.params;
-    
+
     const isLinkedTestCase = await models.TestCase.findOne({
-        where:{
-          testSuiteId: id,
-          deletedAt: null,
-        }
-    })
-    
-    if(isLinkedTestCase){
+      where: {
+        testSuiteId: id,
+        deletedAt: null,
+      },
+    });
+
+    if (isLinkedTestCase) {
       return handleError(
         res,
         CONSTANT.TEST_SUITS.TEST_SUITS_LINKED_TEST_CASES,
@@ -485,12 +553,33 @@ export const deleteTestSuite = async (
         CONSTANT.TEST_SUITS.TEST_SUITS_LINKED_TEST_CASES
       );
     }
+    const projectAccessCondition = await commonProjectQuery(req.user.id);
 
     const testSuits = await models.TestSuites.findOne({
       where: {
-        id: id,
+        id,
         deletedAt: null,
       },
+      include: [
+        {
+          model: models.Modules,
+          as: "modules",
+          attributes: ["id", "name"],
+          required: true,
+          include: [
+            {
+              model: models.Projects,
+              as: "project",
+              where: {
+                deletedAt: null,
+                ...projectAccessCondition,
+              },
+              required: true,
+              attributes: [],
+            },
+          ],
+        },
+      ],
     });
     if (!testSuits) {
       return handleError(

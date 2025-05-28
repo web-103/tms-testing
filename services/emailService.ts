@@ -38,7 +38,7 @@ export const sendEmail = async (
       (global as any).transporter.sendMail(
         {
           to: userData.email,
-          from: process.env.MAIL_USERNAME,
+          from: process.env.EMAIL_FROM_ADDRESS,
           subject: subject,
           html: htmlContent,
         },
