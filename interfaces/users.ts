@@ -17,7 +17,7 @@ export interface IUser extends BaseModelAttributes {
   forgotTokenExpiry?: Date | null;
   uniqueIdentifier?: string | null;
   userType?: string | null;
-  companyName?: string | null;
+  companyName?: string;
   industry?: string | null;
   planType?: PlanTypes | null;
 }
@@ -44,7 +44,7 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   updatedAt: Date | null;
   deletedAt?: Date | null;
   uniqueIdentifier?: string | null;
-  companyName?: string | null;
+  companyName?: string;
   industry?: string | null;
   planType?: PlanTypes | null;
 }

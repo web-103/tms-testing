@@ -101,7 +101,7 @@ export default function (sequelize: Sequelize): typeof UserModel {
       },
       companyName: {
         type: DataTypes.STRING,
-        allowNull: true,
+        allowNull: false,
         field: "company_name",
       },
       industry: {
