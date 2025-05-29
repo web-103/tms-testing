@@ -246,7 +246,7 @@ export const listTestSuite = async (
             deletedAt: null,
           },
           required: false,
-          separate: true,
+                    separate: true,
           include: [
             {
               model: models.Users,

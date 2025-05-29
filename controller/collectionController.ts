@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { Op, Sequelize } from "sequelize";
 import models from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, _statuscode } from "../utils/constant";
+import { CONSTANT, PROJECT, USERTYPES, _statuscode } from "../utils/constant";
 import { CollectionRequest } from "./../interfaces/collection";
 import { findCollection, findProject } from "./../services/commonQueryServices";
 
@@ -14,9 +14,35 @@ export const createCollection = async (
         const { name, projectId } = req.body;
         const userId = req.user.id;
 
-        // Check if project exists
-        const project = await findProject(projectId, userId);
-
+        let project;
+        if (req.user.userType === USERTYPES.QA) {
+          project = await models.Projects.findOne({
+            where: {
+              id: projectId,
+              deletedAt: null,
+              assignUser: {
+                [Op.contains]: [userId],
+              },
+            },
+          });
+        } else if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+          project = await models.Projects.findOne({
+            where: {
+              id: projectId,
+              deletedAt: null,
+              createdBy: userId,
+            },
+          });
+        } else {
+          return handleError(
+            res,
+            "UNAUTHORIZED_ACCESS",
+            {},
+            {},
+            _statuscode.UNAUTHORISED,
+            PROJECT.PROJECT_UNAUTHORIZED_ACCESS
+          );
+        }
         if (!project) {
             return handleError(
                 res,

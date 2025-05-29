@@ -152,6 +152,7 @@ export const createTestCase = async (req: Request, res: Response) => {
         projectId: +existingTestSuite.modules.project.id,
         deletedAt: null,
       },
+      order: [["id", "DESC"]],
     });
 
     if (
@@ -173,7 +174,9 @@ export const createTestCase = async (req: Request, res: Response) => {
       createdBy: +req.user.id,
     });
 
-    const finalName = `${initials}-TC-${countTestCase.count + 1}`;
+    const splitting = countTestCase.rows[0].testCaseIdentifier.split("-");
+
+    const finalName = `${initials}-TC-${+splitting[splitting.length - 1] + 1}`;
 
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
@@ -222,7 +225,7 @@ export const listTestCases = async (
     const projectWhereCondition = {
       id: projectId,
       deletedAt: null,
-      ...commonProjectQuery(req.user.id)
+      ...commonProjectQuery(req.user.id),
     };
 
     const projectExists = await models.Projects.findOne({
@@ -347,10 +350,7 @@ export const listTestCasesWithProjectId = async (
   res: Response
 ) => {
   try {
-    const {
-      page,
-      size,
-    } = req.query;
+    const { page, size } = req.query;
     const { limit, offset } = getPagination(page, size);
     const whereCondition: any = {
       deletedAt: null,
@@ -363,7 +363,7 @@ export const listTestCasesWithProjectId = async (
       order: [["createdAt", SortOrder.DESC]],
       limit,
       offset,
-      logging: true
+      logging: true,
     });
 
     handleSuccess(
@@ -461,7 +461,7 @@ export const viewTestCase = async (
 
     const whereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id)
+      ...commonProjectQuery(req.user.id),
     };
 
     const testCase = await models.TestCase.findOne({
@@ -562,7 +562,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
     const whereCondition = {
       id: testCaseToUpdate.projectId,
       deletedAt: null,
-      ...commonProjectQuery(req.user.id)
+      ...commonProjectQuery(req.user.id),
     };
 
     const project = await models.Projects.findOne({
@@ -728,7 +728,7 @@ export const deleteTestCase = async (req: Request, res: Response) => {
     const whereCondition = {
       id: testCase.projectId,
       deletedAt: null,
-      ...commonProjectQuery(req.user.id)
+      ...commonProjectQuery(req.user.id),
     };
 
     const project = await models.Projects.findOne({

@@ -129,7 +129,8 @@ export const CONSTANT = {
     ROLE_ALREADY_ASSIGNED: "Role Is alerady assigned to the user.",
   },
   USER: {
-    USER_DEFAULT_COMPANY_NAME: "Unknown Comapany",
+    USER_DEFAULT_COMPANY_NAME: "--",
+    USER_DEFAULT_NAME: "--",
     USER_ALREADY_EXISTS: "A user with this email already exists.",
     USER_CREATION_SUCCESS: "User created successfully.",
     USER_CREATION_FAILED: "Failed to create the user. Please try again.",
@@ -153,6 +154,7 @@ export const CONSTANT = {
     EMAIL_VERIFICATION_SEND_SUCCESS:
       "Email Verification link has been send to your email",
     USER_ALREADY_VERIFIED: "User already verified",
+    USER_EMAIL_ALREADY_EXIST: "Email already exists"
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -196,6 +198,7 @@ export const USERTYPES = {
   SUPER_ADMIN: "super_admin",
   CLIENT_ADMIN: "client_admin",
   QA: "qa_user",
+  ADMIN:"admin"
 };
 
 export const _statuscode = {
@@ -289,6 +292,7 @@ export const PROJECT = {
   PROJECT_DELETE_FAILED: "Failed to delete project.",
   PROJECT_NOT_FOUND: "Project not found.",
   PROJECT_LINKED_WITH_MODULES: "Project has Contains data therefor cannot be delete.",
+  PROJECT_UNAUTHORIZED_ACCESS: "You are not authorized to access this project"
 };
 
 export const ROLE = {

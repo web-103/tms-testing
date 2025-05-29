@@ -29,14 +29,20 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     // Hash the password
     const hashedPassword = await hashPassword(password);
 
-    // Update user
-      await models.Users.update(
+      const findUserType = await models.Users.findOne({
+        where: {
+          email: email,
+          deletedAt: null
+        }
+      })
+
+       await models.Users.update(
         {
           firstName,
           lastName,
           password: hashedPassword,
           roleId: 0,
-          userType: USERTYPES.CLIENT_ADMIN,
+          userType: findUserType.userType, 
           companyName,
           industry,
           planType,
