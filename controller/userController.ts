@@ -245,11 +245,11 @@ export const updateUser = async (req: Request, res: Response) => {
       if (isEmailExist) {
         return handleError(
           res,
-          "Email Already Exists",
+          CONSTANT.USER.USER_EMAIL_ALREADY_EXIST,
           req.body,
           {},
           _statuscode.NOT_FOUND,
-          "Email Already Exists"
+          CONSTANT.USER.USER_EMAIL_ALREADY_EXIST
         );
       }
 
