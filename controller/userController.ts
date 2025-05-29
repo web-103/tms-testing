@@ -192,6 +192,12 @@ export const updateUser = async (req: Request, res: Response) => {
       deletedAt: null,
     };
 
+    const loggedInUser = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+      },
+    });
+
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition = {
         [Op.or]: [{ id: req.user.id }, { clientId: req.user.id }],
@@ -261,6 +267,14 @@ export const updateUser = async (req: Request, res: Response) => {
         result.verificationTokenExpiryHours;
 
       if (email && oldEmail !== userToUpdate.email) {
+        const io = req.app.locals.io;
+        if (userToUpdate.socketId) {
+          io.to(userToUpdate.socketId).emit("unauthorised", {
+            message: `Your email has been updated from ${oldEmail} to ${email} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`,
+            logout: true,
+          });
+        }
+
         userToUpdate.email = email;
         const log = await models.AuditTrail.create({
           actionType: "changeEmail",
@@ -1115,7 +1129,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     }/invite/${encodeURIComponent(encodedToken)}`;
 
     const result = await models.Users.create({
-      firstName:CONSTANT.USER.USER_DEFAULT_NAME,
+      firstName: CONSTANT.USER.USER_DEFAULT_NAME,
       lastName: CONSTANT.USER.USER_DEFAULT_NAME,
       email: email,
       password: "",
@@ -1124,7 +1138,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       roleId: roleId || null,
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
-      clientId: req.user.id
+      clientId: req.user.id,
     });
 
     if (!userType || !roleId) {
