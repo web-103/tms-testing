@@ -1094,6 +1094,8 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     }/invite/${encodeURIComponent(encodedToken)}`;
 
     const result = await models.Users.create({
+      firstName:CONSTANT.USER.USER_DEFAULT_NAME,
+      lastName: CONSTANT.USER.USER_DEFAULT_NAME,
       email: email,
       password: "",
       companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
@@ -1101,6 +1103,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       roleId: roleId || null,
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
+      clientId: req.user.id
     });
 
     if (!userType || !roleId) {
