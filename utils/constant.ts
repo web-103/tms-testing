@@ -197,6 +197,7 @@ export const USERTYPES = {
   SUPER_ADMIN: "super_admin",
   CLIENT_ADMIN: "client_admin",
   QA: "qa_user",
+  ADMIN:"admin"
 };
 
 export const _statuscode = {

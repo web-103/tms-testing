@@ -104,4 +104,6 @@ export const updateUserSchema = Joi.object({
 export const createUserSignUpLinkSchema = Joi.object({
   email: globalValidationSchema.email,
   planType: globalValidationSchema.planType.optional(),
+  userType: globalValidationSchema.userType.optional(),
+  roleId: globalValidationSchema.roleId.optional()
 });
