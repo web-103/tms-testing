@@ -290,6 +290,7 @@ export const PROJECT = {
   PROJECT_DELETE_FAILED: "Failed to delete project.",
   PROJECT_NOT_FOUND: "Project not found.",
   PROJECT_LINKED_WITH_MODULES: "Project has Contains data therefor cannot be delete.",
+  PROJECT_UNAUTHORIZED_ACCESS: "You are not authorized to access this project"
 };
 
 export const ROLE = {

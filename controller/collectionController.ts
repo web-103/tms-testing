@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { Op, Sequelize } from "sequelize";
 import models from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, USERTYPES, _statuscode } from "../utils/constant";
+import { CONSTANT, PROJECT, USERTYPES, _statuscode } from "../utils/constant";
 import { CollectionRequest } from "./../interfaces/collection";
 import { findCollection, findProject } from "./../services/commonQueryServices";
 
@@ -40,7 +40,7 @@ export const createCollection = async (
             {},
             {},
             _statuscode.UNAUTHORISED,
-            "You are not authorized to access this project."
+            PROJECT.PROJECT_UNAUTHORIZED_ACCESS
           );
         }
         if (!project) {
