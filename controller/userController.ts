@@ -181,6 +181,7 @@ export const updateUser = async (req: Request, res: Response) => {
       companyName,
       industry,
       planType,
+      email,
     } = req.body;
 
     let whereCondition: any = {
@@ -215,6 +216,25 @@ export const updateUser = async (req: Request, res: Response) => {
         _statuscode.BAD_REQUEST,
         "User not found"
       );
+    }
+
+    const oldEmail = userToUpdate.email;
+
+    if (email && email !== userToUpdate.email) {
+      userToUpdate.email = email;
+
+      // Log audit trail
+      const log = await models.AuditTrail.create({
+        actionType: "changeEmail",
+        actionMadeBy: req.user.id,
+        actionTakenFor: userToUpdate.id,
+        oldEmail: oldEmail,
+        newEmail: email,
+        actionReason: "User email update",
+      });
+
+      if (log) {
+      }
     }
 
     // Authorization Logic

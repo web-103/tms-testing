@@ -21,7 +21,7 @@ import testRunner from "./testRunner";
 import testRunnerTestCase from "./testRunnerTestCase";
 import TestCaseImageModel from "./testCaseImage";
 import TestRunnerResultModel from "./testRunnerResult";
-
+import AuditTrailModel from "./auditTrail";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -79,6 +79,7 @@ const DB: any = {
   TestRunner: testRunner(sequelize),
   TestRunnerTestCase: testRunnerTestCase(sequelize),
   TestRunnerResult: TestRunnerResultModel(sequelize),
+  AuditTrail: AuditTrailModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -126,20 +127,23 @@ DB.TestSuites.belongsTo(DB.Users, {
 });
 
 DB.Users.hasMany(DB.TestSuites, {
-  foreignKey: 'createdBy',
-  as: 'createdTestsuites',
+  foreignKey: "createdBy",
+  as: "createdTestsuites",
 });
-DB.TestCase.belongsTo(DB.TestPriority, { as: 'statusPriority', foreignKey: 'statusPriorityId' });
-DB.TestCase.belongsTo(DB.Tags, { as: 'tag', foreignKey: 'tagsId' });
+DB.TestCase.belongsTo(DB.TestPriority, {
+  as: "statusPriority",
+  foreignKey: "statusPriorityId",
+});
+DB.TestCase.belongsTo(DB.Tags, { as: "tag", foreignKey: "tagsId" });
 
 DB.UserPlans.belongsTo(DB.Plan, {
-  foreignKey: 'planId',
-  as: 'plan',
+  foreignKey: "planId",
+  as: "plan",
 });
 
 DB.Plan.hasMany(DB.UserPlans, {
-  foreignKey: 'planId',
-  as: 'userPlans',
+  foreignKey: "planId",
+  as: "userPlans",
 });
 
 DB.Collections.hasMany(DB.ApiRequest, {
@@ -151,45 +155,45 @@ DB.Collections.belongsTo(DB.Projects, {
 });
 
 DB.ApiRequest.belongsTo(DB.Collections, {
-  foreignKey: 'collectionId'
+  foreignKey: "collectionId",
 });
 DB.Modules.belongsTo(DB.Users, {
   foreignKey: "createdBy",
   as: "user", // alias used in your include
 });
 DB.Projects.belongsTo(DB.Users, {
-  foreignKey: 'createdBy',
-  as: 'user', // alias used in your include
+  foreignKey: "createdBy",
+  as: "user", // alias used in your include
 });
 
 DB.TestRunnerTestCase.belongsTo(DB.TestCase, {
-  foreignKey: 'testCaseId'
-})
+  foreignKey: "testCaseId",
+});
 
 DB.TestRunner.hasMany(DB.TestRunnerTestCase, {
-  foreignKey: 'testRunnerId'
-})
+  foreignKey: "testRunnerId",
+});
 
 DB.TestRunner.belongsTo(DB.Users, {
-  foreignKey: 'createdBy'
-})
+  foreignKey: "createdBy",
+});
 
 DB.TestRunnerResult.belongsTo(DB.TestRunner, {
-  foreignKey: 'testRunnerId'
-})
+  foreignKey: "testRunnerId",
+});
 
 DB.Users.hasMany(DB.Projects, {
-  foreignKey: 'createdBy',
-  as: 'projects',
-})
+  foreignKey: "createdBy",
+  as: "projects",
+});
 DB.TestCaseImage.belongsTo(DB.TestCase, {
-  foreignKey: 'testCaseId',
-  as: 'testCase',
+  foreignKey: "testCaseId",
+  as: "testCase",
 });
 
 DB.TestCase.hasMany(DB.TestCaseImage, {
-  foreignKey: 'testCaseId',
-  as: 'testCaseImages',
+  foreignKey: "testCaseId",
+  as: "testCaseImages",
 });
 
 export default DB;
