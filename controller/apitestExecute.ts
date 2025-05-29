@@ -2,9 +2,10 @@ import { Request, Response } from "express";
 import { CreateTestRunnerResultRequest, createTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
 import { Op, Sequelize } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
-import { _statuscode, createUniqueIdentifier } from "./../utils/helper";
+import { _statuscode, createUniqueIdentifier, SortOrder } from "./../utils/helper";
 import { handleError, handleSuccess } from "./../utils/responseHandler";
 import models from "./../models"
+import { getPagination, getPaginationData } from "./../utils/pagination";
 
 export const createTestRunner = async (
     req: Request<{}, {}, TestRunnerRequest>,
@@ -727,7 +728,26 @@ export const getTestRunnerResult = async (
 ) => {
     try {
         const { projectId } = req.params;
+        const { page, size, search } = req.query;
+        const { limit, offset } = getPagination(+page, +size);
         // Validate input
+
+        let whereCondition = { projectId: +projectId, deletedAt: null };
+        let testRunnerInclude: any = {
+            model: models.TestRunner,
+            attributes: ['id', 'name', 'uniqueIdentifier'],
+        };
+
+        if (typeof search === "string" && search.trim() !== "") {
+            const searchLower = `%${search.toLowerCase()}%`;
+            testRunnerInclude.where = {
+                [Op.or]: [
+                    { name: { [Op.iLike]: searchLower } },
+                    { uniqueIdentifier: { [Op.iLike]: searchLower } },
+                ],
+            };
+        }
+
         const project = await models.Projects.findOne({
             where: {
                 id: projectId,
@@ -747,21 +767,19 @@ export const getTestRunnerResult = async (
         }
 
         // Check if test runner exists
-
-        const result = await models.TestRunnerResult.findAll({
-            where: { projectId: +projectId, deletedAt: null },
-            include: [
-                {
-                    model: await models.TestRunner,
-                    attributes: ['id', 'name', 'uniqueIdentifier'],
-                },
-            ],
+        let orderby: any = [["createdAt", SortOrder.DESC]];
+        const result = await models.TestRunnerResult.findAndCountAll({
+            where: whereCondition,
+            include: [testRunnerInclude],
+            limit,
+            offset,
+            order: orderby,
         });
 
         return handleSuccess(
             res,
             'Test runner result created successfully',
-            result,
+            getPaginationData({ ...result }, +page, limit),
             {},
             _statuscode.OK,
             'Create TestRunnerResult'

@@ -184,6 +184,7 @@ export const updateUser = async (req: Request, res: Response) => {
       planType,
       oldEmail,
       roleId,
+      email,
     } = req.body;
 
     let whereCondition: any = {
@@ -233,13 +234,43 @@ export const updateUser = async (req: Request, res: Response) => {
       );
 
       userToUpdate.email = req.body.email;
-      await userToUpdate.save();
+
+      const isEmailExist = await models.Users.findOne({
+        where: {
+          email: userToUpdate.email,
+          deletedAt: null,
+        },
+      });
+
+      if (isEmailExist) {
+        return handleError(
+          res,
+          "Email Already Exists",
+          req.body,
+          {},
+          _statuscode.NOT_FOUND,
+          "Email Already Exists"
+        );
+      }
+
       const result = await sendVerificationEmail(userToUpdate);
 
       userToUpdate.isVerified = false;
       userToUpdate.verificationToken = result.confirmEmailToken;
       userToUpdate.verificationTokenExpiry =
         result.verificationTokenExpiryHours;
+
+      if (email && oldEmail !== userToUpdate.email) {
+        userToUpdate.email = email;
+        const log = await models.AuditTrail.create({
+          actionType: "changeEmail",
+          actionMadeBy: req.user.id,
+          actionTakenFor: userToUpdate.id,
+          oldEmail: oldEmail,
+          newEmail: req.body.email,
+          actionReason: "User email update",
+        });
+      }
     }
 
     // Authorization Logic
