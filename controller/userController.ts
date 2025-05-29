@@ -49,6 +49,7 @@ export const createUser = async (req: Request, res: Response) => {
       companyName,
       industry,
       planType,
+      roleId,
     } = req.body;
 
     const existingUser = await models.Users.findOne({
@@ -98,7 +99,7 @@ export const createUser = async (req: Request, res: Response) => {
       email,
       phoneNumber,
       password: hashedPassword,
-      roleId: 0,
+      roleId: roleId,
       userType: userType,
       clientId,
       verificationToken: confirmEmailToken,
@@ -181,6 +182,9 @@ export const updateUser = async (req: Request, res: Response) => {
       companyName,
       industry,
       planType,
+      oldEmail,
+      roleId,
+      email,
     } = req.body;
 
     let whereCondition: any = {
@@ -200,7 +204,7 @@ export const updateUser = async (req: Request, res: Response) => {
 
     const userToUpdate = await models.Users.findOne({
       where: {
-        id, // or id: someVariable
+        id,
         ...whereCondition,
       },
     });
@@ -215,6 +219,58 @@ export const updateUser = async (req: Request, res: Response) => {
         _statuscode.BAD_REQUEST,
         "User not found"
       );
+    }
+
+    if (oldEmail && req.body.email && req.body.email !== oldEmail) {
+      sendEmail(
+        mails.USER_EMAIL_CHANGED,
+        {
+          firstname: userToUpdate.firstName,
+          oldEmail,
+          new_email: req.body.email,
+          email: oldEmail,
+        },
+        mailsSubject.EMAIL_CHANGED
+      );
+
+      userToUpdate.email = req.body.email;
+
+      const isEmailExist = await models.Users.findOne({
+        where: {
+          email: userToUpdate.email,
+          deletedAt: null,
+        },
+      });
+
+      if (isEmailExist) {
+        return handleError(
+          res,
+          CONSTANT.USER.USER_EMAIL_ALREADY_EXIST,
+          req.body,
+          {},
+          _statuscode.NOT_FOUND,
+          CONSTANT.USER.USER_EMAIL_ALREADY_EXIST
+        );
+      }
+
+      const result = await sendVerificationEmail(userToUpdate);
+
+      userToUpdate.isVerified = false;
+      userToUpdate.verificationToken = result.confirmEmailToken;
+      userToUpdate.verificationTokenExpiry =
+        result.verificationTokenExpiryHours;
+
+      if (email && oldEmail !== userToUpdate.email) {
+        userToUpdate.email = email;
+        const log = await models.AuditTrail.create({
+          actionType: "changeEmail",
+          actionMadeBy: req.user.id,
+          actionTakenFor: userToUpdate.id,
+          oldEmail: oldEmail,
+          newEmail: req.body.email,
+          actionReason: "User email update",
+        });
+      }
     }
 
     // Authorization Logic
@@ -254,7 +310,7 @@ export const updateUser = async (req: Request, res: Response) => {
     if (companyName) userToUpdate.companyName = companyName;
     if (industry) userToUpdate.industry = industry;
     if (planType) userToUpdate.planType = planType;
-
+    if (roleId) userToUpdate.roleId = roleId;
     // Save update
     await userToUpdate.save();
 
@@ -559,15 +615,22 @@ export const getAllUsers = async (
       req.query;
     const { limit, offset } = getPagination(+page, +size);
 
-    let whereCondition: {
-      deletedAt: null;
-      userType: UserTypes;
-      client_id?: string;
-      id?: number[];
-    } = {
+    let whereCondition: any = {
       deletedAt: null,
-      userType: userType ?? "client_admin",
     };
+
+    if (userType) {
+      const types = Array.isArray(userType)
+        ? userType
+        : typeof userType === "string"
+        ? userType.split(",")
+        : [];
+      whereCondition.userType = {
+        [Op.in]: types.length > 0 ? types : [USERTYPES.CLIENT_ADMIN],
+      };
+    } else {
+      whereCondition.userType = USERTYPES.CLIENT_ADMIN;
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(
@@ -595,7 +658,10 @@ export const getAllUsers = async (
       orderby = [[sortByString, sortOrderString]];
     }
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    if (
+      req.user.userType === USERTYPES.CLIENT_ADMIN ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
       whereCondition.client_id = req.user.id;
     }
     const clientId = req.query.clientId;
@@ -994,7 +1060,7 @@ export const getAllTags = async (
 
 export const sendSignUpLink = async (req: Request, res: Response) => {
   try {
-    const { email, planType } = req.body;
+    const { email, planType, userType, roleId } = req.body;
 
     const existingUser = await models.Users.findOne({
       where: { email, deletedAt: null },
@@ -1016,10 +1082,13 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     );
 
     const tokenExpiry = new Date();
-
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
-    const encodedToken = encodeSignupData(email, planType);
+    const finalUserType = userType || USERTYPES.CLIENT_ADMIN;
+
+    const encodedToken = roleId
+      ? encodeSignupData(email, planType, finalUserType, roleId)
+      : encodeSignupData(email, planType);
     const signupLink = `${
       process.env.FRONTED_BASE_URL
     }/invite/${encodeURIComponent(encodedToken)}`;
@@ -1028,29 +1097,32 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       email: email,
       password: "",
       companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
-      userType: USERTYPES.CLIENT_ADMIN,
+      userType: finalUserType,
+      roleId: roleId || null,
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
     });
 
-    for (const role of rolesToCreate) {
-      const createRole = await models.Roles.create({
-        name: role.name,
-        description: role.description,
-        slug: role.name.replace(/\s+/g, "_").toLowerCase(),
-        displayRegister: false,
-        displayLogin: false,
-        createdBy: result.id,
-      });     
-      await assignPermissionsToSingleRole(createRole.id, createRole.slug);
+    if (!userType || !roleId) {
+      for (const role of rolesToCreate) {
+        const createRole = await models.Roles.create({
+          name: role.name,
+          description: role.description,
+          slug: role.name.replace(/\s+/g, "_").toLowerCase(),
+          displayRegister: false,
+          displayLogin: false,
+          createdBy: result.id,
+        });
+        await assignPermissionsToSingleRole(createRole.id, createRole.slug);
+      }
     }
 
     const clientIdentify = await createUniqueIdentifier(
-      result.userType,
+      finalUserType,
       result.id
     );
     result.uniqueIdentifier = clientIdentify;
-    result.save();
+    await result.save();
 
     // Send email with the link
     await sendEmail(

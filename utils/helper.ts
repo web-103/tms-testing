@@ -18,6 +18,7 @@ export enum stringEnum {
   "client_admin" = "CLID",
   "project" = "PRID",
   "test_runner" = "TR",
+  "admin"= "AD"
 }
 
 export const _statuscode: Record<string, number> = {
@@ -240,8 +241,16 @@ export const generateOrderBy = async ({
   return [[sortBy, sortOrder]];
 };
 
-export const encodeSignupData = (email: string, planType: string) => {
-  const payload = JSON.stringify({ email, planType });
-  return Buffer.from(payload).toString("base64");
-};
+export const encodeSignupData = (
+  email: string,
+  planType: string,
+  userType?: string,
+  roleId?: string
+) => {
+  const payload: any = { email, planType };
 
+  if (userType) payload.userType = userType;
+  if (roleId) payload.roleId = roleId;
+
+  return Buffer.from(JSON.stringify(payload)).toString("base64");
+};
