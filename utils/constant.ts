@@ -129,7 +129,8 @@ export const CONSTANT = {
     ROLE_ALREADY_ASSIGNED: "Role Is alerady assigned to the user.",
   },
   USER: {
-    USER_DEFAULT_COMPANY_NAME: "Unknown Comapany",
+    USER_DEFAULT_COMPANY_NAME: "--",
+    USER_DEFAULT_NAME: "--",
     USER_ALREADY_EXISTS: "A user with this email already exists.",
     USER_CREATION_SUCCESS: "User created successfully.",
     USER_CREATION_FAILED: "Failed to create the user. Please try again.",
