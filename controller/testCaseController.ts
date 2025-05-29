@@ -363,7 +363,6 @@ export const listTestCasesWithProjectId = async (
       order: [["createdAt", SortOrder.DESC]],
       limit,
       offset,
-      logging: true,
     });
 
     handleSuccess(

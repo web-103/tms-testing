@@ -669,7 +669,6 @@ export const createTestRunnerResult = async (
             where: {
                 testRunnerId,
                 deletedAt: null,
-                testCaseStatus: { [Op.in]: [TestCaseStatus.PASS, TestCaseStatus.FAIL] },
             },
         });
 

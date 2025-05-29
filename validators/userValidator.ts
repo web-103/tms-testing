@@ -50,10 +50,8 @@ export const globalValidationSchema = {
     "string.empty": "companyName  is required",
     "any.required": "companyName is required",
   }),
-  industry: Joi.string().optional().messages({
+  industry: Joi.string().allow("").optional().messages({
     "string.base": "industry must be a string",
-    "string.empty": "industry is required",
-    "any.required": "industryis required",
   }),
   planType: Joi.string().optional().messages({
     "string.base": "planType a string",
