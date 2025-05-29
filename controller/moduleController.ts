@@ -46,6 +46,7 @@ export const createModule = async (
         projectId: +projectId,
         deletedAt: null,
       },
+      order: [["id", "DESC"]],
     });
 
     const normalizedName = name.toLowerCase();
@@ -86,7 +87,9 @@ export const createModule = async (
       moduleIdentifier: tempName,
     });
 
-    const finalName = `${initials}-M-${projectCount.count + 1}`;
+    const splitting = await projectCount.rows[0].moduleIdentifier.split("-");
+
+    const finalName = `${initials}-M-${+splitting[splitting.length - 1] + 1}`;
 
     result.moduleIdentifier = finalName;
     await result.save();
