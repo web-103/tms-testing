@@ -322,6 +322,7 @@ export const updateUser = async (req: Request, res: Response) => {
 export const deleteUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    const io = req.app.locals.io;
 
     const whereCondition: any = {
       id,
@@ -342,6 +343,31 @@ export const deleteUser = async (req: Request, res: Response) => {
       );
     }
 
+    if (user.userType === USERTYPES.CLIENT_ADMIN) {
+      const usersToDelete = await models.Users.findAll({
+        where: {
+          clientId: id,
+          deletedAt: null,
+        },
+      });
+
+      await models.Users.update(
+        { deletedAt: new Date() },
+        {
+          where: {
+            clientId: id,
+            deletedAt: null,
+          },
+        }
+      );
+
+      usersToDelete.forEach((user) => {
+        if (user.socketId) {
+          io.to(user.socketId).emit("unauthorised", { logout: true });
+        }
+      });
+    }
+
     await models.Users.update(
       {
         deletedAt: new Date(),
@@ -352,6 +378,8 @@ export const deleteUser = async (req: Request, res: Response) => {
         },
       }
     );
+
+    io.to(user.socketId).emit("unauthorised", { logout: true });
 
     handleSuccess(
       res,
@@ -1061,7 +1089,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
         displayRegister: false,
         displayLogin: false,
         createdBy: result.id,
-      });     
+      });
       await assignPermissionsToSingleRole(createRole.id, createRole.slug);
     }
 
@@ -1282,4 +1310,31 @@ const assignPermissionsToSingleRole = async (role_id: number, slug: string) => {
     roleId: role_id,
     permissionIds: allPermissionIds,
   });
+};
+
+/**
+ * Updates the socketId for a given user.
+ *
+ * @param {string} socketId - The Socket.IO ID to associate with the user.
+ * @param {number|string} userId - The ID of the user to update.
+ * @returns {Promise<void>}
+ */
+export const addSocketIdToUser = async (socketId: string, userId: number) => {
+  if (!socketId || !userId) {
+    console.error("Missing socketId or userId.");
+    return;
+  }
+
+  try {
+    await models.Users.update(
+      {
+        socketId: socketId,
+      },
+      {
+        where: { id: userId },
+      }
+    );
+  } catch (error) {
+    console.error("Failed to update socketId for user:", error);
+  }
 };

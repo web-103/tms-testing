@@ -19,6 +19,7 @@ export interface IUser extends BaseModelAttributes {
   userType?: string | null;
   companyName?: string;
   industry?: string | null;
+  socketId?: string | null;
   planType?: PlanTypes | null;
 }
 
