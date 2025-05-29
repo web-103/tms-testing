@@ -49,6 +49,7 @@ export const createUser = async (req: Request, res: Response) => {
       companyName,
       industry,
       planType,
+      roleId,
     } = req.body;
 
     const existingUser = await models.Users.findOne({
@@ -98,7 +99,7 @@ export const createUser = async (req: Request, res: Response) => {
       email,
       phoneNumber,
       password: hashedPassword,
-      roleId: 0,
+      roleId: roleId,
       userType: userType,
       clientId,
       verificationToken: confirmEmailToken,
@@ -181,6 +182,8 @@ export const updateUser = async (req: Request, res: Response) => {
       companyName,
       industry,
       planType,
+      oldEmail,
+      roleId,
     } = req.body;
 
     let whereCondition: any = {
@@ -200,7 +203,7 @@ export const updateUser = async (req: Request, res: Response) => {
 
     const userToUpdate = await models.Users.findOne({
       where: {
-        id, // or id: someVariable
+        id,
         ...whereCondition,
       },
     });
@@ -215,6 +218,28 @@ export const updateUser = async (req: Request, res: Response) => {
         _statuscode.BAD_REQUEST,
         "User not found"
       );
+    }
+
+    if (oldEmail && req.body.email && req.body.email !== oldEmail) {
+      sendEmail(
+        mails.USER_EMAIL_CHANGED,
+        {
+          firstname: userToUpdate.firstName,
+          oldEmail,
+          new_email: req.body.email,
+          email: oldEmail,
+        },
+        mailsSubject.EMAIL_CHANGED
+      );
+
+      userToUpdate.email = req.body.email;
+      await userToUpdate.save();
+      const result = await sendVerificationEmail(userToUpdate);
+
+      userToUpdate.isVerified = false;
+      userToUpdate.verificationToken = result.confirmEmailToken;
+      userToUpdate.verificationTokenExpiry =
+        result.verificationTokenExpiryHours;
     }
 
     // Authorization Logic
@@ -254,7 +279,7 @@ export const updateUser = async (req: Request, res: Response) => {
     if (companyName) userToUpdate.companyName = companyName;
     if (industry) userToUpdate.industry = industry;
     if (planType) userToUpdate.planType = planType;
-
+    if (roleId) userToUpdate.roleId = roleId;
     // Save update
     await userToUpdate.save();
 
