@@ -327,7 +327,7 @@ export const updateUser = async (req: Request, res: Response) => {
     }
 
     if (companyName) userToUpdate.companyName = companyName;
-    if (industry) userToUpdate.industry = industry;
+    if (industry !== undefined) userToUpdate.industry = industry;
     if (planType) userToUpdate.planType = planType;
     if (roleId) userToUpdate.roleId = roleId;
     // Save update
