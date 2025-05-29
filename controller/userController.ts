@@ -881,45 +881,26 @@ export const generateQAReport = async (req: Request, res: Response) => {
 
     const enrichedQaData = await Promise.all(
       findQa.map(async (qa) => {
-        const baseCondition: any = {
-          deletedAt: null,
-          assignUser: {
-            [Op.contains]: [qa.id],
+        const projects = await models.Projects.findAll({
+          where: {
+            deletedAt: null,
+            assignUser: { [Op.contains]: [qa.id] },
+            ...(req.user.userType !== USERTYPES.SUPER_ADMIN && {
+              createdBy: req.user.id,
+            }),
           },
-        };
-
-        if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
-          baseCondition.createdBy = req.user.id;
-        }
-
-        const projectCount = await models.Projects.count({
-          where: baseCondition,
+          attributes: ["id"],
+          raw: true,
         });
 
-        const whereCondition =
-          req.user.userType === USERTYPES.SUPER_ADMIN
-            ? { deletedAt: null }
-            : {
-                deletedAt: null,
-                ...commonProjectQuery(req.user.id),
-              };
+        const projectIds = projects.map((proj) => proj.id);
 
         const testCases = await models.TestCase.findAll({
           where: {
             deletedAt: null,
-            createdBy: req.user.id,
-            testCaseType: {
-              [Op.in]: ["MANUAL", "AI"],
-            },
+            projectId: { [Op.in]: projectIds },
+            testCaseType: { [Op.in]: ["MANUAL", "AI"] },
           },
-          include: [
-            {
-              model: models.Projects,
-              as: "projects",
-              required: true,
-              where: baseCondition,
-            },
-          ],
           attributes: ["testCaseType"],
           raw: true,
         });
@@ -931,15 +912,27 @@ export const generateQAReport = async (req: Request, res: Response) => {
           (tc) => tc.testCaseType === "AI"
         ).length;
 
+        const collections = await models.Collections.findAll({
+          where: {
+            deletedAt: null,
+            projectId: { [Op.in]: projectIds },
+          },
+          attributes: ["id"],
+          raw: true,
+        });
+        const collectionIds = collections.map((col) => col.id);
+
         const apirunCount = await models.ApiRequest.count({
           where: {
             deletedAt: null,
-            createdBy: req.user.id,
+            isSave: true,
+            collectionId: { [Op.in]: collectionIds },
           },
         });
+
         return {
           ...qa,
-          projectCount,
+          projectCount: projectIds.length,
           testCaseManualCount,
           testCaseAICount,
           apirunCount,

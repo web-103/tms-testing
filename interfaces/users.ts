@@ -49,5 +49,5 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   planType?: PlanTypes | null;
 }
 
-export type UserTypes = "super_admin" | "client_admin" | "qa_user";
+export type UserTypes = "super_admin" | "client_admin" | "qa_user" | 'admin';
 export type PlanTypes = "free" | "paid";
