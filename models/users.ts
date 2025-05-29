@@ -59,7 +59,7 @@ export default function (sequelize: Sequelize): typeof UserModel {
         },
       },
       userType:{ 
-        type: DataTypes.ENUM('super_admin', 'client_admin', 'qa_user'),
+        type: DataTypes.ENUM('super_admin', 'client_admin', 'qa_user','admin'),
         allowNull: true,
         field: "user_type",
       },
