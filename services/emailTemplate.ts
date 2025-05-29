@@ -312,10 +312,68 @@ export const mails = {
     </table>
   </body>
 </html>`,
+
+
+  USER_EMAIL_CHANGED: `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Your Email Has Been Changed</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f6f8; font-family:'Cascadia Mono', monospace; color:#333;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+      <tr>
+        <td align="center" style="padding:40px 20px;">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:700px; background:#fff; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,0.05); overflow:hidden;">
+            <tr>
+              <td style="padding:32px 24px;">
+                <p style="font-size:14pt; line-height:1.6; margin:0 0 16px;">
+                  <strong>Hello {{firstname}},</strong>
+                </p>
+                <p style="font-size:13pt; line-height:1.6; margin:0 0 24px;">
+                  This is a confirmation that your email address associated with your <strong>TMS ONE</strong> account has been successfully changed to:
+                </p>
+                <p style="font-size:13pt; line-height:1.6; color:#0078d4; font-weight:bold; margin:0 0 24px; word-break: break-word;">
+                  {{new_email}}
+                </p>
+                <p style="font-size:13pt; line-height:1.6; margin:0 0 24px;">
+                  If you did not make this change or if you believe an unauthorized person accessed your account, please contact our support team immediately:
+                </p>
+                <p style="font-size:13pt; line-height:1.6; margin:0 0 30px;">
+                  ✉️ <a href="mailto:support@tmsone.app" style="color:#0078d4; text-decoration:none;">support@tmsone.app</a>
+                </p>
+                <p style="font-size:13pt; line-height:1.6; margin:0;">
+                  Thank you for using <strong>TMS ONE</strong> — your intelligent Test Management Suite.<br />
+                  <br />
+                  Best regards,<br />
+                  <strong>The TMS ONE Team</strong> – Powered by <strong>IHOQ</strong>
+                </p>
+                <p style="font-size:13pt; line-height:1.6; margin-top: 30px;">
+                  🌐 <a href="https://www.testmanagementsuite.com" style="color:#0078d4; text-decoration:none;">www.testmanagementsuite.com</a> |
+                  ✉️ <a href="mailto:support@tmsone.app" style="color:#0078d4; text-decoration:none;">support@tmsone.app</a>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center">
+                <span style="padding:16px; border-top:2px solid #88888863; display:block; font-size:11px; line-height:1.4; max-width:640px; margin:0 auto; color:#666;">
+                  This message, including any attachments, is confidential and intended solely for the use of the individual or entity it addresses. If you are not the intended recipient, please delete this email and notify the sender immediately. Unauthorized distribution, disclosure, or copying of this communication is strictly prohibited.
+                </span>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
+`,
 };
 export const mailsSubject = {
   FORGOT_PASSWORD: "TMS ONE – Password Reset Request",
   VERIFY_MAIL: "Verify Your TMS ONE Account",
   SET_PASSWORD: "You're Invited to Join TMS ONE",
-  USER_INVITE:"You've been invited to join TMS ONE"
+  USER_INVITE:"You've been invited to join TMS ONE",
+  EMAIL_CHANGED:"Your Email Has been changed"
 };
