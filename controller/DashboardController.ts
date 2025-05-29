@@ -3,7 +3,7 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
 import { Op } from "sequelize";
-import { PROJECT, USERTYPES } from "../utils/constant";
+import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
 import { commonProjectQuery } from "./../services/commonQueryServices";
 
 export const getDashboardCounts = async (req: Request, res: Response) => {
@@ -162,7 +162,7 @@ export const getDashboardProjectCounts = async (
         projectId: projectId,
 
         testCaseType: {
-          [Op.in]: ["MANUAL", "AI"],
+          [Op.in]: ["MANUAL", "AI", "IMPORTED"],
         },
       },
       include: [
@@ -183,7 +183,7 @@ export const getDashboardProjectCounts = async (
     const totalApiCount = await models.ApiRequest.count({
       where: {
         deletedAt: null,
-        isSave: true
+        isSave: true,
       },
       include: [
         {
@@ -206,14 +206,18 @@ export const getDashboardProjectCounts = async (
           ],
           required: true,
         },
-      ]
+      ],
     });
 
     const testcasemanualcount = testCases.filter(
-      (tc) => tc.testCaseType === "MANUAL"
+      (tc) => tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL
     ).length;
     const testcaseaicount = testCases.filter(
-      (tc) => tc.testCaseType === "AI"
+      (tc) => tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI
+    ).length;
+    const testcaseimportedcount = testCases.filter(
+      (tc) =>
+        tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED
     ).length;
     return handleSuccess(
       res,
@@ -225,6 +229,7 @@ export const getDashboardProjectCounts = async (
         testCaseManualCount: Number(testcasemanualcount || 0),
         testCaseAiCount: Number(testcaseaicount || 0),
         totalApiCount: Number(totalApiCount || 0),
+        testcaseimportedcount: Number(testcaseimportedcount || 0),
       },
       {},
       _statuscode.SUCCESS,
