@@ -3,7 +3,7 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.addColumn("users", "socketId", {
+    await queryInterface.addColumn("users", "socket_id", {
       type: Sequelize.STRING,
       allowNull: true,
       defaultValue: null,

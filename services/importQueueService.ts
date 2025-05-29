@@ -211,13 +211,11 @@ class ImportQueue {
         whereCondition.createdBy = user.clientId;
       }
       if (user.userType === USERTYPES.CLIENT_ADMIN) {
-        whereCondition.createdBy = user.id;
+        whereCondition.createdBy = userId;
       }
 
       tag = await models.Tags.findOne({
-        where: {
-          createdBy: user.clientId,
-        },
+        where: whereCondition,
       });
 
       if (!tag) {

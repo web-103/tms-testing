@@ -270,7 +270,12 @@ export const updateUser = async (req: Request, res: Response) => {
         const io = req.app.locals.io;
         if (userToUpdate.socketId) {
           io.to(userToUpdate.socketId).emit("unauthorised", {
-            message: `Your email has been updated from ${oldEmail} to ${email} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`,
+            data: {
+              eventType: "email_changed",
+              email,
+              oldEmail,
+              changedBy: `${loggedInUser.firstName} ${loggedInUser.lastName}`,
+            },
             logout: true,
           });
         }
@@ -322,7 +327,7 @@ export const updateUser = async (req: Request, res: Response) => {
     }
 
     if (companyName) userToUpdate.companyName = companyName;
-    if (industry) userToUpdate.industry = industry;
+    if (industry !== undefined) userToUpdate.industry = industry;
     if (planType) userToUpdate.planType = planType;
     if (roleId) userToUpdate.roleId = roleId;
     // Save update
@@ -393,6 +398,12 @@ export const deleteUser = async (req: Request, res: Response) => {
       );
     }
 
+    const loggedInUser = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+      },
+    });
+
     if (user.userType === USERTYPES.CLIENT_ADMIN) {
       const usersToDelete = await models.Users.findAll({
         where: {
@@ -413,7 +424,13 @@ export const deleteUser = async (req: Request, res: Response) => {
 
       usersToDelete.forEach((user) => {
         if (user.socketId) {
-          io.to(user.socketId).emit("unauthorised", { logout: true });
+          io.to(user.socketId).emit("unauthorised", {
+            logout: true,
+            data: {
+              eventType: "user_deleted",
+              deletedBy: `${loggedInUser.firstName} ${loggedInUser.lastName}`,
+            },
+          });
         }
       });
     }
@@ -429,7 +446,13 @@ export const deleteUser = async (req: Request, res: Response) => {
       }
     );
 
-    io.to(user.socketId).emit("unauthorised", { logout: true });
+    io.to(user.socketId).emit("unauthorised", {
+      logout: true,
+      data: {
+        eventType: "user_deleted",
+        deletedBy: `${loggedInUser.firstName} ${loggedInUser.lastName}`,
+      },
+    });
 
     handleSuccess(
       res,
