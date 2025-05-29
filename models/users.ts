@@ -109,6 +109,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         allowNull: true,
         field: "industry",
       },
+      socketId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "socket_id",
+        defaultValue: null,
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

@@ -192,6 +192,12 @@ export const updateUser = async (req: Request, res: Response) => {
       deletedAt: null,
     };
 
+    const loggedInUser = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+      },
+    });
+
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition = {
         [Op.or]: [{ id: req.user.id }, { clientId: req.user.id }],
@@ -261,6 +267,14 @@ export const updateUser = async (req: Request, res: Response) => {
         result.verificationTokenExpiryHours;
 
       if (email && oldEmail !== userToUpdate.email) {
+        const io = req.app.locals.io;
+        if (userToUpdate.socketId) {
+          io.to(userToUpdate.socketId).emit("unauthorised", {
+            message: `Your email has been updated from ${oldEmail} to ${email} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`,
+            logout: true,
+          });
+        }
+
         userToUpdate.email = email;
         const log = await models.AuditTrail.create({
           actionType: "changeEmail",
@@ -358,6 +372,7 @@ export const updateUser = async (req: Request, res: Response) => {
 export const deleteUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    const io = req.app.locals.io;
 
     const whereCondition: any = {
       id,
@@ -378,6 +393,31 @@ export const deleteUser = async (req: Request, res: Response) => {
       );
     }
 
+    if (user.userType === USERTYPES.CLIENT_ADMIN) {
+      const usersToDelete = await models.Users.findAll({
+        where: {
+          clientId: id,
+          deletedAt: null,
+        },
+      });
+
+      await models.Users.update(
+        { deletedAt: new Date() },
+        {
+          where: {
+            clientId: id,
+            deletedAt: null,
+          },
+        }
+      );
+
+      usersToDelete.forEach((user) => {
+        if (user.socketId) {
+          io.to(user.socketId).emit("unauthorised", { logout: true });
+        }
+      });
+    }
+
     await models.Users.update(
       {
         deletedAt: new Date(),
@@ -388,6 +428,8 @@ export const deleteUser = async (req: Request, res: Response) => {
         },
       }
     );
+
+    io.to(user.socketId).emit("unauthorised", { logout: true });
 
     handleSuccess(
       res,
@@ -1087,7 +1129,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     }/invite/${encodeURIComponent(encodedToken)}`;
 
     const result = await models.Users.create({
-      firstName:CONSTANT.USER.USER_DEFAULT_NAME,
+      firstName: CONSTANT.USER.USER_DEFAULT_NAME,
       lastName: CONSTANT.USER.USER_DEFAULT_NAME,
       email: email,
       password: "",
@@ -1096,7 +1138,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       roleId: roleId || null,
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
-      clientId: req.user.id
+      clientId: req.user.id,
     });
 
     if (!userType || !roleId) {
@@ -1330,4 +1372,31 @@ const assignPermissionsToSingleRole = async (role_id: number, slug: string) => {
     roleId: role_id,
     permissionIds: allPermissionIds,
   });
+};
+
+/**
+ * Updates the socketId for a given user.
+ *
+ * @param {string} socketId - The Socket.IO ID to associate with the user.
+ * @param {number|string} userId - The ID of the user to update.
+ * @returns {Promise<void>}
+ */
+export const addSocketIdToUser = async (socketId: string, userId: number) => {
+  if (!socketId || !userId) {
+    console.error("Missing socketId or userId.");
+    return;
+  }
+
+  try {
+    await models.Users.update(
+      {
+        socketId: socketId,
+      },
+      {
+        where: { id: userId },
+      }
+    );
+  } catch (error) {
+    console.error("Failed to update socketId for user:", error);
+  }
 };

@@ -166,9 +166,16 @@ export const listTestSuite = async (
 
     if (sortByString === "testCasesCount") {
       orderby = [[Sequelize.literal('"testCasesCount"'), sortOrderString]];
-    } else if(sortByString === "testsuiteIdentifier"){
-      orderby = [["testsuiteIdentifier", sortOrderString || SortOrder.DESC]];
-    }else if (sortByString === "name") {
+    } else if (sortByString === "testsuiteIdentifier") {
+      orderby = [
+        [
+          Sequelize.literal(
+            `CAST(REGEXP_REPLACE("testsuite_identifier", '^.*-(?=[^-]*$)', '') AS INTEGER)`
+          ),
+          sortOrderString || SortOrder.DESC,
+        ],
+      ];
+    } else if (sortByString === "name") {
       orderby = [["name", sortOrderString || SortOrder.DESC]];
     } else {
       orderby = await generateOrderBy({
@@ -246,7 +253,7 @@ export const listTestSuite = async (
             deletedAt: null,
           },
           required: false,
-                    separate: true,
+          separate: true,
           include: [
             {
               model: models.Users,

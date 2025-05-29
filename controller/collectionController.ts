@@ -335,7 +335,6 @@ export const getCollectionDetails = async (req: Request, res: Response) => {
             ],
 
             order: [["name", "ASC"]],
-            logging: true
         });
 
         return handleSuccess(
