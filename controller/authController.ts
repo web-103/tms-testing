@@ -176,6 +176,7 @@ export const login = async (
           lastName: user.lastName,
           roleId: user.roleId,
           userType: user.userType,
+          organizationId: user.organizationId
         },
       };
 

@@ -46,6 +46,11 @@ export default function (sequelize: Sequelize): typeof ProjectModel {
           key: "id",
         },
       },
+      organizationId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "organization_id",
+      },
       assignUser: {
         type: DataTypes.ARRAY(DataTypes.INTEGER),
         allowNull: true,

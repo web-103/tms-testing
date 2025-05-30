@@ -51,6 +51,7 @@ export const createProject = async (
     await models.Projects.create({
       ...body,
       createdBy: +req.user.id,
+      organizationId: req.user.organizationId,
       isArchived: true,
     });
 
@@ -88,6 +89,7 @@ export const listProjects = async (
       createdBy?: string;
       clientId?: string;
       assignUser?: string | { [key: symbol]: string[] };
+      organizationId?: string;
     } = { deletedAt: null };
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
@@ -98,6 +100,11 @@ export const listProjects = async (
         [Op.contains]: [req.user.id],
       };
     }
+
+    if (req.query.organizationId) {
+      whereCondition.organizationId = req.query.organizationId;
+    }
+
     if (req.user.userType === USERTYPES.SUPER_ADMIN && clientId) {
       whereCondition.createdBy = clientId;
     }
