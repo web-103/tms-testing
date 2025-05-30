@@ -20,6 +20,7 @@ export interface IUser extends BaseModelAttributes {
   companyName?: string;
   industry?: string | null;
   socketId?: string | null;
+  organizationId?: string | null;
   planType?: PlanTypes | null;
 }
 
@@ -48,7 +49,9 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   companyName?: string;
   industry?: string | null;
   planType?: PlanTypes | null;
+  socketId?: string | null;
+  organizationId?: string | null;
 }
 
-export type UserTypes = "super_admin" | "client_admin" | "qa_user" | 'admin';
+export type UserTypes = "super_admin" | "client_admin" | "qa_user" | "admin";
 export type PlanTypes = "free" | "paid";

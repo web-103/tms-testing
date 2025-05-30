@@ -51,11 +51,13 @@ app.use(
 const server = http.createServer(app);
 
 const io = new IOServer(server, {
+  transports: ["websocket", "polling"],
   cors: {
     origin: "*",
     methods: ["GET", "POST"],
     credentials: true,
   },
+  path: "/tms-one-api/socket.io",
 });
 
 app.locals.io = io;

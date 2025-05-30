@@ -58,8 +58,8 @@ export default function (sequelize: Sequelize): typeof UserModel {
           key: "id",
         },
       },
-      userType:{ 
-        type: DataTypes.ENUM('super_admin', 'client_admin', 'qa_user','admin'),
+      userType: {
+        type: DataTypes.ENUM("super_admin", "client_admin", "qa_user", "admin"),
         allowNull: true,
         field: "user_type",
       },
@@ -114,6 +114,11 @@ export default function (sequelize: Sequelize): typeof UserModel {
         allowNull: true,
         field: "socket_id",
         defaultValue: null,
+      },
+      organizationId: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "organization_id",
       },
       createdAt: {
         type: DataTypes.DATE,
