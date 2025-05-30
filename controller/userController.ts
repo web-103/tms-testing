@@ -27,7 +27,7 @@ import { sendEmail, sendVerificationEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
-import { Op, where } from "sequelize";
+import { Op, where, Sequelize } from "sequelize";
 import { model } from "mongoose";
 import { commonProjectQuery } from "./../services/commonQueryServices";
 
@@ -900,6 +900,45 @@ export const userList = async (
     const users = await models.Users.findAll({
       where: whereCondition,
       attributes: ["id", "firstName", "lastName"],
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
+      users,
+      {},
+      _statuscode.SUCCESS,
+      "User Dropdown"
+    );
+  } catch (error) {
+    console.error("Error Listing All Users", error);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Failed to fetch user list`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "User Dropdown"
+    );
+  }
+};
+
+export const organizationList = async (
+  req: Request<{}, {}, {}, { search?: string; userType: string }>,
+  res: Response
+) => {
+  try {
+    const whereCondition: { [key: string]: any } = {
+      deletedAt: null,
+    };
+
+    const users = await models.Users.findAll({
+      where: whereCondition,
+      attributes: [
+        "organization_id",
+        [Sequelize.fn("COUNT", Sequelize.col("id")), "userCount"],
+      ],
+      group: ["organization_id"],
     });
 
     handleSuccess(

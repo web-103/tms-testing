@@ -14,6 +14,7 @@ import {
   resendVerificationLink,
   userList,
   sendSignUpLink,
+  organizationList,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -30,6 +31,8 @@ router.get("/tags", authenticate(), getAllTags);
 router.get("/list", authenticate(), listUsers);
 
 router.get("/user-dropdown", authenticate(), userList);
+
+router.get("/organization-list", authenticate(), organizationList);
 
 router.post(
   "/create-user",
