@@ -57,7 +57,6 @@ const io = require("socket.io")(server, {
     origin: "*",
   },
   allowEIO3: true,
-  path: "/tms-one-api/socket.io",
   handlePreflightRequest: (req, res) => {
     const headers = {
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
