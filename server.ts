@@ -50,14 +50,21 @@ app.use(
 
 const server = http.createServer(app);
 
-const io = new IOServer(server, {
-  transports: ["websocket", "polling"],
+const io = require("socket.io")(server, {
+  pingInterval: 3000, // how often to ping/pong.
+  pingTimeout: 20000, // time after which the connection is considered timed-out.
   cors: {
     origin: "*",
-    methods: ["GET", "POST"],
-    credentials: true,
   },
-  path: "/tms-one-api/socket.io",
+  allowEIO3: true,
+  handlePreflightRequest: (req, res) => {
+    const headers = {
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Credentials": true,
+    };
+    res.writeHead(200, headers);
+    res.end();
+  },
 });
 
 app.locals.io = io;

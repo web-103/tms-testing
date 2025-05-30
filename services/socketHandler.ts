@@ -12,11 +12,13 @@ declare module "socket.io" {
 async function initSocket(ioInstance: IOServer): Promise<IOServer> {
   authorizeSocket(ioInstance);
 
-  ioInstance.on("connection", async (socket: Socket) => {
+  const ioData = ioInstance.of("/tms-one-api/socket.io");
+
+  ioData.on("connection", async (socket: Socket) => {
     await addSocketIdToUser(socket.id, socket?.userId);
 
     if (socket.userId) {
-      ioInstance.to(socket.id).emit("connection_success", {
+      ioData.to(socket.id).emit("connection_success", {
         message: "Socket connection established successfully",
         userId: socket.userId,
       });
