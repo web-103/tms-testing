@@ -57,6 +57,7 @@ const io = new IOServer(server, {
     methods: ["GET", "POST"],
     credentials: true,
   },
+  path: "/tms-one-api/socket.io",
 });
 
 app.locals.io = io;
