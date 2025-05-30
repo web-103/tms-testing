@@ -11,6 +11,7 @@ import { UserTypes } from "../interfaces/users";
 declare module "express-serve-static-core" {
   interface Request {
     user?: {
+      organizationId: string;
       id: string;
       email: string;
       roleId: string;
@@ -110,6 +111,7 @@ export const authenticate = () => {
         roleId: user?.roleId?.toString(),
         isAdmin: false,
         userType: user?.userType,
+        organizationId: user?.organizationId,
       };
 
       if (

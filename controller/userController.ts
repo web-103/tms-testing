@@ -109,6 +109,14 @@ export const createUser = async (req: Request, res: Response) => {
       planType,
     });
 
+    if (userType === USERTYPES.CLIENT_ADMIN) {
+      newUser.organizationId = newUser.id;
+    } else {
+      newUser.organizationId = req.user.organizationId;
+    }
+
+    await newUser.save();
+
     const confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
 
     sendEmail(
@@ -1163,6 +1171,14 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       verificationTokenExpiryHours: tokenExpiry,
       clientId: req.user.id,
     });
+
+    if (userType === USERTYPES.CLIENT_ADMIN) {
+      result.organizationId = result.id;
+    } else {
+      result.organizationId = req.user.organizationId;
+    }
+
+    await result.save();
 
     if (!userType || !roleId) {
       for (const role of rolesToCreate) {
