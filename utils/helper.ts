@@ -18,7 +18,7 @@ export enum stringEnum {
   "client_admin" = "CLID",
   "project" = "PRID",
   "test_runner" = "TR",
-  "admin"= "AD"
+  "admin" = "AD",
 }
 
 export const _statuscode: Record<string, number> = {
@@ -65,6 +65,7 @@ export const _generateToken = (user: IUserNew): string => {
       id: user.id,
       email: user.email,
       roleId: user.roleId,
+      organizationId: user.organizationId,
     },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
@@ -94,7 +95,8 @@ export const verifyPassword = async (
 
 export const generatePassword = (): string => {
   const length = 8;
-  const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const charset =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let retVal = "";
   for (let i = 0, n = charset.length; i < length; ++i) {
     retVal += charset.charAt(Math.floor(Math.random() * n));
@@ -109,27 +111,27 @@ export const createSearchCondition = <T>(
   optiontional: string = ""
 ): { [key: string]: any } => {
   const searchLower = `%${search.toLowerCase()}%`;
-  const baseConditions = searchFields.map(field => ({
-    [field]: { [Op.iLike]: searchLower }
+  const baseConditions = searchFields.map((field) => ({
+    [field]: { [Op.iLike]: searchLower },
   }));
 
   if (isUser) {
     const fullNameCondition = Sequelize.where(
       Sequelize.fn(
-        'concat',
+        "concat",
         Sequelize.col(`user.first_name`),
-        ' ',
+        " ",
         Sequelize.col(`user.last_name`)
       ),
       {
-        [Op.iLike]: searchLower
+        [Op.iLike]: searchLower,
       }
     );
 
     const uniqueIdentifierCondition = Sequelize.where(
-      Sequelize.col('user.unique_identifier'),
+      Sequelize.col("user.unique_identifier"),
       {
-        [Op.iLike]: searchLower
+        [Op.iLike]: searchLower,
       }
     );
 
@@ -137,7 +139,7 @@ export const createSearchCondition = <T>(
       [Op.or]: [
         ...baseConditions,
         fullNameCondition,
-        uniqueIdentifierCondition
+        uniqueIdentifierCondition,
       ],
     };
   } else if (optiontional) {
@@ -154,22 +156,24 @@ export const createSearchCondition = <T>(
     );
 
     const uniqueIdentifierCondition = Sequelize.where(
-      Sequelize.col('unique_identifier'),
+      Sequelize.col("unique_identifier"),
       {
-        [Op.iLike]: searchLower
+        [Op.iLike]: searchLower,
       }
-    )
+    );
 
     return {
-      [Op.or]: [...baseConditions, fullNameCondition, uniqueIdentifierCondition],
+      [Op.or]: [
+        ...baseConditions,
+        fullNameCondition,
+        uniqueIdentifierCondition,
+      ],
     };
   } else {
     return {
       [Op.or]: [...baseConditions],
     };
   }
-
-
 };
 
 export const sortByUser = async (sortByString, sortOrderString) => {
@@ -177,23 +181,25 @@ export const sortByUser = async (sortByString, sortOrderString) => {
   if (sortByString && sortOrderString) {
     if (sortByString === "fullName") {
       orderby = [
-        [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), sortOrderString]
+        [
+          Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`),
+          sortOrderString,
+        ],
       ];
     } else if (sortByString === "uniqueIdentifier") {
       orderby = [
-        [Sequelize.literal(`"user"."unique_identifier"`), sortOrderString]
+        [Sequelize.literal(`"user"."unique_identifier"`), sortOrderString],
       ];
     } else {
       orderby = [[sortByString, sortOrderString]];
     }
   }
-  return orderby
-}
+  return orderby;
+};
 
 export const createUniqueIdentifier = async (type: string, id: number) => {
   return `${stringEnum[type]}-${id}`;
 };
-
 
 interface ModelAliasMap {
   user?: any;
