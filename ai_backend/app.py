@@ -12,7 +12,7 @@ import os
 from typing import Dict, List, Optional, Union
 
 from openai import OpenAI
-from groq import Groq
+# from groq import Groq
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
@@ -45,10 +45,10 @@ app.add_middleware(
 )
 # Configure OpenAI API (or other LLM provider)
 # openai.api_key = os.getenv("OPENAI_API_KEY")
-# client = OpenAI(api_key = os.getenv("OPENAI_API_KEY"))
-client = Groq(api_key = os.getenv("GROQ_API_KEY"))
-# LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini")
-LLM_MODEL = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
+client = OpenAI(api_key = os.getenv("OPENAI_API_KEY"))
+# client = Groq(api_key = os.getenv("GROQ_API_KEY"))
+LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini")
+# LLM_MODEL = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
 
 # --- Data Models ---
 
@@ -179,11 +179,11 @@ def generate_test_code(structured_bdd: Dict, language: str = "c#") -> str:
     """
     if language == "c#" or language == "C#":
         return generate_nunit_bdd_code(structured_bdd)
-    elif language == "python":
+    elif language == "python" or language == "Python":
         return generate_pytest_bdd_code(structured_bdd)
-    elif language == "java":
+    elif language == "java" or language == "Java":
         return generate_cucumber_java_code(structured_bdd)
-    elif language == "javascript":
+    elif language == "javascript" or language == "JavaScript":
         return generate_cucumber_js_code(structured_bdd)
     else:
         raise ValueError(f"Unsupported language: {language}")
@@ -241,16 +241,164 @@ def then_{then_step[:20].lower().replace(" ", "_").replace("'", "")}(context):
     return code
 
 
+# def generate_cucumber_java_code(bdd: Dict) -> str:
+#     """Generate Cucumber Java code"""
+#     # Implementation similar to pytest but with Java syntax
+#     return "// Java code generation not implemented yet"
+
+
+# def generate_cucumber_js_code(bdd: Dict) -> str:
+#     """Generate Cucumber JavaScript code"""
+#     # Implementation similar to pytest but with JavaScript syntax
+#     return "// JavaScript code generation not implemented yet"
+
 def generate_cucumber_java_code(bdd: Dict) -> str:
     """Generate Cucumber Java code"""
-    # Implementation similar to pytest but with Java syntax
-    return "// Java code generation not implemented yet"
+    feature_name = bdd["feature"]
+    scenarios = bdd["scenarios"]
+    
+    # Create a class name from the feature name
+    class_name = ''.join(word.capitalize() for word in feature_name.split())
+    if not class_name.endswith("StepDefs"):
+        class_name += "StepDefs"
+    
+    code = f"""package stepDefinitions;
+
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.When;
+import io.cucumber.java.en.Then;
+import org.junit.Assert;
+
+public class {class_name} {{
+
+"""
+    
+    # Process each scenario to generate step definitions
+    processed_steps = set()  # To avoid duplicate step definitions
+    
+    for scenario in scenarios:
+        # Add Given steps
+        for given_step in scenario["given"]:
+            if given_step not in processed_steps:
+                # Create a valid Java method name for the step
+                method_name = given_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                # Escape quotes and special characters in the step text
+                step_text = given_step.replace("\"", "\\\"").replace("\\", "\\\\")
+                
+                code += f"""    @Given("{step_text}")
+    public void given_{method_name}() {{
+        // TODO: Implement Given step
+        throw new io.cucumber.java.PendingException();
+    }}
+
+"""
+                processed_steps.add(given_step)
+
+        # Add When steps
+        for when_step in scenario["when"]:
+            if when_step not in processed_steps:
+                # Create a valid Java method name for the step
+                method_name = when_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                # Escape quotes and special characters in the step text
+                step_text = when_step.replace("\"", "\\\"").replace("\\", "\\\\")
+                
+                code += f"""    @When("{step_text}")
+    public void when_{method_name}() {{
+        // TODO: Implement When step
+        throw new io.cucumber.java.PendingException();
+    }}
+
+"""
+                processed_steps.add(when_step)
+
+        # Add Then steps
+        for then_step in scenario["then"]:
+            if then_step not in processed_steps:
+                # Create a valid Java method name for the step
+                method_name = then_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                # Escape quotes and special characters in the step text
+                step_text = then_step.replace("\"", "\\\"").replace("\\", "\\\\")
+                
+                code += f"""    @Then("{step_text}")
+    public void then_{method_name}() {{
+        // TODO: Implement Then step
+        Assert.fail("Step not yet implemented");
+    }}
+
+"""
+                processed_steps.add(then_step)
+    
+    # Close class
+    code += "}"
+    
+    return code
 
 
 def generate_cucumber_js_code(bdd: Dict) -> str:
     """Generate Cucumber JavaScript code"""
-    # Implementation similar to pytest but with JavaScript syntax
-    return "// JavaScript code generation not implemented yet"
+    feature_name = bdd["feature"]
+    scenarios = bdd["scenarios"]
+    
+    code = f"""const {{ Given, When, Then }} = require('@cucumber/cucumber');
+const {{ expect }} = require('chai');
+
+// Feature: {feature_name}
+
+"""
+    
+    # Process each scenario to generate step definitions
+    processed_steps = set()  # To avoid duplicate step definitions
+    
+    for scenario in scenarios:
+        # Add Given steps
+        for given_step in scenario["given"]:
+            if given_step not in processed_steps:
+                # Escape quotes and special characters in the step text
+                step_text = given_step.replace("'", "\\'").replace("\"", "\\\"")
+                
+                code += f"""Given('{step_text}', function () {{
+    // TODO: Implement Given step
+    return 'pending';
+}});
+
+"""
+                processed_steps.add(given_step)
+
+        # Add When steps
+        for when_step in scenario["when"]:
+            if when_step not in processed_steps:
+                # Escape quotes and special characters in the step text
+                step_text = when_step.replace("'", "\\'").replace("\"", "\\\"")
+                
+                code += f"""When('{step_text}', function () {{
+    // TODO: Implement When step
+    return 'pending';
+}});
+
+"""
+                processed_steps.add(when_step)
+
+        # Add Then steps
+        for then_step in scenario["then"]:
+            if then_step not in processed_steps:
+                # Escape quotes and special characters in the step text
+                step_text = then_step.replace("'", "\\'").replace("\"", "\\\"")
+                
+                code += f"""Then('{step_text}', function () {{
+    // TODO: Implement Then step
+    throw new Error('Step not yet implemented');
+}});
+
+"""
+                processed_steps.add(then_step)
+    
+    return code
 
 def generate_nunit_bdd_code(bdd: Dict) -> str:
     """Generate NUnit and SpecFlow compatible C# code"""
@@ -511,18 +659,25 @@ async def generate_test_case(request: TestCaseGenerationRequest):
     try:
         # Generate prompt
         prompt = generate_test_case_prompt(request.acceptance_criteria, request.project_context, request.tags)
-        
+        # print("\n================================\n")
+        # print("Prompt:", prompt)
         # Call LLM API
-        response = client.chat.completions.create(
-            model=LLM_MODEL,
-            messages=[
-                {"role": "system", "content": "You are a QA automation expert who specializes in writing BDD test cases."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.5,
-            max_tokens=2000
-        )
-        
+        try:
+            response = client.chat.completions.create(
+                model=LLM_MODEL,
+                messages=[
+                    {"role": "system", "content": "You are a QA automation expert who specializes in writing BDD test cases."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.5,
+                max_tokens=2000
+            )
+        except Exception as ai_error:
+            logger.error(f"AI API Error: {str(ai_error)}")
+            raise HTTPException(
+                status_code=503, 
+                detail="Something went wrong while contacting the AI engine. Please try again in a few moments."
+            )
         raw_response = response.choices[0].message.content
         
         # Process response
@@ -540,7 +695,9 @@ async def generate_test_case(request: TestCaseGenerationRequest):
             "code": code,
             "raw_response": raw_response  # For debugging
         }
-    
+    except HTTPException:
+        # Re-raise HTTP exceptions (including our AI API error)
+        raise
     except Exception as e:
         logger.error(f"Error generating test case: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error generating test case: {str(e)}")
@@ -584,18 +741,25 @@ async def generate_test_structure(request: TestStructureGenerationRequest):
         
         # Generate prompt
         prompt = generate_module_structure_prompt(request.scenario_description, project_context)
-        
+        # print("\n================================\n")
+        # print("Prompt:", prompt)
         # Call LLM API
-        response = client.chat.completions.create(
-            model=LLM_MODEL,
-            messages=[
-                {"role": "system", "content": "You are a QA automation expert who specializes in designing test structures."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.7,
-            max_tokens=4000
-        )
-        
+        try: 
+            response = client.chat.completions.create(
+                model=LLM_MODEL,
+                messages=[
+                    {"role": "system", "content": "You are a QA automation expert who specializes in designing test structures."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.7,
+                max_tokens=4000
+            )
+        except Exception as ai_error:
+            logger.error(f"AI API Error: {str(ai_error)}")
+            raise HTTPException(
+                status_code=503, 
+                detail="Something went wrong while contacting the AI engine. Please try again in a few moments."
+            )
         raw_response = response.choices[0].message.content
         
         # Process response
@@ -610,7 +774,9 @@ async def generate_test_structure(request: TestStructureGenerationRequest):
         }
         
         return response_data
-    
+    except HTTPException:
+        # Re-raise HTTP exceptions (including our AI API error)
+        raise
     except Exception as e:
         logger.error(f"Error generating test structure: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error generating test structure: {str(e)}")
