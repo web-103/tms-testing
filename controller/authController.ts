@@ -24,31 +24,39 @@ import { Op } from "sequelize";
 import bcrypt from "bcryptjs";
 
 export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
-  const { firstName, lastName, email, password, companyName, industry, planType } = req.body;
+  const {
+    firstName,
+    lastName,
+    email,
+    password,
+    companyName,
+    industry,
+    planType,
+  } = req.body;
   try {
     // Hash the password
     const hashedPassword = await hashPassword(password);
 
-      const findUserType = await models.Users.findOne({
-        where: {
-          email: email,
-          deletedAt: null
-        }
-      })
+    const findUserType = await models.Users.findOne({
+      where: {
+        email: email,
+        deletedAt: null,
+      },
+    });
 
-       await models.Users.update(
-        {
-          firstName,
-          lastName,
-          password: hashedPassword,
-          roleId: 0,
-          userType: findUserType.userType, 
-          companyName,
-          industry,
-          planType,
-        },
-        { where: { email, deletedAt: null } }
-      );
+
+    await models.Users.update(
+      {
+        firstName,
+        lastName,
+        password: hashedPassword,
+        userType: findUserType.userType,
+        companyName,
+        industry,
+        planType,
+      },
+      { where: { email, deletedAt: null } }
+    );
 
     const newUser = await models.Users.findOne({ where: { email, deletedAt: null } });
       const userEmail = await sendVerificationEmail(newUser);
@@ -155,6 +163,63 @@ export const login = async (
         "Login"
       );
     }
+    const token = _generateToken(user);
+
+    
+    if (user.userType === USERTYPES.SUPER_ADMIN) {
+      const response = {
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          roleId: user.roleId,
+          userType: user.userType,
+        },
+      };
+
+      return handleSuccess(
+        res,
+        CONSTANT.AUTH.SUCCESS_USER_LOGIN,
+        response,
+        {},
+        _statuscode.SUCCESS,
+        "Login"
+      );
+    }
+    
+    const rolePermissions = await models.RolePermissions.findOne({
+      where: { roleId: user.roleId, deletedAt: null },
+      attributes: {
+        exclude: ["updatedAt", "deletedAt", "createdAt"],
+      },
+    });
+
+    if (!rolePermissions) {
+      return handleError(
+        res,
+        "No role permissions found",
+        {},
+        {},
+        404,
+        "Not Found"
+      );
+    }
+  
+    const permissions = await models.Permissions.findAll({
+      where: {
+        id: {
+          [Op.in]: rolePermissions.permissionIds,
+        },
+      },
+      attributes: ["id", "displayName", "routeName", "subModuleName"],
+    });
+
+    const role = await models.Roles.findOne({
+      where: { id: user.roleId },
+      attributes: ["id", "name", "slug"],
+    });
 
     if (!user.isVerified) {
       return handleError(
@@ -167,7 +232,6 @@ export const login = async (
       );
     }
 
-    const token = _generateToken(user);
     const response = {
       token,
       user: {
@@ -178,6 +242,7 @@ export const login = async (
         roleId: user.roleId,
         userType: user.userType,
       },
+      permissions: { permissions, role },
     };
 
     return handleSuccess(

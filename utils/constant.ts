@@ -154,7 +154,8 @@ export const CONSTANT = {
     EMAIL_VERIFICATION_SEND_SUCCESS:
       "Email Verification link has been send to your email",
     USER_ALREADY_VERIFIED: "User already verified",
-    USER_EMAIL_ALREADY_EXIST: "Email already exists"
+    USER_EMAIL_ALREADY_EXIST: "Email already exists",
+    USER_NOT_ACCEPTED_INVITATION: "User still didn't accepted the invitation"
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
