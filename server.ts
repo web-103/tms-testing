@@ -6,11 +6,13 @@ import i18n from "i18n";
 import path from "path";
 import nodemailer from "nodemailer";
 import http from "http";
-import fileUpload from 'express-fileupload';
+import fileUpload from "express-fileupload";
+import { Server as IOServer } from "socket.io";
 
 import apiRouter from "./routes";
 import { rateLimiterMiddleware } from "./middlewares/rateLimitMiddleware";
 import redisClient from "./utils/redis";
+import { initSocket } from "./services/socketHandler";
 
 const app = express(); // Create an instance of the Express application
 app.use(cors());
@@ -22,7 +24,7 @@ app.use(
     limits: {
       fileSize: 5 * 1024 * 1024, // Set file size limit to 5MB
     },
-    preserveExtension: true
+    preserveExtension: true,
   })
 );
 app.use(express.static(__dirname + "/temp"));
@@ -47,6 +49,20 @@ app.use(
 );
 
 const server = http.createServer(app);
+
+const io = new IOServer(server, {
+  transports: ["websocket", "polling"],
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+  path: "/tms-one-api/socket.io",
+});
+
+app.locals.io = io;
+
+initSocket(io);
 
 const dotenv = require("dotenv"); // Import dotenv for environment variable management
 
@@ -95,14 +111,18 @@ app.get(
 app.get(
   "/api/v1/redistest",
   rateLimiterMiddleware(),
-  async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-      const pong = await redisClient.ping();
+  async (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    const pong = await redisClient.ping();
 
-      if (pong === "PONG") {
-        res.status(200).json({ status: "Redis connected ✅" });
-      } else {
-        res.status(500).json({ status: "Redis not responding ❌" });
-      }
+    if (pong === "PONG") {
+      res.status(200).json({ status: "Redis connected ✅" });
+    } else {
+      res.status(500).json({ status: "Redis not responding ❌" });
+    }
   }
 );
 

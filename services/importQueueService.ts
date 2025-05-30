@@ -3,7 +3,7 @@ import fs from "fs";
 import { parse } from "csv-parse/sync";
 import models from "../models";
 import path from "path";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 
 interface ImportJob {
   id: string;
@@ -177,7 +177,6 @@ class ImportQueue {
       "teststep",
       "comment",
       "priority",
-      "tag",
       "expected_outcome",
       "actual_result",
     ];
@@ -187,18 +186,41 @@ class ImportQueue {
       throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
     }
 
-    // Find priority and tag
-    const [priority, tag] = await Promise.all([
-      models.TestPriority.findOne({
-        where: { value: record.priority, deletedAt: null },
-      }),
-      models.Tags.findOne({
-        where: { value: record.tag, deletedAt: null },
-      }),
-    ]);
+    const priority = await models.TestPriority.findOne({
+      where: { value: record.priority, deletedAt: null },
+    });
 
     if (!priority) {
       throw new Error("Priority not found");
+    }
+
+    // Fetch user
+    const user = await models.Users.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    let tag = null;
+    if (record.tag) {
+      let whereCondition: { value: any; deletedAt: any; createdBy?: any } = {
+        value: record.tag,
+        deletedAt: null,
+      };
+
+      if (user.userType === USERTYPES.QA) {
+        whereCondition.createdBy = user.clientId;
+      }
+      if (user.userType === USERTYPES.CLIENT_ADMIN) {
+        whereCondition.createdBy = userId;
+      }
+
+      tag = await models.Tags.findOne({
+        where: whereCondition,
+      });
+
+      if (!tag) {
+        throw new Error(`Tag "${record.tag}" not found`);
+      }
     }
 
     // Check if test case with same title already exists in this test suite
