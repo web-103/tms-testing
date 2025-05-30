@@ -59,4 +59,5 @@ export interface PaginationParams {
   moduleId?: number;
   projectId?: number;
   clientId?: string;
+  organizationId?: string
 }

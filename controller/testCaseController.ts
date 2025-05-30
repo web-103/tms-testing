@@ -174,9 +174,16 @@ export const createTestCase = async (req: Request, res: Response) => {
       createdBy: +req.user.id,
     });
 
-    const splitting = countTestCase.rows[0].testCaseIdentifier.split("-");
+    let finalName: string;
 
-    const finalName = `${initials}-TC-${+splitting[splitting.length - 1] + 1}`;
+    if (countTestCase.count === 0) {
+      finalName = `${initials}-TC-1`;
+    } else {
+      const lastIdentifier = countTestCase.rows[0].testCaseIdentifier;
+      const splitting = lastIdentifier.split("-");
+      const lastNumber = parseInt(splitting[splitting.length - 1], 10) || 0;
+      finalName = `${initials}-TC-${lastNumber + 1}`;
+    }
 
     testCase.testCaseIdentifier = finalName;
     await testCase.save();

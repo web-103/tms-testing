@@ -29,6 +29,11 @@ export default function (sequelize: Sequelize): typeof TagsModel {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
         field: "created_at",
       },
+      organizationId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "organization_id",
+      },
       createdBy: {
         type: DataTypes.BIGINT,
         allowNull: false,

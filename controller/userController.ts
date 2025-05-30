@@ -110,7 +110,7 @@ export const createUser = async (req: Request, res: Response) => {
     });
 
     if (userType === USERTYPES.CLIENT_ADMIN) {
-      newUser.organizationId = newUser.id;
+      newUser.organizationId = `ORGID-${newUser.id}`;
     } else {
       newUser.organizationId = req.user.organizationId;
     }
@@ -930,15 +930,19 @@ export const organizationList = async (
   try {
     const whereCondition: { [key: string]: any } = {
       deletedAt: null,
+        organization_id: { [Op.not]: null },
+
     };
 
     const users = await models.Users.findAll({
       where: whereCondition,
       attributes: [
         "organization_id",
+        "firstName",
+        "lastName",
         [Sequelize.fn("COUNT", Sequelize.col("id")), "userCount"],
       ],
-      group: ["organization_id"],
+      group: ["organization_id", "firstName", "lastName"], // Include all non-aggregated fields here
     });
 
     handleSuccess(
@@ -1212,7 +1216,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     });
 
     if (userType === USERTYPES.CLIENT_ADMIN) {
-      result.organizationId = result.id;
+      result.organizationId = `ORGID-${result.id}`;
     } else {
       result.organizationId = req.user.organizationId;
     }

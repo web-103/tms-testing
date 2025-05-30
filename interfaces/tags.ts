@@ -6,6 +6,8 @@ export interface ITags extends BaseModelAttributes {
   slug: string;
   value: string;
   createdBy: number;
+  organizationId: string;
+
 }
 
 export type TagsAttributes = Optional<ITags, "id">;
@@ -22,4 +24,5 @@ export class TagsModel
   updatedAt: Date | null;
   value: string | null;
   createdBy: number | null;
+  organizationId: string;
 }

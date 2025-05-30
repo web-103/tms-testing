@@ -87,9 +87,16 @@ export const createModule = async (
       moduleIdentifier: tempName,
     });
 
-    const splitting = await projectCount.rows[0].moduleIdentifier.split("-");
+    let finalName: string;
 
-    const finalName = `${initials}-M-${+splitting[splitting.length - 1] + 1}`;
+    if (projectCount.count === 0) {
+      finalName = `${initials}-M-1`;
+    } else {
+      const lastIdentifier = projectCount.rows[0].moduleIdentifier;
+      const splitting = lastIdentifier.split("-");
+      const lastNumber = parseInt(splitting[splitting.length - 1], 10) || 0;
+      finalName = `${initials}-M-${lastNumber + 1}`;
+    }
 
     result.moduleIdentifier = finalName;
     await result.save();

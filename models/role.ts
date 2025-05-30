@@ -26,6 +26,11 @@ export default function (sequelize: Sequelize): typeof RoleModel {
         type: DataTypes.STRING(50),
         allowNull: false,
       },
+      organizationId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "organization_id",
+      },
       createdBy: {
         type: DataTypes.BIGINT,
         allowNull: true,
