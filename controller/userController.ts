@@ -1288,6 +1288,16 @@ export const resendVerificationLink = async (req: Request, res: Response) => {
       },
     });
 
+    if (!user.password) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_ACCEPTED_INVITATION,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        CONSTANT.USER.USER_NOT_ACCEPTED_INVITATION
+      );
+    }
     if (!user) {
       return handleError(
         res,

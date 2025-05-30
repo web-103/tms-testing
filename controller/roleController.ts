@@ -73,6 +73,7 @@ export const getRoles = async (
 
     let whereCondition: { [key: string]: any } = {
       deletedAt: null,
+      createdBy: req.user.id,
     };
 
     if (typeof search === "string" && search.trim() !== "") {
@@ -85,9 +86,7 @@ export const getRoles = async (
         ...searchValue,
       };
     }
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.createdBy = req.user.id;
-    }
+
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
@@ -137,11 +136,8 @@ export const getRoles = async (
 export const listRoles = async (req: Request, res: Response) => {
   const whereCondition: { [key: string]: any } = {
     deletedAt: null,
+    createdBy: req.user.id,
   };
-
-  if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-    whereCondition.createdBy = req.user.id;
-  }
 
   const roles = await models.Roles.findAll({
     where: whereCondition,
