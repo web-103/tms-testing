@@ -47,7 +47,7 @@ export const _upload = async (filePath: any): Promise<UploadResult> => {
     const imagePath = path.join(__dirname, `../temp_upload`);
     fs.mkdirSync(imagePath, { recursive: true });
 
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.NODE_ENV !== "development") {
       // Development environment: Save file locally
       const localFilePath = path.join(
         __dirname,
@@ -89,7 +89,8 @@ export const _upload = async (filePath: any): Promise<UploadResult> => {
               Bucket: process.env.BUCKET_NAME as string,
               Key: `profile/${fileName}.${extension}`,
               Body: data,
-              ContentType: "image/*",
+              ContentType: sampleFile.mimetype,
+              ACL: 'public-read', 
             };
 
             s3Instance.putObject(s3Params, (err, rese) => {
@@ -102,7 +103,7 @@ export const _upload = async (filePath: any): Promise<UploadResult> => {
               } else {
                 resolve({
                   status: 1,
-                  rese: `${process.env.AWS_S3_URL}/${fileName}.${extension}`,
+                  rese: `${process.env.AWS_S3_URL}/profile/${fileName}.${extension}`,
                   name: `${fileName}.${extension}`,
                   extension: fileExtension,
                 });

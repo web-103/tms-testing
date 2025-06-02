@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { Op, Sequelize } from "sequelize";
 import { IUser as IUserNew } from "../interfaces/users";
+import { USERTYPES } from "./constant";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -259,4 +260,15 @@ export const encodeSignupData = (
   if (roleId) payload.roleId = roleId;
 
   return Buffer.from(JSON.stringify(payload)).toString("base64");
+};
+
+export const assignOrganizationId = (
+  user: { userType: string; organizationId?: string },
+  target: { id: string | number; organizationId?: string }
+) => {
+  if (user.userType === USERTYPES.CLIENT_ADMIN) {
+    target.organizationId = `ORGID-${target.id}`;
+  } else {
+    target.organizationId = user.organizationId;
+  }
 };

@@ -24,6 +24,7 @@ import { col, fn, Op, where } from "sequelize";
 import { UploadedFile } from "express-fileupload";
 import axios from "axios";
 import { commonProjectQuery } from "./../services/commonQueryServices";
+import { _upload } from "../utils/fileUpload";
 
 declare global {
   namespace Express {
@@ -63,8 +64,9 @@ export const handleTestCaseAttachments = async (
     const fileName = `${Date.now()}-${file.name}`;
     const filePath = path.join(uploadDir, fileName);
 
-    await file.mv(filePath);
+    // await file.mv(filePath);
 
+    await _upload(file)
     await models.TestCaseImage.create({
       testCaseId,
       name: fileName,
