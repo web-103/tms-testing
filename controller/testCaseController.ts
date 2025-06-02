@@ -193,10 +193,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       const parts = lastIdentifier.split("-");
       const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
       const nextNumber = lastNumber + 1;
-      const randomSuffix = String(nextNumber).padStart(3, "0");
-
-      console.log('randomSuffixrandomSuffix', randomSuffix);
-      
+      const randomSuffix = String(nextNumber).padStart(3, "0");      
       finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
     }
 
