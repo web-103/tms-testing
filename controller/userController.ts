@@ -930,19 +930,16 @@ export const organizationList = async (
   try {
     const whereCondition: { [key: string]: any } = {
       deletedAt: null,
-        organization_id: { [Op.not]: null },
-
+      organization_id: { [Op.not]: null },
     };
 
     const users = await models.Users.findAll({
       where: whereCondition,
       attributes: [
         "organization_id",
-        "firstName",
-        "lastName",
         [Sequelize.fn("COUNT", Sequelize.col("id")), "userCount"],
       ],
-      group: ["organization_id", "firstName", "lastName"], // Include all non-aggregated fields here
+      group: ["organization_id"], // Include all non-aggregated fields here
     });
 
     handleSuccess(
