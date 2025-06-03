@@ -553,9 +553,10 @@ export const getModule = async (
       id: module.id,
       name: module.name,
       description: module.description,
+      createdBy: module.createdBy,
+      moduleIdentifier: module.moduleIdentifier,
       projectId: module.project,
       testCase: module.testCases,
-      createdBy: module.createdBy,
     };
 
     return handleSuccess(

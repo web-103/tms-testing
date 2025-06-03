@@ -985,7 +985,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
     if (!isModuleExist) {
       return handleError(
         res,
-        CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,

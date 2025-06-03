@@ -9,10 +9,10 @@ export const globalTestCaseValidationSchema = {
   }),
 
   project_context: Joi.object({
-    suite_id: Joi.string().required().messages({
-      "string.base": "Suite ID must be a string",
-      "string.empty": "Suite ID is required",
-      "any.required": "Suite ID is required",
+    moduleId: Joi.string().required().messages({
+      "string.base": "Module ID must be a string",
+      "string.empty": "Module ID is required",
+      "any.required": "Module ID is required",
     }),
   })
     .required()
@@ -37,6 +37,7 @@ const createTestCaseSchema = Joi.object()
     description: Joi.optional(),
     notes: Joi.optional(),
     expectedOutcome: Joi.optional(),
+    status: Joi.string().optional(),
     // testCaseIdentifier: Joi.optional(),
     isActive: Joi.boolean().allow(true, false),
     isCompleted: Joi.boolean().allow(true, false).optional(),

@@ -2,7 +2,7 @@ import { addSocketIdToUser } from "../controller/userController";
 import { authorizeSocket } from "../middlewares/socketAuthMiddleware";
 import { Server as IOServer, Socket } from "socket.io";
 
-// Extend the Socket interface to include userId  
+// Extend the Socket interface to include userId
 declare module "socket.io" {
   interface Socket {
     userId?: number;
@@ -10,9 +10,8 @@ declare module "socket.io" {
 }
 
 async function initSocket(ioInstance: IOServer): Promise<IOServer> {
-  authorizeSocket(ioInstance);
-
   const ioData = ioInstance.of("/tms-one-api/socket.io");
+  authorizeSocket(ioData);
 
   ioData.on("connection", async (socket: Socket) => {
     await addSocketIdToUser(socket.id, socket?.userId);
