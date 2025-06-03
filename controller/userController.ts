@@ -1041,7 +1041,6 @@ export const generateQAReport = async (req: Request, res: Response) => {
       };
     }
 
-
     if (projectId) {
       const project = await models.Projects.findOne({
         where: { id: projectId, deletedAt: null },

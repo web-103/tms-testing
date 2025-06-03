@@ -15,7 +15,7 @@ import {
 } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT, USERTYPES } from "../utils/constant";
+import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
 import fs from "fs";
 import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
@@ -82,30 +82,19 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     const normalizedName = body.title.toLowerCase();
 
-    const existingTestSuite = await models.TestSuites.findOne({
+    const existingModule = await models.Modules.findOne({
       where: {
-        id: body.testSuiteId,
+        id: +body.moduleId,
         deletedAt: null,
       },
-      include: [
-        {
-          model: models.Modules,
-          as: "modules",
-          include: [
-            {
-              model: models.Projects,
-              as: "project",
-            },
-          ],
-        },
-      ],
+      include: [{ model: models.Projects, as: "project" }],
     });
 
     const isTestcaseExist = await models.TestCase.findOne({
       where: {
         [Op.and]: [
           where(fn("lower", col("title")), normalizedName),
-          { projectId: existingTestSuite.modules.project.id },
+          { projectId: existingModule.project.id },
 
           { deletedAt: null },
         ],
@@ -123,17 +112,17 @@ export const createTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    const testSuitesCount = await models.TestCase.findAndCountAll({
-      where: {
-        testSuiteId: +body.testSuiteId,
-        deletedAt: null,
-      },
-    });
+    // const modulesCount = await models.TestCase.findAndCountAll({
+    //   where: {
+    //     moduleId: +body.moduleId,
+    //     deletedAt: null,
+    //   },
+    // });
 
-    if (!existingTestSuite) {
+    if (!existingModule) {
       return handleError(
         res,
-        CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -141,7 +130,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    const initials = existingTestSuite.modules.project.name
+    const initials = existingModule.project.name
       .split(" ")
       .filter((word) => word.trim().length > 0)
       .map((word) => word[0].toUpperCase())
@@ -151,12 +140,12 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     const countTestCase = await models.TestCase.findAndCountAll({
       where: {
-        projectId: +existingTestSuite.modules.project.id,
+        projectId: +existingModule.project.id,
         deletedAt: null,
       },
       order: [["id", "DESC"]],
     });
-    
+
     if (
       !req.body.tagsId ||
       req.body.tagsId === "undefined" ||
@@ -166,11 +155,11 @@ export const createTestCase = async (req: Request, res: Response) => {
     } else {
       req.body.tagsId = +req.body.tagsId;
     }
-    
+
     const testCase = await models.TestCase.create({
       ...body,
-      moduleId: +existingTestSuite.modules.id,
-      projectId: +existingTestSuite.modules.project.id,
+      moduleId: +existingModule.id,
+      projectId: +existingModule.project.id,
       testCaseIdentifier: tempName,
       testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
       createdBy: +req.user.id,
@@ -179,9 +168,9 @@ export const createTestCase = async (req: Request, res: Response) => {
     let finalName: string;
 
     let moduleCode, scenarioCode;
-    moduleCode = existingTestSuite.modules.name.substring(0, 3).toUpperCase();
+    moduleCode = existingModule.name.substring(0, 3).toUpperCase();
     scenarioCode = Math.floor(100 + Math.random() * 900);
-    
+
     if (
       !countTestCase ||
       countTestCase.count === 0 ||
@@ -193,7 +182,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       const parts = lastIdentifier.split("-");
       const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
       const nextNumber = lastNumber + 1;
-      const randomSuffix = String(nextNumber).padStart(3, "0");      
+      const randomSuffix = String(nextNumber).padStart(3, "0");
       finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
     }
 
@@ -238,7 +227,6 @@ export const listTestCases = async (
       isCompleted,
       projectId,
       module,
-      testSuite,
     } = req.query;
 
     const projectWhereCondition = {
@@ -254,7 +242,7 @@ export const listTestCases = async (
     if (!projectExists) {
       return handleError(
         res,
-        CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
+        PROJECT.PROJECT_NOT_FOUND,
         {},
         {},
         _statuscode.FORBIDDEN,
@@ -282,11 +270,7 @@ export const listTestCases = async (
     }
 
     if (module) {
-      whereCondition.moduleId = module;
-    }
-
-    if (testSuite) {
-      whereCondition.testSuiteId = testSuite;
+      whereCondition.moduleId = +module;
     }
 
     if (typeof search === "string" && search !== "") {
@@ -330,11 +314,6 @@ export const listTestCases = async (
           model: models.Users,
           as: "users",
           attributes: ["email", "firstName", "lastName", "uniqueIdentifier"],
-        },
-        {
-          model: models.TestSuites,
-          as: "testSuite",
-          attributes: ["id", "name"],
         },
       ],
       limit,
@@ -416,7 +395,7 @@ export const listTestCasesManage = async (
       size,
       sortby,
       sortorder,
-      testSuite,
+      module,
       isAi = "MANUAL",
       projectId,
     } = req.query;
@@ -428,8 +407,8 @@ export const listTestCasesManage = async (
       projectId: projectId,
     };
 
-    if (testSuite) {
-      whereCondition.testSuiteId = testSuite;
+    if (module) {
+      whereCondition.moduleId = module;
     }
 
     whereCondition.testCaseType = isAi === "true" ? "AI" : "MANUAL";
@@ -489,22 +468,15 @@ export const viewTestCase = async (
       },
       include: [
         {
-          model: models.TestSuites,
-          as: "testSuite",
+          model: models.Modules,
+          as: "modules",
           where: { deletedAt: null },
           include: [
             {
-              model: models.Modules,
-              as: "modules",
+              model: models.Projects,
+              as: "project",
+              where: whereCondition,
               required: true,
-              include: [
-                {
-                  model: models.Projects,
-                  as: "project",
-                  exclude: ["assignUser"],
-                  where: whereCondition,
-                },
-              ],
             },
           ],
         },
@@ -597,18 +569,17 @@ export const updateTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    if (body.testSuiteId !== undefined) {
-      const existingTestSuite = await models.TestSuites.findOne({
+    if (body.moduleId !== undefined) {
+      const isModuleExist = await models.Modules.findOne({
         where: {
-          id: body.testSuiteId,
+          id: +body.moduleId,
           deletedAt: null,
         },
       });
-
-      if (!existingTestSuite) {
+      if (!isModuleExist) {
         return handleError(
           res,
-          CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
+          CONSTANT.MODULE.MODULE_NOT_FOUND,
           req.body,
           {},
           _statuscode.NOT_FOUND,
@@ -842,7 +813,7 @@ export const importTestCasesFromCSV = [
   async (req: Request, res: Response): Promise<void> => {
     try {
       const file = (req as any).uploadedFile;
-      const { testSuiteId } = req.body;
+      const { moduleId } = req.body;
 
       const uploadDir = path.join(__dirname, "../../uploads");
       if (!fs.existsSync(uploadDir))
@@ -855,7 +826,7 @@ export const importTestCasesFromCSV = [
         destPath,
         req.user.id,
         file.name,
-        +testSuiteId
+        +moduleId
       );
 
       const jobResult = await importQueue.waitForJobCompletion(jobId, 30000);
@@ -1003,27 +974,9 @@ export const generateTestCase = async (req: Request, res: Response) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
 
-    const existingTestSuits = await models.TestSuites.findOne({
-      where: {
-        id: +req.body.project_context.suite_id,
-        deletedAt: null,
-      },
-    });
-
-    if (!existingTestSuits) {
-      return handleError(
-        res,
-        CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Generate Test Case"
-      );
-    }
-
     const isModuleExist = await models.Modules.findOne({
       where: {
-        id: existingTestSuits.moduleId,
+        id: +req.body.project_context.moduleId,
         deletedAt: null,
       },
       include: [{ model: models.Projects, as: "project" }],
@@ -1032,7 +985,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
     if (!isModuleExist) {
       return handleError(
         res,
-        CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -1057,12 +1010,10 @@ export const generateTestCase = async (req: Request, res: Response) => {
     req.body = {
       ...req.body,
       project_context: {
-        suite_id: existingTestSuits.id,
         project_id: isModuleExist.project.id,
         module_id: isModuleExist.id,
         project_name: isModuleExist.project.name,
         module_name: isModuleExist.name,
-        suite_name: existingTestSuits.name,
       },
     };
 
@@ -1100,7 +1051,7 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
       where: {
         title: body.title,
         deletedAt: null,
-        testSuiteId: body.testSuiteId,
+        moduleId: body.moduleId,
       },
     });
 
@@ -1115,36 +1066,25 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    const existingTestSuite = await models.TestSuites.findOne({
+    const existingModule = await models.Modules.findOne({
       where: {
-        id: +body.testSuiteId,
+        id: +body.moduleId,
         deletedAt: null,
       },
-      include: [
-        {
-          model: models.Modules,
-          as: "modules",
-          include: [
-            {
-              model: models.Projects,
-              as: "project",
-            },
-          ],
-        },
-      ],
+      include: [{ model: models.Projects, as: "project" }],
     });
 
-    const testSuitesCount = await models.TestCase.findAndCountAll({
+    const moduleCount = await models.TestCase.findAndCountAll({
       where: {
-        testSuiteId: +body.testSuiteId,
+        moduleId: +body.moduleId,
         deletedAt: null,
       },
     });
 
-    if (!existingTestSuite) {
+    if (!existingModule) {
       return handleError(
         res,
-        CONSTANT.TEST_SUITS.TEST_SUITS_NOT_FOUND,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -1152,7 +1092,7 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    const initials = existingTestSuite.modules.project.name
+    const initials = existingModule.project.name
       .split(" ")
       .filter((word) => word.trim().length > 0)
       .map((word) => word[0].toUpperCase())
@@ -1163,13 +1103,13 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
     const testCase = await models.TestCase.create({
       ...body,
       testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
-      moduleId: +existingTestSuite.modules.id,
-      projectId: +existingTestSuite.modules.project.id,
+      moduleId: +existingModule.id,
+      projectId: +existingModule.project.id,
       testCaseIdentifier: tempName,
       createdBy: +req.user.id,
     });
 
-    const finalName = `${initials}-TC-${testSuitesCount.count + 1}`;
+    const finalName = `${initials}-TC-${moduleCount.count + 1}`;
 
     testCase.testCaseIdentifier = finalName;
     await testCase.save();

@@ -1,9 +1,9 @@
-import { Server, Socket } from "socket.io";
+import { Socket, Namespace } from "socket.io";
 import jwt from "jsonwebtoken";
 import models from "../models/index";
 
 // Extend the Socket interface to include userId on the socket object
-interface AuthenticatedSocket extends Socket {
+export interface AuthenticatedSocket extends Socket {
   userId: number;
 }
 
@@ -12,8 +12,8 @@ interface AuthenticatedSocket extends Socket {
  *
  * @param io - The Socket.IO server instance
  */
-export function authorizeSocket(io: Server): void {
-  io.use(async (socket: Socket, next) => {
+export function authorizeSocket(namespace: Namespace): void {
+  namespace.use(async (socket: Socket, next) => {
     const authError = new Error("not authorized");
 
     let socketHandshake = socket.handshake;
@@ -52,7 +52,7 @@ export function authorizeSocket(io: Server): void {
         return next(authError);
       }
 
-      (socket as AuthenticatedSocket).userId = user.id;
+      (socket as AuthenticatedSocket).userId = payload.id;
       next();
     } catch (dbErr) {
       return next(authError);
