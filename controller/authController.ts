@@ -32,6 +32,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     companyName,
     industry,
     planType,
+    token
   } = req.body;
   try {
     // Hash the password
@@ -44,7 +45,16 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       },
     });
 
-
+    if(findUserType.verificationToken !== token) {
+      return handleError(
+      res,
+      CONSTANT.AUTH.TOKEN_EXPIRED,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Register"
+    );
+    }
     await models.Users.update(
       {
         firstName,
