@@ -17,6 +17,7 @@ export const createRole = async (
     const existingRole = await models.Roles.findOne({
       where: {
         name: name,
+        createdBy: req.user.id,
         deletedAt: null,
       },
     });
