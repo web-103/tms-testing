@@ -340,3 +340,8 @@ export const restrictedModulesByRole = {
   [roleSlug.QA]: ["Role", "Permission", "RolePermission", "Plans"],
   [roleSlug.ADMIN]: ["Plans"],
 };
+
+export const AWS_CONFIG = {
+  apiVersion:"2006-03-01",
+  signatureVersion:"v4",
+}
