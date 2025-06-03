@@ -45,7 +45,7 @@ export const CONSTANT = {
     MODULE_CREATION_SUCCESS: "Module created successfully.",
     MODULE_UPDATE_SUCCESS: "Module updated successfully.",
     MODULE_CREATION_FAILED: "Module Creation Failed",
-    MODULE_LINKED_TEST_SUITS:"Module has linked test suite, cannot delete.",
+    MODULE_LINKED_TEST_SUITS: "Module has linked test suite, cannot delete.",
   },
   TEST_SUITS: {
     TEST_SUITS_FETCH_FAILED: "Failed to fetch Test Suites.",
@@ -56,7 +56,8 @@ export const CONSTANT = {
     TEST_SUITS_ALREADY_EXISTS: "A Test Suite with that name already exists.",
     TEST_SUITS_CREATION_SUCCESS: "Test Suites created successfully.",
     TEST_SUITS_UPDATE_SUCCESS: "Test Suites updated successfully.",
-    TEST_SUITS_LINKED_TEST_CASES:"Test Suite has linked test cases, cannot delete.",
+    TEST_SUITS_LINKED_TEST_CASES:
+      "Test Suite has linked test cases, cannot delete.",
   },
   PLAN: {
     MAX_PLAN_LIMIT: 5,
@@ -155,7 +156,7 @@ export const CONSTANT = {
       "Email Verification link has been send to your email",
     USER_ALREADY_VERIFIED: "User already verified",
     USER_EMAIL_ALREADY_EXIST: "Email already exists",
-    USER_NOT_ACCEPTED_INVITATION: "User still didn't accepted the invitation"
+    USER_NOT_ACCEPTED_INVITATION: "User still didn't accepted the invitation",
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -199,7 +200,7 @@ export const USERTYPES = {
   SUPER_ADMIN: "super_admin",
   CLIENT_ADMIN: "client_admin",
   QA: "qa_user",
-  ADMIN:"admin"
+  ADMIN: "admin",
 };
 
 export const _statuscode = {
@@ -271,7 +272,7 @@ export const MIDDLEWARE = {
   AUTHORIZATION_ERROR: "Authorization error",
   USER_PLAN_CHECK: "No active plan found. Access denied.",
   RATE_LIMIT_EXCEEDED: "Too many requests, please try again later.",
-  SUPER_ADMIN_ONLY:"Not authorized to access this route."
+  SUPER_ADMIN_ONLY: "Not authorized to access this route.",
 };
 
 export const JOIVALIDATION = {
@@ -292,8 +293,9 @@ export const PROJECT = {
   PROJECT_DELETE_SUCCESS: "Project deleted successfully.",
   PROJECT_DELETE_FAILED: "Failed to delete project.",
   PROJECT_NOT_FOUND: "Project not found.",
-  PROJECT_LINKED_WITH_MODULES: "Project has Contains data therefor cannot be delete.",
-  PROJECT_UNAUTHORIZED_ACCESS: "You are not authorized to access this project"
+  PROJECT_LINKED_WITH_MODULES:
+    "Project has Contains data therefor cannot be delete.",
+  PROJECT_UNAUTHORIZED_ACCESS: "You are not authorized to access this project",
 };
 
 export const ROLE = {
@@ -342,6 +344,8 @@ export const restrictedModulesByRole = {
 };
 
 export const AWS_CONFIG = {
-  apiVersion:"2006-03-01",
-  signatureVersion:"v4",
-}
+  apiVersion: "2006-03-01",
+  signatureVersion: "v4",
+};
+
+export const SOCKET_NAMESPACE = "/tms-one-api/socket.io";

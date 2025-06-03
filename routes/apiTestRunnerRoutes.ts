@@ -34,7 +34,7 @@ router.put(
 );
 
 router.delete(
-    "/:collectionId",
+    "/delete-collection/:collectionId",
     authenticate(),
     deleteCollection
 );
