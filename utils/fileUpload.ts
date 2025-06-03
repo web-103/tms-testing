@@ -1,6 +1,7 @@
 import * as AWS from "aws-sdk";
 import * as fs from "fs";
 import * as path from "path";
+import { AWS_CONFIG } from "./constant";
 
 const s3 = new AWS.S3();
 
@@ -9,9 +10,9 @@ AWS.config.update({
   secretAccessKey: process.env.AWS_ACCESS_SECRET as string,
 });
 
-const s3Instance = new AWS.S3({
-  apiVersion: "2006-03-01",
-  signatureVersion: "v4",
+export const s3Instance = new AWS.S3({
+  apiVersion:AWS_CONFIG.apiVersion,
+  signatureVersion: AWS_CONFIG.signatureVersion
 });
 
 interface UploadResult {
@@ -87,7 +88,7 @@ export const _upload = async (filePath: any): Promise<UploadResult> => {
           } else {
             const s3Params = {
               Bucket: process.env.BUCKET_NAME as string,
-              Key: `profile/${fileName}.${extension}`,
+              Key: `${process.env.AWS_STORAGE_KEY}/${fileName}.${extension}`,
               Body: data,
               ContentType: sampleFile.mimetype,
               ACL: 'public-read', 
