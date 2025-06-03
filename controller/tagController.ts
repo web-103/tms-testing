@@ -1,12 +1,13 @@
 import { Request, Response } from "express";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 
 import {
   _getError,
   _statuscode,
+  assignOrganizationId,
   createSearchCondition,
   SortOrder,
 } from "../utils/helper";
@@ -39,11 +40,14 @@ export const createTag = async (
       );
     }
 
-    await models.Tags.create({
+    const newTag = await models.Tags.create({
       value: body.value,
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
       createdBy: +req.user.id,
     });
+
+    assignOrganizationId(req.user, newTag);
+    newTag.save();
 
     return handleSuccess(
       res,
