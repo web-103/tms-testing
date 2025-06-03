@@ -76,8 +76,100 @@ class FeedbackRequest(BaseModel):
     comments: Optional[str] = None
     corrections: Optional[Dict] = None
 
+class AIOutputValidationError(Exception):
+    """Raised when AI output is not usable"""
+    pass
 
+class InsufficientContentError(Exception):
+    """Raised when AI output lacks required content"""
+    pass
 # --- Core Logic for Test Case Generation ---
+def validate_bdd_output(structured_bdd: Dict) -> None:
+    """
+    Validate that the BDD output contains usable scenarios
+    """
+    if not structured_bdd.get("scenarios"):
+        raise InsufficientContentError("No test scenarios were generated")
+    
+    # Check if scenarios have meaningful content
+    valid_scenarios = []
+    for scenario in structured_bdd["scenarios"]:
+        if (scenario.get("name") and 
+            (scenario.get("given") or scenario.get("when") or scenario.get("then"))):
+            valid_scenarios.append(scenario)
+    
+    if not valid_scenarios:
+        raise InsufficientContentError("Generated scenarios lack proper Given-When-Then structure")
+    
+    # Update the structured_bdd with only valid scenarios
+    structured_bdd["scenarios"] = valid_scenarios
+
+def validate_structure_content(structure: Dict) -> None:
+    """
+    Validate that the structure contains meaningful test content
+    """
+    # Check if module has meaningful name
+    module_name = structure.get("module", {}).get("name", "").strip()
+    if not module_name or module_name.lower() in ["unknown", "default", "module", "extracted module"]:
+        raise InsufficientContentError("Generated module name is not meaningful")
+    
+    # Check if test suites exist and have content
+    test_suites = structure.get("test_suites", [])
+    if not test_suites:
+        raise InsufficientContentError("No test suites were generated")
+    
+    # Validate test suites have meaningful content
+    valid_suites = []
+    for suite in test_suites:
+        suite_name = suite.get("name", "").strip()
+        test_cases = suite.get("test_cases", [])
+        
+        if (suite_name and 
+            suite_name.lower() not in ["default", "suite", "default suite"] and
+            test_cases):
+            # Check if test cases have meaningful names
+            valid_cases = [
+                case for case in test_cases 
+                if case.get("name", "").strip() and 
+                case.get("name", "").lower() not in ["default", "test", "default test case"]
+            ]
+            if valid_cases:
+                suite["test_cases"] = valid_cases
+                valid_suites.append(suite)
+    
+    if not valid_suites:
+        raise InsufficientContentError("Generated test suites lack meaningful content")
+    
+    structure["test_suites"] = valid_suites
+
+def generate_improvement_suggestions(original_input: str, error_type: str) -> List[str]:
+    """
+    Generate suggestions to help users improve their input
+    """
+    suggestions = []
+    
+    if error_type == "insufficient_content":
+        suggestions.extend([
+            "Try adding more specific details about the functionality you want to test",
+            "Include user actions and expected outcomes in your description",
+            "Mention the type of application or system being tested"
+        ])
+    
+    if len(original_input.strip()) < 50:
+        suggestions.append("Your description seems quite brief - try adding more context and details")
+    
+    if not any(word in original_input.lower() for word in ["user", "should", "when", "then", "verify", "check", "test"]):
+        suggestions.append("Include user actions and verification points (what should happen when users perform certain actions)")
+    
+    if not suggestions:
+        suggestions = [
+            "Try rephrasing your description with more specific details",
+            "Break down the functionality into smaller, testable components",
+            "Include both positive and negative test scenarios"
+        ]
+    
+    return suggestions
+
 
 def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, tags: Optional[str] = None) -> str:
     """
@@ -102,6 +194,12 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     Context Information:
     {context_str}
     Tags: {tags_str}
+
+    IMPORTANT INSTRUCTIONS:
+    - Only generate test cases if the acceptance criteria is clear, specific, and actionable
+    - If the acceptance criteria is vague, incomplete, or lacks sufficient detail, respond with: "Cannot generate test cases: Acceptance criteria is too vague or incomplete. Please provide clear, specific, and actionable acceptance criteria."
+    - Ensure the acceptance criteria contains concrete requirements, expected behaviors, or business rules
+    - Do not generate generic or placeholder test cases
     
     Generate a complete BDD test case using Given-When-Then format.
     Include:
@@ -112,10 +210,18 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     5. Then expected outcomes (verifications)
     6. Additional scenarios for edge cases if relevant
     
+    Use "And" and "But" keywords when needed to extend Given, When, or Then statements.
+    Example:
+    - Given I am logged in
+      And I have admin privileges
+    - When I click the submit button
+      And I confirm the action
+    - Then I should see a success message
+      But I should not see any error messages
+
     Format the response as valid Gherkin BDD syntax.
     """
     return prompt
-
 
 def parse_bdd_response(raw_response: str) -> Dict:
     """
@@ -143,9 +249,7 @@ def parse_bdd_response(raw_response: str) -> Dict:
                 "name": line[9:].strip(),
                 "given": [],
                 "when": [],
-                "then": [],
-                "and": [],
-                "but": []
+                "then": []
             }
         elif line.lower().startswith("given "):
             current_step_type = "given"
@@ -156,12 +260,14 @@ def parse_bdd_response(raw_response: str) -> Dict:
         elif line.lower().startswith("then "):
             current_step_type = "then"
             current_scenario["then"].append(line[5:].strip())
-        elif line.lower().startswith("and "):
-            if current_step_type:
-                current_scenario[current_step_type].append(line[4:].strip())
-        elif line.lower().startswith("but "):
-            if current_step_type:
-                current_scenario[current_step_type].append(line[4:].strip())
+        elif line.lower().startswith("and ") and current_step_type:
+            # Store as "And" step with the actual step text
+            step_text = line[4:].strip()
+            current_scenario[current_step_type].append(f"And {step_text}")
+        elif line.lower().startswith("but ") and current_step_type:
+            # Store as "But" step with the actual step text
+            step_text = line[4:].strip()
+            current_scenario[current_step_type].append(f"But {step_text}")
     
     # Add the last scenario if exists
     if current_scenario:
@@ -171,7 +277,6 @@ def parse_bdd_response(raw_response: str) -> Dict:
         "feature": feature,
         "scenarios": scenarios
     }
-
 
 def generate_test_code(structured_bdd: Dict, language: str = "c#") -> str:
     """
@@ -240,17 +345,6 @@ def then_{then_step[:20].lower().replace(" ", "_").replace("'", "")}(context):
     
     return code
 
-
-# def generate_cucumber_java_code(bdd: Dict) -> str:
-#     """Generate Cucumber Java code"""
-#     # Implementation similar to pytest but with Java syntax
-#     return "// Java code generation not implemented yet"
-
-
-# def generate_cucumber_js_code(bdd: Dict) -> str:
-#     """Generate Cucumber JavaScript code"""
-#     # Implementation similar to pytest but with JavaScript syntax
-#     return "// JavaScript code generation not implemented yet"
 
 def generate_cucumber_java_code(bdd: Dict) -> str:
     """Generate Cucumber Java code"""
@@ -657,8 +751,11 @@ async def generate_test_case(request: TestCaseGenerationRequest):
     API endpoint for generating test cases from acceptance criteria
     """
     try:
+        acceptance_criteria = request.acceptance_criteria.strip() if request.acceptance_criteria else None
+        if not acceptance_criteria:  # This catches empty strings, whitespace-only strings, and None
+            acceptance_criteria = None
         # Generate prompt
-        prompt = generate_test_case_prompt(request.acceptance_criteria, request.project_context, request.tags)
+        prompt = generate_test_case_prompt(acceptance_criteria, request.project_context, request.tags)
         # print("\n================================\n")
         # print("Prompt:", prompt)
         # Call LLM API
@@ -672,6 +769,8 @@ async def generate_test_case(request: TestCaseGenerationRequest):
                 temperature=0.5,
                 max_tokens=2000
             )
+            # print("\n================================\n")
+            # print("LLM Response:", response.choices[0].message.content)
         except Exception as ai_error:
             logger.error(f"AI API Error: {str(ai_error)}")
             raise HTTPException(
@@ -683,6 +782,24 @@ async def generate_test_case(request: TestCaseGenerationRequest):
         # Process response
         structured_bdd = parse_bdd_response(raw_response)
         
+        # print("\n================================\n")
+        # print("Structured BDD:\n", structured_bdd)
+
+        try:
+            validate_bdd_output(structured_bdd)
+        except InsufficientContentError as e:
+            # suggestions = generate_improvement_suggestions(request.acceptance_criteria, "insufficient_content")
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "We couldn't generate usable test scenarios from the provided description. Please try refining your input or add more context.",
+                    "error_type": "insufficient_content",
+                    # "suggestions": suggestions,
+                    "can_retry": True,
+                    "original_input": request.acceptance_criteria
+                }
+            )
+
         # Generate code
         code = generate_test_code(structured_bdd, request.language)
         
@@ -698,8 +815,24 @@ async def generate_test_case(request: TestCaseGenerationRequest):
     except HTTPException:
         # Re-raise HTTP exceptions (including our AI API error)
         raise
+    # except Exception as e:
+    #     logger.error(f"Error generating test case: {str(e)}")
+    #     raise HTTPException(status_code=500, detail=f"Error generating test case: {str(e)}")
     except Exception as e:
         logger.error(f"Error generating test case: {str(e)}")
+        # Check if it's a content-related error
+        if "no scenarios" in str(e).lower() or "empty" in str(e).lower():
+            # suggestions = generate_improvement_suggestions(request.acceptance_criteria, "insufficient_content")
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "We couldn't generate test scenarios from the provided description. Please try refining your input or add more context.",
+                    "error_type": "insufficient_content", 
+                    # "suggestions": suggestions,
+                    "can_retry": True,
+                    "original_input": request.acceptance_criteria
+                }
+            )
         raise HTTPException(status_code=500, detail=f"Error generating test case: {str(e)}")
 
 
@@ -713,14 +846,55 @@ def format_bdd_for_preview(bdd: Dict) -> str:
     for scenario in scenarios:
         preview += f"  Scenario: {scenario['name']}\n"
         
-        for given in scenario["given"]:
-            preview += f"    Given {given}\n"
-            
-        for when in scenario["when"]:
-            preview += f"    When {when}\n"
-            
-        for then in scenario["then"]:
-            preview += f"    Then {then}\n"
+        # Format Given statements
+        for i, given in enumerate(scenario["given"]):
+            if i == 0:
+                # First Given statement - check if it already has "Given" prefix
+                if given.lower().startswith("given "):
+                    preview += f"    {given}\n"
+                else:
+                    preview += f"    Given {given}\n"
+            else:
+                # Check if the step already has And/But prefix
+                if given.lower().startswith(("and ", "but ")):
+                    preview += f"    {given}\n"
+                else:
+                    preview += f"    And {given}\n"
+        
+        # Format When statements
+        for i, when in enumerate(scenario["when"]):
+            if i == 0:
+                # First When statement - check if it already has "When" prefix
+                if when.lower().startswith("when "):
+                    preview += f"    {when}\n"
+                else:
+                    preview += f"    When {when}\n"
+            else:
+                # Check if the step already has And/But prefix
+                if when.lower().startswith(("and ", "but ")):
+                    preview += f"    {when}\n"
+                else:
+                    preview += f"    And {when}\n"
+        
+        # Format Then statements
+        for i, then in enumerate(scenario["then"]):
+            if i == 0:
+                # First Then statement - check if it already has "Then" prefix
+                if then.lower().startswith("then "):
+                    preview += f"    {then}\n"
+                else:
+                    preview += f"    Then {then}\n"
+            else:
+                # Check if the step already has And/But prefix
+                if then.lower().startswith(("and ", "but ")):
+                    preview += f"    {then}\n"
+                else:
+                    # Use "And" for additional Then statements, 
+                    # but use "But" if the statement contains negative assertions
+                    if any(neg_word in then.lower() for neg_word in ['not', 'should not', 'cannot', 'unable', 'fail', 'error', 'invalid']):
+                        preview += f"    But {then}\n"
+                    else:
+                        preview += f"    And {then}\n"
             
         preview += "\n"
         
@@ -765,6 +939,21 @@ async def generate_test_structure(request: TestStructureGenerationRequest):
         # Process response
         structure = process_hierarchical_response(raw_response)
         
+        try:
+            validate_structure_content(structure)
+        except InsufficientContentError as e:
+            # suggestions = generate_improvement_suggestions(request.scenario_description, "insufficient_content")
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "We couldn't generate usable test scenarios from the provided description. Please try refining your input or add more context.",
+                    "error_type": "insufficient_content",
+                    # "suggestions": suggestions,
+                    "can_retry": True,
+                    "original_input": request.scenario_description
+                }
+            )
+
         # Prepare response data
         response_data = {
             "module": structure["module"],
@@ -777,10 +966,130 @@ async def generate_test_structure(request: TestStructureGenerationRequest):
     except HTTPException:
         # Re-raise HTTP exceptions (including our AI API error)
         raise
+    # except Exception as e:
+    #     logger.error(f"Error generating test structure: {str(e)}")
+    #     raise HTTPException(status_code=500, detail=f"Error generating test structure: {str(e)}")
     except Exception as e:
         logger.error(f"Error generating test structure: {str(e)}")
+        # Check if it's a content-related error
+        if any(keyword in str(e).lower() for keyword in ["no test", "empty", "insufficient", "default"]):
+            # suggestions = generate_improvement_suggestions(request.scenario_description, "insufficient_content")
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "We couldn't generate test scenarios from the provided description. Please try refining your input or add more context.",
+                    "error_type": "insufficient_content",
+                    # "suggestions": suggestions, 
+                    "can_retry": True,
+                    "original_input": request.scenario_description
+                }
+            )
         raise HTTPException(status_code=500, detail=f"Error generating test structure: {str(e)}")
 
+@app.post("/api/suggestions/improve-input")
+async def get_input_improvement_suggestions(request: dict):
+    """
+    API endpoint to get AI suggestions for improving user input
+    """
+    try:
+        user_input = request.get("input", "")
+        context = request.get("context", "test_case")  # or "test_structure"
+        
+        if not user_input.strip():
+            return {
+                "suggestions": [
+                    "Please provide a description of the functionality you want to test",
+                    "Include specific user actions and expected outcomes",
+                    "Mention the type of application or system"
+                ]
+            }
+        
+        # Generate contextual suggestions using AI
+        improvement_prompt = f"""
+        The user provided this description for {context} generation: "{user_input}"
+        
+        This description didn't generate usable test scenarios. Provide 3-5 specific, actionable suggestions to help them improve their input. Focus on:
+        1. Adding missing details about user actions
+        2. Including expected outcomes/verifications  
+        3. Providing more context about the system/feature
+        4. Breaking down complex scenarios
+        
+        Return only the suggestions as a JSON array of strings.
+        """
+        
+        try:
+            response = client.chat.completions.create(
+                model=LLM_MODEL,
+                messages=[
+                    {"role": "system", "content": "You are a helpful assistant that provides specific suggestions for improving test descriptions."},
+                    {"role": "user", "content": improvement_prompt}
+                ],
+                temperature=0.3,
+                max_tokens=500
+            )
+            
+            ai_suggestions = json.loads(response.choices[0].message.content)
+            # print("\n================================\n")
+            # print("AI Suggestions:", ai_suggestions)
+            return {"suggestions": ai_suggestions}
+            
+        except Exception:
+            # Fallback to generated suggestions
+            fallback_suggestions = generate_improvement_suggestions(user_input, "insufficient_content")
+            return {"suggestions": fallback_suggestions}
+            
+    except Exception as e:
+        logger.error(f"Error generating suggestions: {str(e)}")
+        return {
+            "suggestions": [
+                "Try adding more specific details about the functionality",
+                "Include user actions and expected outcomes", 
+                "Provide more context about your application"
+            ]
+        }
+
+@app.post("/api/refine-acceptance-criteria")
+async def refine_acceptance_criteria(request: dict):
+    """
+    Refines vague or incomplete acceptance criteria using an LLM.
+    """
+    try:
+        user_input = request.get("input", "").strip()
+        
+        if not user_input:
+            return {"refined": "Please provide some initial acceptance criteria or a brief description of the feature."}
+        
+        refinement_prompt = f"""
+        The user provided the following vague or incomplete acceptance criteria: "{user_input}"
+
+        Rewrite this into a clear and complete acceptance criterion suitable for generating test cases.
+        Be specific about:
+        - The user action or system behavior
+        - Expected outcomes
+        - Preconditions if needed
+
+        Example Input: "test login"
+        Example Output: "Users should be able to log in with a valid email and password and should be redirected to the dashboard on successful login."
+
+        Return only the rewritten acceptance criteria as a plain string.
+        """
+
+        response = client.chat.completions.create(
+            model=LLM_MODEL,
+            messages=[
+                {"role": "system", "content": "You are a test analyst helping to rewrite vague acceptance criteria into clear, testable statements."},
+                {"role": "user", "content": refinement_prompt}
+            ],
+            temperature=0.4,
+            max_tokens=200
+        )
+
+        refined_text = response.choices[0].message.content.strip().strip('"')
+        return {"refined": refined_text}
+    
+    except Exception as e:
+        logger.error(f"Error refining acceptance criteria: {str(e)}")
+        return {"refined": "Unable to process input. Please try again later or provide a more descriptive statement."}
 
 @app.post("/api/feedback")
 async def collect_feedback(request: FeedbackRequest):
