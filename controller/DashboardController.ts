@@ -86,32 +86,32 @@ export const getDashboardProjectCounts = async (
       }),
     ]);
 
-    const testSuiteCount = await models.TestSuites.count({
-      where: {
-        deletedAt: null,
-      },
-      include: [
-        {
-          model: models.Modules,
-          as: "modules",
-          attributes: ["id", "name"],
-          required: true,
-          include: [
-            {
-              model: models.Projects,
-              as: "project",
-              where: {
-                id: projectId,
-                deletedAt: null,
-                ...commonProjectQuery(req.user.id)
-              },
-              required: true,
-              attributes: [],
-            },
-          ],
-        },
-      ],
-    });
+    // const testSuiteCount = await models.TestSuites.count({
+    //   where: {
+    //     deletedAt: null,
+    //   },
+    //   include: [
+    //     {
+    //       model: models.Modules,
+    //       as: "modules",
+    //       attributes: ["id", "name"],
+    //       required: true,
+    //       include: [
+    //         {
+    //           model: models.Projects,
+    //           as: "project",
+    //           where: {
+    //             id: projectId,
+    //             deletedAt: null,
+    //             ...commonProjectQuery(req.user.id)
+    //           },
+    //           required: true,
+    //           attributes: [],
+    //         },
+    //       ],
+    //     },
+    //   ],
+    // });
 
     let totalQAUsersCount = 0;
 
@@ -224,7 +224,7 @@ export const getDashboardProjectCounts = async (
       "Dashboard fetched successfully",
       {
         totalModuleCount: Number(moduleQaCount || 0),
-        totalTestSuiteCount: Number(testSuiteCount || 0),
+        // totalTestSuiteCount: Number(testSuiteCount || 0),
         totalAssignedQacount: Number(totalQAUsersCount || 0),
         testCaseManualCount: Number(testcasemanualcount || 0),
         testCaseAiCount: Number(testcaseaicount || 0),

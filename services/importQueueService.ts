@@ -241,14 +241,10 @@ class ImportQueue {
       include: [{ model: models.Projects, as: "project" }],
     });
 
-    // Create test case
-    const projectPrefix = existingModule.project.name
-      .split(" ")
-      .filter((word) => word.trim().length > 0)
-      .map((word) => word[0].toUpperCase())
-      .join("");
+    let moduleCode, scenarioCode, finalName;
+    moduleCode = existingModule.name.substring(0, 3).toUpperCase();
 
-    const tempName = `${projectPrefix}-TC-temp`;
+    scenarioCode = Math.floor(100 + Math.random() * 900);
 
     const countTestCase = await models.TestCase.findAndCountAll({
       where: {
@@ -257,12 +253,25 @@ class ImportQueue {
       },
     });
 
-    const finalName = `${projectPrefix}-TC-${countTestCase.count + 1}`;
+    if (
+      !countTestCase ||
+      countTestCase.count === 0 ||
+      !countTestCase.rows[0]?.testCaseIdentifier
+    ) {
+      finalName = `TC-${moduleCode}-${scenarioCode}-001`;
+    } else {
+      const lastIdentifier = countTestCase.rows[0].testCaseIdentifier;
+      const parts = lastIdentifier.split("-");
+      const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
+      const nextNumber = lastNumber + 1;
+      const randomSuffix = String(nextNumber).padStart(3, "0");
+      finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
+    }
 
     const testCase = await models.TestCase.create({
-      moduleId: existingModule.id,
+      moduleId: +existingModule.id,
       projectId: +existingModule.project.id,
-      testCaseIdentifier: tempName,
+      testCaseIdentifier: finalName,
       createdBy: +userId,
       isActive: true,
       isCompleted: false,

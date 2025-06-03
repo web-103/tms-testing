@@ -123,6 +123,16 @@ DB.TestSuites.belongsTo(DB.Users, {
   as: "user",
 });
 
+DB.Modules.hasMany(DB.TestCase, {
+  foreignKey: "moduleId",
+  as: "testCases",
+});
+
+DB.TestCase.belongsTo(DB.Modules, {
+  foreignKey: "moduleId",
+  as: "module",
+});
+
 DB.Users.hasMany(DB.TestSuites, {
   foreignKey: "createdBy",
   as: "createdTestsuites",
