@@ -684,7 +684,7 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, userType, projectId } =
+    const { page, size, search, sortby, sortorder, userType, projectId, clientId } =
       req.query;
     const { limit, offset } = getPagination(+page, +size);
 
@@ -708,8 +708,15 @@ export const getAllUsers = async (
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(
         search.trim(),
-        ["first_name", "last_name", "email"],
-        false
+        [
+          "first_name",
+          "last_name",
+          "email",
+          "unique_identifier",
+          "organization_id",
+        ],
+        false,
+        "isUser"
       );
       whereCondition = {
         ...whereCondition,
@@ -737,7 +744,7 @@ export const getAllUsers = async (
     ) {
       whereCondition.client_id = req.user.id;
     }
-    const clientId = req.query.clientId;
+
 
     if (
       req.user.userType === USERTYPES.SUPER_ADMIN &&
@@ -746,7 +753,6 @@ export const getAllUsers = async (
     ) {
       whereCondition.client_id = clientId;
     }
-
     if (projectId) {
       const project = await models.Projects.findOne({
         where: { id: projectId, deletedAt: null },
@@ -779,6 +785,8 @@ export const getAllUsers = async (
 
       whereCondition.id = assignedUserIds;
     }
+
+    console.log("this is the where condition", whereCondition);
 
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
@@ -968,7 +976,13 @@ export const organizationList = async (
 
 export const generateQAReport = async (req: Request, res: Response) => {
   try {
-    let baseCondition;
+    let baseCondition: { [key: string]: any } = {};
+    const { projectId, clientId } = req.query;
+
+    if (projectId) {
+      baseCondition.projectId = projectId;
+    }
+
 
     if (req.user.userType === USERTYPES.SUPER_ADMIN) {
       baseCondition = {
@@ -982,6 +996,31 @@ export const generateQAReport = async (req: Request, res: Response) => {
       };
     }
 
+
+    if (projectId) {
+      const project = await models.Projects.findOne({
+        where: { id: projectId, deletedAt: null },
+        attributes: ["assignUser"],
+      });
+
+      if (!project) {
+        return handleError(
+          res,
+          `Project with id ${projectId} not found.`,
+          {},
+          {},
+          _statuscode.NOT_FOUND,
+          "Filter by projectId"
+        );
+      }
+
+      const assignedUserIds: number[] = project.get("assignUser") as number[];
+      baseCondition.id = assignedUserIds;
+    }
+       if(clientId){
+      baseCondition.clientId = clientId;
+    }
+
     const findQa = await models.Users.findAll({
       where: baseCondition,
       attributes: [
@@ -991,6 +1030,8 @@ export const generateQAReport = async (req: Request, res: Response) => {
         "email",
         "isActive",
         "createdAt",
+        "userType",
+        "organizationId",
       ],
       raw: true,
     });
