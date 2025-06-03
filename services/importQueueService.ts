@@ -178,7 +178,6 @@ class ImportQueue {
       "comment",
       "priority",
       "expected_outcome",
-      "actual_result",
     ];
 
     const missingFields = requiredFields.filter((field) => !record[field]);
@@ -289,7 +288,6 @@ class ImportQueue {
       statusPriorityId: priority.id,
       tagsId: tag?.id,
       expectedOutcome: record.expected_outcome,
-      actualResult: record.actual_result,
       testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED,
     });
 
