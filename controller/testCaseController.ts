@@ -24,7 +24,7 @@ import { col, fn, Op, where } from "sequelize";
 import { UploadedFile } from "express-fileupload";
 import axios from "axios";
 import { commonProjectQuery } from "./../services/commonQueryServices";
-import { _upload } from "../utils/fileUpload";
+import { _upload, s3Instance } from "../utils/fileUpload";
 
 declare global {
   namespace Express {
@@ -37,12 +37,12 @@ declare global {
 
 export const handleTestCaseAttachments = async (
   files: UploadedFile | UploadedFile[] | undefined,
-  testCaseId: number
+  testCaseId: number,
+  isUpdate = false
 ) => {
   if (!files) return;
 
   let fileArray: UploadedFile[] = [];
-
   if (Array.isArray(files)) {
     fileArray = files;
   } else if (files) {
@@ -50,28 +50,41 @@ export const handleTestCaseAttachments = async (
   }
 
   const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
-  const maxSize = 100 * 1024 * 1024; // 100MB
-  const uploadDir = path.join(__dirname, "..", "uploads", "test-cases");
+  const maxSize = 100 * 1024 * 1024;
 
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
+  if (isUpdate) {
+    const existingFiles = await models.TestCaseImage.findAll({
+      where: { testCaseId },
+    });
+    for (const file of existingFiles) {
+      const s3Key = `${process.env.AWS_STORAGE_KEY}/${file.name}`;
+      
+      await s3Instance
+        .deleteObject({
+          Bucket: process.env.BUCKET_NAME as string,
+          Key: s3Key,
+        })
+        .promise();
+        
+      await file.destroy();
+    }
   }
 
   for (const file of fileArray) {
     if (!allowedTypes.includes(file.mimetype)) continue;
     if (file.size > maxSize) continue;
 
-    const fileName = `${Date.now()}-${file.name}`;
-    const filePath = path.join(uploadDir, fileName);
-
-    await file.mv(filePath);
-
-    // await _upload(file)
-    await models.TestCaseImage.create({
-      testCaseId,
-      name: fileName,
-      fileType: file.mimetype,
-    });
+    const result = await _upload(file);
+    
+    if (result.status === 1) {
+      await models.TestCaseImage.create({
+        testCaseId,
+        name: result.name,
+        fileType: file.mimetype,
+      });
+    } else {
+      console.error("Upload failed:", result.err);
+    }
   }
 };
 
@@ -193,7 +206,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       const parts = lastIdentifier.split("-");
       const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
       const nextNumber = lastNumber + 1;
-      const randomSuffix = String(nextNumber).padStart(3, "0");      
+      const randomSuffix = String(nextNumber).padStart(3, "0");
       finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
     }
 
@@ -652,7 +665,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
       );
     }
 
-    await handleTestCaseAttachments(files, updatedTestCase.id);
+    await handleTestCaseAttachments(files, updatedTestCase.id, true);
 
     return handleSuccess(
       res,
