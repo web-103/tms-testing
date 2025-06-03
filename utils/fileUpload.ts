@@ -1,5 +1,4 @@
 import * as AWS from "aws-sdk";
-import { decrypt } from "../config/decrypt";
 import * as fs from "fs";
 import * as path from "path";
 
