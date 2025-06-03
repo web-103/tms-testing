@@ -33,12 +33,11 @@ export const globalTestCaseValidationSchema = {
 const createTestCaseSchema = Joi.object()
   .keys({
     // projectId: Joi.number().required().min(1),
-    // moduleId: Joi.number().required().min(1),
+    moduleId: Joi.number().required().min(1),
     description: Joi.optional(),
     notes: Joi.optional(),
     expectedOutcome: Joi.optional(),
     // testCaseIdentifier: Joi.optional(),
-    testSuiteId: Joi.number().required().min(1),
     isActive: Joi.boolean().allow(true, false),
     isCompleted: Joi.boolean().allow(true, false).optional(),
     statusPriorityId: Joi.number().required(),
@@ -53,8 +52,7 @@ const createTestCaseSchema = Joi.object()
 const updateTestCaseSchema = Joi.object()
   .keys({
     // projectId: Joi.number().min(1).optional(),
-    // moduleId: Joi.number().min(1).optional(),
-    testSuiteId: Joi.number().optional(),
+    moduleId: Joi.number().min(1).optional(),
     description: Joi.optional(),
     notes: Joi.optional(),
     expectedOutcome: Joi.optional(),
@@ -89,12 +87,6 @@ const saveGeneratedTestCaseSchema = Joi.object({
 
   description: Joi.string().optional().allow("").messages({
     "string.base": "Description must be a string",
-  }),
-
-  testSuiteId: Joi.string().required().messages({
-    "string.base": "Test Suite ID must be a string",
-    "string.empty": "Test Suite ID is required",
-    "any.required": "Test Suite ID is required",
   }),
 
   isCompleted: Joi.boolean().messages({

@@ -21,7 +21,7 @@ interface ImportJob {
   error?: string;
   createdAt: Date;
   updatedAt: Date;
-  testSuiteId?: number;
+  moduleId?: number;
 }
 
 class ImportQueue {
@@ -47,7 +47,7 @@ class ImportQueue {
     filePath: string,
     userId: string,
     originalFileName: string,
-    testSuiteId: number
+    moduleId: number
   ): Promise<string> {
     const jobId = `job_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const now = new Date();
@@ -61,7 +61,7 @@ class ImportQueue {
       progress: 0,
       createdAt: now,
       updatedAt: now,
-      testSuiteId,
+      moduleId,
     };
 
     this.jobs[jobId] = newJob;
@@ -119,7 +119,7 @@ class ImportQueue {
   }
 
   private async processJob(job: ImportJob) {
-    const { filePath, userId, testSuiteId } = job;
+    const { filePath, userId, moduleId } = job;
     const fileContent = fs.readFileSync(filePath);
     const records = parse(fileContent, {
       columns: true,
@@ -136,7 +136,7 @@ class ImportQueue {
 
     for (const [index, record] of records.entries()) {
       try {
-        const result = await this.processRecord(record, userId, testSuiteId);
+        const result = await this.processRecord(record, userId, moduleId);
         if (result) results.push(result);
       } catch (error) {
         let errorMessage: string;
@@ -166,11 +166,7 @@ class ImportQueue {
     };
   }
 
-  private async processRecord(
-    record: any,
-    userId: string,
-    testSuiteId: number
-  ) {
+  private async processRecord(record: any, userId: string, moduleId: number) {
     // Validate required fields
     const requiredFields = [
       "title",
@@ -226,7 +222,7 @@ class ImportQueue {
     const existingTestCase = await models.TestCase.findOne({
       where: {
         title: record.title,
-        testSuiteId: testSuiteId,
+        moduleId: moduleId,
         deletedAt: null,
       },
     });
@@ -237,27 +233,16 @@ class ImportQueue {
       );
     }
 
-    const existingTestSuite = await models.TestSuites.findOne({
+    const existingModule = await models.Modules.findOne({
       where: {
-        id: testSuiteId,
+        id: +moduleId,
         deletedAt: null,
       },
-      include: [
-        {
-          model: models.Modules,
-          as: "modules",
-          include: [
-            {
-              model: models.Projects,
-              as: "project",
-            },
-          ],
-        },
-      ],
+      include: [{ model: models.Projects, as: "project" }],
     });
 
     // Create test case
-    const projectPrefix = existingTestSuite.modules.project.name
+    const projectPrefix = existingModule.project.name
       .split(" ")
       .filter((word) => word.trim().length > 0)
       .map((word) => word[0].toUpperCase())
@@ -267,7 +252,7 @@ class ImportQueue {
 
     const countTestCase = await models.TestCase.findAndCountAll({
       where: {
-        projectId: +existingTestSuite.modules.project.id,
+        projectId: +existingModule.project.id,
         deletedAt: null,
       },
     });
@@ -275,8 +260,8 @@ class ImportQueue {
     const finalName = `${projectPrefix}-TC-${countTestCase.count + 1}`;
 
     const testCase = await models.TestCase.create({
-      moduleId: +existingTestSuite.modules.id,
-      projectId: +existingTestSuite.modules.project.id,
+      moduleId: existingModule.id,
+      projectId: +existingModule.project.id,
       testCaseIdentifier: tempName,
       createdBy: +userId,
       isActive: true,
@@ -284,7 +269,6 @@ class ImportQueue {
       title: record.title,
       description: record.teststep,
       notes: record.comment,
-      testSuiteId: testSuiteId,
       statusPriorityId: priority.id,
       tagsId: tag?.id,
       expectedOutcome: record.expected_outcome,
