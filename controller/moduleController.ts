@@ -88,14 +88,21 @@ export const createModule = async (
     });
 
     let finalName: string;
+    const alphaCode = name.substring(0, 3).toUpperCase();
 
-    if (projectCount.count === 0) {
-      finalName = `${initials}-M-1`;
+    if (
+      !projectCount ||
+      projectCount.count === 0 ||
+      !projectCount.rows[0]?.moduleIdentifier
+    ) {
+      finalName = `MOD-${alphaCode}-001`;
     } else {
       const lastIdentifier = projectCount.rows[0].moduleIdentifier;
-      const splitting = lastIdentifier.split("-");
-      const lastNumber = parseInt(splitting[splitting.length - 1], 10) || 0;
-      finalName = `${initials}-M-${lastNumber + 1}`;
+      const parts = lastIdentifier.split("-");
+      const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
+      const nextNumber = lastNumber + 1;
+      const randomSuffix = String(nextNumber).padStart(3, "0");
+      finalName = `MOD-${alphaCode}-${randomSuffix}`;
     }
 
     result.moduleIdentifier = finalName;

@@ -193,6 +193,7 @@ export const updateUser = async (req: Request, res: Response) => {
       oldEmail,
       roleId,
       email,
+      canEditClientInfo,
     } = req.body;
 
     let whereCondition: any = {
@@ -317,6 +318,23 @@ export const updateUser = async (req: Request, res: Response) => {
       }
     }
 
+    if (canEditClientInfo !== undefined && canEditClientInfo !== null) {
+      if (req.user.isAdmin) {
+        const [settingsRecord, created] = await models.Settings.findOrCreate({
+          where: { userId: req.user.id },
+          defaults: {
+            userId: req.user.id,
+            canEditClientInfo: canEditClientInfo,
+          },
+        });
+
+        if (!created) {
+          settingsRecord.canEditClientInfo = canEditClientInfo;
+          await settingsRecord.save();
+        }
+      }
+    }
+
     // Update allowed fields
     if (firstName) userToUpdate.firstName = firstName;
     if (lastName) userToUpdate.lastName = lastName;
@@ -354,6 +372,7 @@ export const updateUser = async (req: Request, res: Response) => {
       companyName: userToUpdate.companyName,
       industry: userToUpdate.industry,
       planType: userToUpdate.planType,
+      canEditClientInfo,
     };
 
     return handleSuccess(
@@ -512,6 +531,14 @@ export const getUser = async (req: Request, res: Response) => {
         id: id,
         ...whereCondition,
       },
+      include: [
+        {
+          model: models.Settings,
+          as: "settings",
+          attributes: ["canEditClientInfo"],
+          required: false,
+        },
+      ],
     });
 
     if (!user) {
@@ -563,7 +590,14 @@ export const getUser = async (req: Request, res: Response) => {
       companyName: user.companyName,
       industry: user.industry,
       planType: user.planType,
+      canEditClientInfo: false,
     };
+
+    if (user.settings) {
+      userResponse.canEditClientInfo = user.settings.canEditClientInfo;
+    } else {
+      userResponse.canEditClientInfo = false;
+    }
 
     return handleSuccess(
       res,
@@ -785,6 +819,14 @@ export const getAllUsers = async (
       attributes: {
         exclude: ["updatedAt", "deletedAt", "password"],
       },
+      include: [
+        {
+          model: models.Settings,
+          as: "settings",
+          attributes: ["canEditClientInfo"],
+          required: false,
+        },
+      ],
       limit,
       offset,
       order: orderby,
@@ -857,6 +899,14 @@ export const listUsers = async (
       attributes: {
         exclude: ["updatedAt", "deletedAt", "password"],
       },
+      include: [
+        {
+          model: models.Settings,
+          as: "settings",
+          attributes: ["canEditClientInfo"],
+          required: false,
+        },
+      ],
     });
 
     handleSuccess(
@@ -930,19 +980,16 @@ export const organizationList = async (
   try {
     const whereCondition: { [key: string]: any } = {
       deletedAt: null,
-        organization_id: { [Op.not]: null },
-
+      organization_id: { [Op.not]: null },
     };
 
     const users = await models.Users.findAll({
       where: whereCondition,
       attributes: [
         "organization_id",
-        "firstName",
-        "lastName",
         [Sequelize.fn("COUNT", Sequelize.col("id")), "userCount"],
       ],
-      group: ["organization_id", "firstName", "lastName"], // Include all non-aggregated fields here
+      group: ["organization_id"], // Include all non-aggregated fields here
     });
 
     handleSuccess(

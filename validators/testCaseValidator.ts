@@ -37,7 +37,6 @@ const createTestCaseSchema = Joi.object()
     description: Joi.optional(),
     notes: Joi.optional(),
     expectedOutcome: Joi.optional(),
-    actualResult: Joi.optional(),
     // testCaseIdentifier: Joi.optional(),
     testSuiteId: Joi.number().required().min(1),
     isActive: Joi.boolean().allow(true, false),
@@ -46,7 +45,6 @@ const createTestCaseSchema = Joi.object()
     // steps: Joi.number().optional().min(1),
     tagsId: Joi.string().optional().allow(null),
     title: Joi.string().required(),
-    status: Joi.string().optional(),
     attachments: Joi.optional(),
   })
   .required()

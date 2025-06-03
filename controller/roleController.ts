@@ -2,7 +2,12 @@ import { Request, Response } from "express";
 import { handleSuccess, handleError } from "../utils/responseHandler";
 import { CreateRoleRequest, UpdateRoleRequest } from "../types/roles";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
+import {
+  _statuscode,
+  assignOrganizationId,
+  createSearchCondition,
+  SortOrder,
+} from "../utils/helper";
 import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import models from "../models/index";
 import { PaginationParams } from "types/projects";
@@ -41,6 +46,9 @@ export const createRole = async (
       createdBy: req.user.id,
     });
 
+    assignOrganizationId(req.user, newRole);
+
+    newRole.save();
     return handleSuccess(
       res,
       CONSTANT.ROLE.ROLE_CREATION_SUCCESS,
