@@ -532,7 +532,7 @@ export const getModule = async (
         {
           model: models.TestCase,
           as: "testCases",
-          required: true,
+          required: false,
           where: whereCondition,
         },
       ],

@@ -88,11 +88,6 @@ const DB: any = {
 
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
-DB.TestSuites.belongsTo(DB.Modules, { as: "modules", foreignKey: "moduleId" });
-DB.Modules.hasMany(DB.TestSuites, {
-  as: "testSuites",
-  foreignKey: "moduleId",
-});
 
 DB.Roles.hasMany(DB.RolePermissions, {
   foreignKey: "roleId",
@@ -121,16 +116,6 @@ DB.TestCase.belongsTo(DB.Users, {
 DB.TestSuites.belongsTo(DB.Users, {
   foreignKey: "createdBy",
   as: "user",
-});
-
-DB.Modules.hasMany(DB.TestCase, {
-  foreignKey: "moduleId",
-  as: "testCases",
-});
-
-DB.TestCase.belongsTo(DB.Modules, {
-  foreignKey: "moduleId",
-  as: "module",
 });
 
 DB.Users.hasMany(DB.TestSuites, {
