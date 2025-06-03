@@ -786,8 +786,6 @@ export const getAllUsers = async (
       whereCondition.id = assignedUserIds;
     }
 
-    console.log("this is the where condition", whereCondition);
-
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: {
