@@ -22,6 +22,7 @@ import testRunnerTestCase from "./testRunnerTestCase";
 import TestCaseImageModel from "./testCaseImage";
 import TestRunnerResultModel from "./testRunnerResult";
 import AuditTrailModel from "./auditTrail";
+import SettingsModel from "./settings";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -80,6 +81,7 @@ const DB: any = {
   TestRunnerTestCase: testRunnerTestCase(sequelize),
   TestRunnerResult: TestRunnerResultModel(sequelize),
   AuditTrail: AuditTrailModel(sequelize),
+  Settings: SettingsModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -194,6 +196,14 @@ DB.TestCaseImage.belongsTo(DB.TestCase, {
 DB.TestCase.hasMany(DB.TestCaseImage, {
   foreignKey: "testCaseId",
   as: "testCaseImages",
+});
+DB.Users.hasOne(DB.Settings, {
+  foreignKey: "userId",
+  as: "settings",
+});
+DB.Settings.belongsTo(DB.Users, {
+  foreignKey: "userId",
+  as: "user",
 });
 
 export default DB;

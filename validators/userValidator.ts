@@ -93,6 +93,7 @@ export const updateUserSchema = Joi.object({
   oldEmail: globalValidationSchema.email.optional(),
   email: globalValidationSchema.email.optional(),
   roleId: globalValidationSchema.roleId.optional(),
+  canEditClientInfo: Joi.boolean().optional(),
 })
   .min(1)
   .messages({
@@ -103,5 +104,5 @@ export const createUserSignUpLinkSchema = Joi.object({
   email: globalValidationSchema.email,
   planType: globalValidationSchema.planType.optional(),
   userType: globalValidationSchema.userType.optional(),
-  roleId: globalValidationSchema.roleId.optional()
+  roleId: globalValidationSchema.roleId.optional(),
 });

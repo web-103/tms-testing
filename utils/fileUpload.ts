@@ -1,4 +1,5 @@
 import * as AWS from "aws-sdk";
+import { decrypt } from "../config/decrypt";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -47,7 +48,7 @@ export const _upload = async (filePath: any): Promise<UploadResult> => {
     const imagePath = path.join(__dirname, `../temp_upload`);
     fs.mkdirSync(imagePath, { recursive: true });
 
-    if (process.env.NODE_ENV !== "development") {
+    if (process.env.NODE_ENV === "development") {
       // Development environment: Save file locally
       const localFilePath = path.join(
         __dirname,

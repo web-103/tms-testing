@@ -64,9 +64,9 @@ export const handleTestCaseAttachments = async (
     const fileName = `${Date.now()}-${file.name}`;
     const filePath = path.join(uploadDir, fileName);
 
-    // await file.mv(filePath);
+    await file.mv(filePath);
 
-    await _upload(file)
+    // await _upload(file)
     await models.TestCaseImage.create({
       testCaseId,
       name: fileName,
@@ -156,7 +156,7 @@ export const createTestCase = async (req: Request, res: Response) => {
       },
       order: [["id", "DESC"]],
     });
-
+    
     if (
       !req.body.tagsId ||
       req.body.tagsId === "undefined" ||
@@ -166,7 +166,7 @@ export const createTestCase = async (req: Request, res: Response) => {
     } else {
       req.body.tagsId = +req.body.tagsId;
     }
-
+    
     const testCase = await models.TestCase.create({
       ...body,
       moduleId: +existingTestSuite.modules.id,
@@ -178,13 +178,23 @@ export const createTestCase = async (req: Request, res: Response) => {
 
     let finalName: string;
 
-    if (countTestCase.count === 0) {
-      finalName = `${initials}-TC-1`;
+    let moduleCode, scenarioCode;
+    moduleCode = existingTestSuite.modules.name.substring(0, 3).toUpperCase();
+    scenarioCode = Math.floor(100 + Math.random() * 900);
+    
+    if (
+      !countTestCase ||
+      countTestCase.count === 0 ||
+      !countTestCase.rows[0]?.testCaseIdentifier
+    ) {
+      finalName = `TC-${moduleCode}-${scenarioCode}-001`;
     } else {
       const lastIdentifier = countTestCase.rows[0].testCaseIdentifier;
-      const splitting = lastIdentifier.split("-");
-      const lastNumber = parseInt(splitting[splitting.length - 1], 10) || 0;
-      finalName = `${initials}-TC-${lastNumber + 1}`;
+      const parts = lastIdentifier.split("-");
+      const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
+      const nextNumber = lastNumber + 1;
+      const randomSuffix = String(nextNumber).padStart(3, "0");      
+      finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
     }
 
     testCase.testCaseIdentifier = finalName;
