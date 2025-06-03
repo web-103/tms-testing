@@ -113,19 +113,29 @@ DB.TestCase.belongsTo(DB.Users, {
   as: "users",
 });
 
-DB.TestCase.belongsTo(DB.TestSuites, {
-  foreignKey: "testSuiteId",
-  as: "testSuite",
-});
+// DB.TestCase.belongsTo(DB.TestSuites, {
+//   foreignKey: "testSuiteId",
+//   as: "testSuite",
+// });
 
-DB.TestSuites.hasMany(DB.TestCase, {
-  foreignKey: "testSuiteId",
-  as: "testCases",
-});
+// DB.TestSuites.hasMany(DB.TestCase, {
+//   foreignKey: "testSuiteId",
+//   as: "testCases",
+// });
 
 DB.TestSuites.belongsTo(DB.Users, {
   foreignKey: "createdBy",
   as: "user",
+});
+
+DB.Modules.hasMany(DB.TestCase, {
+  foreignKey: "moduleId",
+  as: "testCases",
+});
+
+DB.TestCase.belongsTo(DB.Modules, {
+  foreignKey: "moduleId",
+  as: "module",
 });
 
 DB.Users.hasMany(DB.TestSuites, {

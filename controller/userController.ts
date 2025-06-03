@@ -1028,7 +1028,7 @@ export const generateQAReport = async (req: Request, res: Response) => {
         deletedAt: null,
       };
     }
-
+        
     const findQa = await models.Users.findAll({
       where: baseCondition,
       attributes: [
