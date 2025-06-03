@@ -172,9 +172,7 @@ export const listModule = async (
         : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
-    if (sortByString === "testSuitesCount") {
-      orderby = [[Sequelize.literal("testSuitesCount"), sortOrderString]];
-    } else if (sortByString === "moduleIdentifier") {
+    if (sortByString === "moduleIdentifier") {
       orderby = [["moduleIdentifier", sortOrderString || SortOrder.DESC]];
     } else if (sortByString === "name") {
       orderby = [["name", sortOrderString || SortOrder.DESC]];
@@ -194,17 +192,17 @@ export const listModule = async (
       where: whereCondition,
       attributes: {
         exclude: ["updatedAt", "deletedAt"],
-        include: [
-          [
-            Sequelize.literal(`(
-              SELECT COUNT(*)
-              FROM "test_suites" AS ts
-              WHERE ts."module_id" = "ModuleModel"."id"
-              AND ts."deleted_at" IS NULL
-            )`),
-            "testSuitesCount",
-          ],
-        ],
+        // include: [
+        //   [
+        //     Sequelize.literal(`(
+        //       SELECT COUNT(*)
+        //       FROM "test_suites" AS ts
+        //       WHERE ts."module_id" = "ModuleModel"."id"
+        //       AND ts."deleted_at" IS NULL
+        //     )`),
+        //     "testSuitesCount",
+        //   ],
+        // ],
       },
       include: [
         {
@@ -435,23 +433,23 @@ export const deleteModule = async (
   try {
     const { id } = req.params;
 
-    const isLinkedTestSuites = await models.TestSuites.findOne({
-      where: {
-        moduleId: id,
-        deletedAt: null,
-      },
-    });
+    // const isLinkedTestSuites = await models.TestSuites.findOne({
+    //   where: {
+    //     moduleId: id,
+    //     deletedAt: null,
+    //   },
+    // });
 
-    if (isLinkedTestSuites) {
-      return handleError(
-        res,
-        CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS
-      );
-    }
+    // if (isLinkedTestSuites) {
+    //   return handleError(
+    //     res,
+    //     CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS,
+    //     req.body,
+    //     {},
+    //     _statuscode.BAD_REQUEST,
+    //     CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS
+    //   );
+    // }
 
     const whereCondition = {
       deletedAt: null,
@@ -531,6 +529,12 @@ export const getModule = async (
           required: true,
           where: whereCondition,
         },
+        {
+          model: models.TestCase,
+          as: "testCases",
+          required: true,
+          where: whereCondition,
+        },
       ],
     });
 
@@ -550,6 +554,7 @@ export const getModule = async (
       name: module.name,
       description: module.description,
       projectId: module.project,
+      testCase: module.testCases,
       createdBy: module.createdBy,
     };
 

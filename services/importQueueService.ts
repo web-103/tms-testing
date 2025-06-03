@@ -21,7 +21,7 @@ interface ImportJob {
   error?: string;
   createdAt: Date;
   updatedAt: Date;
-  testSuiteId?: number;
+  moduleId?: number;
 }
 
 class ImportQueue {
@@ -47,7 +47,7 @@ class ImportQueue {
     filePath: string,
     userId: string,
     originalFileName: string,
-    testSuiteId: number
+    moduleId: number
   ): Promise<string> {
     const jobId = `job_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const now = new Date();
@@ -61,7 +61,7 @@ class ImportQueue {
       progress: 0,
       createdAt: now,
       updatedAt: now,
-      testSuiteId,
+      moduleId,
     };
 
     this.jobs[jobId] = newJob;
@@ -119,7 +119,7 @@ class ImportQueue {
   }
 
   private async processJob(job: ImportJob) {
-    const { filePath, userId, testSuiteId } = job;
+    const { filePath, userId, moduleId } = job;
     const fileContent = fs.readFileSync(filePath);
     const records = parse(fileContent, {
       columns: true,
@@ -136,7 +136,7 @@ class ImportQueue {
 
     for (const [index, record] of records.entries()) {
       try {
-        const result = await this.processRecord(record, userId, testSuiteId);
+        const result = await this.processRecord(record, userId, moduleId);
         if (result) results.push(result);
       } catch (error) {
         let errorMessage: string;
@@ -257,27 +257,46 @@ class ImportQueue {
     });
 
     // Create test case
-    const projectPrefix = existingTestSuite.modules.project.name
-      .split(" ")
-      .filter((word) => word.trim().length > 0)
-      .map((word) => word[0].toUpperCase())
-      .join("");
+    // const projectPrefix = existingTestSuite.modules.project.name
+    //   .split(" ")
+    //   .filter((word) => word.trim().length > 0)
+    //   .map((word) => word[0].toUpperCase())
+    //   .join("");
 
-    const tempName = `${projectPrefix}-TC-temp`;
+    // const tempName = `${projectPrefix}-TC-temp`;
 
-    const countTestCase = await models.TestCase.findAndCountAll({
+
+    // const finalName = `${projectPrefix}-TC-${countTestCase.count + 1}`;
+    
+    let moduleCode, scenarioCode, finalName;
+    moduleCode = existingTestSuite.modules.name.substring(0, 3).toUpperCase();
+    scenarioCode = Math.floor(100 + Math.random() * 900);
+        const countTestCase = await models.TestCase.findAndCountAll({
       where: {
         projectId: +existingTestSuite.modules.project.id,
         deletedAt: null,
       },
     });
 
-    const finalName = `${projectPrefix}-TC-${countTestCase.count + 1}`;
+    if (
+      !countTestCase ||
+      countTestCase.count === 0 ||
+      !countTestCase.rows[0]?.testCaseIdentifier
+    ) {
+      finalName = `TC-${moduleCode}-${scenarioCode}-001`;
+    } else {
+      const lastIdentifier = countTestCase.rows[0].testCaseIdentifier;
+      const parts = lastIdentifier.split("-");
+      const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
+      const nextNumber = lastNumber + 1;
+      const randomSuffix = String(nextNumber).padStart(3, "0");      
+      finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
+    }
 
     const testCase = await models.TestCase.create({
       moduleId: +existingTestSuite.modules.id,
       projectId: +existingTestSuite.modules.project.id,
-      testCaseIdentifier: tempName,
+      testCaseIdentifier: finalName,
       createdBy: +userId,
       isActive: true,
       isCompleted: false,
