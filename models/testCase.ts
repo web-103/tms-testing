@@ -36,15 +36,6 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
           key: "id",
         },
       },
-      testSuiteId: {
-        type: DataTypes.BIGINT,
-        allowNull: false,
-        field: "test_suite_id",
-        references: {
-          model: "test_suites",
-          key: "id",
-        },
-      },
       description: {
         type: DataTypes.TEXT,
         allowNull: true,

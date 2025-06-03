@@ -166,11 +166,7 @@ class ImportQueue {
     };
   }
 
-  private async processRecord(
-    record: any,
-    userId: string,
-    testSuiteId: number
-  ) {
+  private async processRecord(record: any, userId: string, moduleId: number) {
     // Validate required fields
     const requiredFields = [
       "title",
@@ -226,7 +222,7 @@ class ImportQueue {
     const existingTestCase = await models.TestCase.findOne({
       where: {
         title: record.title,
-        testSuiteId: testSuiteId,
+        moduleId: moduleId,
         deletedAt: null,
       },
     });
@@ -237,43 +233,22 @@ class ImportQueue {
       );
     }
 
-    const existingTestSuite = await models.TestSuites.findOne({
+    const existingModule = await models.Modules.findOne({
       where: {
-        id: testSuiteId,
+        id: +moduleId,
         deletedAt: null,
       },
-      include: [
-        {
-          model: models.Modules,
-          as: "modules",
-          include: [
-            {
-              model: models.Projects,
-              as: "project",
-            },
-          ],
-        },
-      ],
+      include: [{ model: models.Projects, as: "project" }],
     });
 
-    // Create test case
-    // const projectPrefix = existingTestSuite.modules.project.name
-    //   .split(" ")
-    //   .filter((word) => word.trim().length > 0)
-    //   .map((word) => word[0].toUpperCase())
-    //   .join("");
-
-    // const tempName = `${projectPrefix}-TC-temp`;
-
-
-    // const finalName = `${projectPrefix}-TC-${countTestCase.count + 1}`;
-    
     let moduleCode, scenarioCode, finalName;
-    moduleCode = existingTestSuite.modules.name.substring(0, 3).toUpperCase();
+    moduleCode = existingModule.name.substring(0, 3).toUpperCase();
+
     scenarioCode = Math.floor(100 + Math.random() * 900);
-        const countTestCase = await models.TestCase.findAndCountAll({
+
+    const countTestCase = await models.TestCase.findAndCountAll({
       where: {
-        projectId: +existingTestSuite.modules.project.id,
+        projectId: +existingModule.project.id,
         deletedAt: null,
       },
     });
@@ -289,13 +264,13 @@ class ImportQueue {
       const parts = lastIdentifier.split("-");
       const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
       const nextNumber = lastNumber + 1;
-      const randomSuffix = String(nextNumber).padStart(3, "0");      
+      const randomSuffix = String(nextNumber).padStart(3, "0");
       finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
     }
 
     const testCase = await models.TestCase.create({
-      moduleId: +existingTestSuite.modules.id,
-      projectId: +existingTestSuite.modules.project.id,
+      moduleId: +existingModule.id,
+      projectId: +existingModule.project.id,
       testCaseIdentifier: finalName,
       createdBy: +userId,
       isActive: true,
@@ -303,7 +278,6 @@ class ImportQueue {
       title: record.title,
       description: record.teststep,
       notes: record.comment,
-      testSuiteId: testSuiteId,
       statusPriorityId: priority.id,
       tagsId: tag?.id,
       expectedOutcome: record.expected_outcome,
