@@ -18,6 +18,7 @@ import {
   restrictedModulesByRole,
   roleSlug,
   rolesToCreate,
+  SOCKET_NAMESPACE,
   USERTYPES,
 } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -277,7 +278,7 @@ export const updateUser = async (req: Request, res: Response) => {
 
       if (email && oldEmail !== userToUpdate.email) {
         const ioRoot = req.app.locals.io;
-        const ioNs = ioRoot.of("/tms-one-api/socket.io");
+        const ioNs = ioRoot.of(SOCKET_NAMESPACE);
 
         if (userToUpdate.socketId) {
           ioNs.to(userToUpdate.socketId).emit("unauthorised", {
@@ -407,7 +408,7 @@ export const deleteUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const ioRoot = req.app.locals.io;
-    const ioNs = ioRoot.of("/tms-one-api/socket.io");
+    const ioNs = ioRoot.of(SOCKET_NAMESPACE);
 
     const whereCondition: any = {
       id,
