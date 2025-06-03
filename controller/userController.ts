@@ -276,9 +276,11 @@ export const updateUser = async (req: Request, res: Response) => {
         result.verificationTokenExpiryHours;
 
       if (email && oldEmail !== userToUpdate.email) {
-        const io = req.app.locals.io;
+        const ioRoot = req.app.locals.io;
+        const ioNs = ioRoot.of("/tms-one-api/socket.io");
+
         if (userToUpdate.socketId) {
-          io.to(userToUpdate.socketId).emit("unauthorised", {
+          ioNs.to(userToUpdate.socketId).emit("unauthorised", {
             data: {
               eventType: "email_changed",
               email,
@@ -404,7 +406,8 @@ export const updateUser = async (req: Request, res: Response) => {
 export const deleteUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const io = req.app.locals.io;
+    const ioRoot = req.app.locals.io;
+    const ioNs = ioRoot.of("/tms-one-api/socket.io");
 
     const whereCondition: any = {
       id,
@@ -451,7 +454,7 @@ export const deleteUser = async (req: Request, res: Response) => {
 
       usersToDelete.forEach((user) => {
         if (user.socketId) {
-          io.to(user.socketId).emit("unauthorised", {
+          ioNs.to(user.socketId).emit("unauthorised", {
             logout: true,
             data: {
               eventType: "user_deleted",
@@ -473,7 +476,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       }
     );
 
-    io.to(user.socketId).emit("unauthorised", {
+    ioNs.to(user.socketId).emit("unauthorised", {
       logout: true,
       data: {
         eventType: "user_deleted",
@@ -718,8 +721,16 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, userType, projectId, clientId } =
-      req.query;
+    const {
+      page,
+      size,
+      search,
+      sortby,
+      sortorder,
+      userType,
+      projectId,
+      clientId,
+    } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: any = {
@@ -779,7 +790,6 @@ export const getAllUsers = async (
       whereCondition.client_id = req.user.id;
     }
 
-
     if (
       req.user.userType === USERTYPES.SUPER_ADMIN &&
       (typeof clientId === "string" || typeof clientId === "number") &&
@@ -823,7 +833,7 @@ export const getAllUsers = async (
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ["updatedAt", "deletedAt", "password"],
+        exclude: ["updatedAt", "deletedAt", "password", "uniqueIdentifier"],
       },
       include: [
         {
@@ -1028,7 +1038,6 @@ export const generateQAReport = async (req: Request, res: Response) => {
       baseCondition.projectId = projectId;
     }
 
-
     if (req.user.userType === USERTYPES.SUPER_ADMIN) {
       baseCondition = {
         deletedAt: null,
@@ -1061,7 +1070,7 @@ export const generateQAReport = async (req: Request, res: Response) => {
       const assignedUserIds: number[] = project.get("assignUser") as number[];
       baseCondition.id = assignedUserIds;
     }
-       if(clientId){
+    if (clientId) {
       baseCondition.clientId = clientId;
     }
 
