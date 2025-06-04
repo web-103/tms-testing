@@ -13,10 +13,33 @@ export const globalValidationSchema = {
         "number.positive": "projectId must be positive",
         "any.required": "projectId is required",
     }),
+    keyValues: Joi.array()
+        .items(
+            Joi.object({
+                key: Joi.string().trim().min(1).required(),
+                value: Joi.any().required(),
+                isCheck: Joi.boolean().required()
+            })
+        )
+        .min(0)
+        .optional()
+        .messages({
+            'array.base': 'key_values must be an array of objects',
+            'object.base': 'Each key_values item must be an object',
+            'string.base': 'Key must be a string',
+            'string.min': 'Key must be at least 1 character',
+            'any.required': 'Key and value are required in key_values'
+        })
 }
 const createCollectionSchema = Joi.object({
     name: globalValidationSchema.name,
     projectId: globalValidationSchema.projectId
+});
+
+const createCollectionEnvironmentSchema = Joi.object({
+    name: globalValidationSchema.name,
+    projectId: globalValidationSchema.projectId,
+    keyValues: globalValidationSchema.keyValues
 });
 
 const updateCollectionSchema = Joi.object({
@@ -107,4 +130,4 @@ const updateApiRequestSchema = Joi.object({
     }),
 });
 
-export { createCollectionSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema };
+export { createCollectionSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema, createCollectionEnvironmentSchema };
