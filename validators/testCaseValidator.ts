@@ -79,6 +79,14 @@ const generateTestCaseSchema = Joi.object({
   language: globalTestCaseValidationSchema.language,
 });
 
+const acceptanceTestCaseSchema = Joi.object({
+  input: Joi.string().required().messages({
+    "string.base": "input must be a string",
+    "string.empty": "input is required",
+    "any.required": "input is required",
+  }),
+});
+
 const saveGeneratedTestCaseSchema = Joi.object({
   title: Joi.string().required().messages({
     "string.base": "Title must be a string",
@@ -120,4 +128,5 @@ export {
   updateTestCaseSchema,
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
+  acceptanceTestCaseSchema
 };
