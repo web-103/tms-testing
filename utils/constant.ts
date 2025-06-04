@@ -1,4 +1,5 @@
 export const CONSTANT = {
+  letters : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
   INTERNAL_SERVER_ERROR: "Internal server error.",
   AUTH: {
     EMAIL_REQUIRED: "Email is required.",
