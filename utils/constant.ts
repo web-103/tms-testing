@@ -349,3 +349,5 @@ export const AWS_CONFIG = {
 };
 
 export const SOCKET_NAMESPACE = "/tms-one-api/socket.io";
+
+export const FONT_FAMILY = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
