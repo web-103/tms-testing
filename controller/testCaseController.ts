@@ -59,14 +59,14 @@ export const handleTestCaseAttachments = async (
     });
     for (const file of existingFiles) {
       const s3Key = `${process.env.AWS_STORAGE_KEY}/${file.name}`;
-      
+
       await s3Instance
         .deleteObject({
           Bucket: process.env.BUCKET_NAME as string,
           Key: s3Key,
         })
         .promise();
-        
+
       await file.destroy();
     }
   }
@@ -76,7 +76,7 @@ export const handleTestCaseAttachments = async (
     if (file.size > maxSize) continue;
 
     const result = await _upload(file);
-    
+
     if (result.status === 1) {
       await models.TestCaseImage.create({
         testCaseId,
@@ -673,13 +673,13 @@ export const deleteTestCaseAttachment = async (req: Request, res: Response) => {
     });
 
     const s3Key = `${process.env.AWS_STORAGE_KEY}/${image.name}`;
-      
-      await s3Instance
-        .deleteObject({
-          Bucket: process.env.BUCKET_NAME as string,
-          Key: s3Key,
-        })
-        .promise();
+
+    await s3Instance
+      .deleteObject({
+        Bucket: process.env.BUCKET_NAME as string,
+        Key: s3Key,
+      })
+      .promise();
 
     if (!image) {
       return handleError(
@@ -1044,7 +1044,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
 
     try {
       response = await axios.post(
-      `${fastApiBaseUrl}/api/test-cases/generate`,
+        `${fastApiBaseUrl}/api/test-cases/generate`,
         req.body
       );
     } catch (err: any) {
@@ -1173,3 +1173,43 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
   }
 };
 
+export const acceptanceTestCase = async (req: Request, res: Response) => {
+  try {
+    const fastApiBaseUrl = process.env.AI_BASE_URL;
+
+    let response;
+
+    try {
+      response = await axios.post(
+        `${fastApiBaseUrl}/api/refine-acceptance-criteria`,
+        req.body
+      );
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+
+      return handleError(
+        res,
+        _getError(detail?.message),
+        req.body,
+        {},
+        _statuscode.SERVER_ERROR,
+        "Refine Acceptance Criteria"
+      );
+    }
+    return handleSuccess(
+      res,
+      "Refine Acceptance Criteria Executed successfully",
+      response.data,
+      {},
+      _statuscode.SUCCESS,
+      "Refine Acceptance Criteria"
+    );
+  } catch (error: any) {
+    console.error("API call failed:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to call external API",
+      error: error?.response?.data || error.message,
+    });
+  }
+};

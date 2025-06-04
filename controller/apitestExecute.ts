@@ -276,19 +276,26 @@ export const deleteTestRunner = async (
             );
         }
 
-        // Delete assigned test cases
-        await models.TestRunnerTestCase.destroy({
-            where: {
+            // Soft delete assigned test cases
+            await models.TestRunnerTestCase.update(
+            { deletedAt: new Date() },
+            {
+                where: {
                 testRunnerId: id,
-            },
-        });
+                },
+            }
+            );
 
-        // Delete test runner
-        await models.TestRunner.destroy({
-            where: {
+            // Soft delete test runner
+            await models.TestRunner.update(
+            { deletedAt: new Date() },
+            {
+                where: {
                 id,
-            },
-        });
+                },
+            }
+            );
+
 
         return handleSuccess(
             res,
@@ -796,3 +803,57 @@ export const getTestRunnerResult = async (
     }
 };
 
+export const deleteTestRunnerResult = async (
+  req: Request<{ id: string }, {}, {}>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    // Check if result exists
+    const result = await models.TestRunnerResult.findOne({
+      where: {
+        id,
+        deletedAt: null,
+      },
+    });
+
+    if (!result) {
+      return handleError(
+        res,
+        'Test runner result not found',
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        'Invalid TestRunnerResult'
+      );
+    }
+
+    // Soft delete by setting deletedAt
+    await models.TestRunnerResult.update(
+      { deletedAt: new Date() },
+      {
+        where: { id },
+      }
+    );
+
+    return handleSuccess(
+      res,
+      'Test runner result deleted successfully',
+      {},
+      {},
+      _statuscode.OK,
+      'Delete TestRunnerResult'
+    );
+  } catch (err: any) {
+    console.error('Error deleting test runner result:', err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Delete TestRunnerResult`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      'Delete TestRunnerResult'
+    );
+  }
+};
