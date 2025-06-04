@@ -4,7 +4,8 @@ import models from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, USERTYPES, _statuscode } from "../utils/constant";
 import { CollectionRequest } from "./../interfaces/collection";
-import { findCollection, findProject } from "./../services/commonQueryServices";
+import { checkEnvironmentDuplicate, checkProjectPermission, findCollection, findCollectionEnvironment, findProject } from "./../services/commonQueryServices";
+import { CollectionEnvironmentAttributes, CollectionEnvironmentRequest } from "./../interfaces/collectionEnvironment";
 
 export const createCollection = async (
   req: Request<{}, {}, CollectionRequest>,
@@ -358,3 +359,281 @@ export const getCollectionDetails = async (req: Request, res: Response) => {
     );
   }
 };
+
+export const createCollectionEnvironment = async (
+  req: Request<{}, {}, CollectionEnvironmentRequest>,
+  res: Response
+) => {
+  const action = 'Create New Collection Environment';
+  try {
+    const { name, projectId, keyValues } = req.body;
+    const userId = req.user.id;
+
+    await checkProjectPermission(projectId, req.user as any, action, res as any);
+    await checkEnvironmentDuplicate(projectId, name, undefined, action, res as any);
+
+    const newEnvironment = await models.CollectionEnvironment.create({
+      name,
+      keyValues: keyValues || [],
+      projectId,
+      createdBy: userId,
+      createdAt: Sequelize.literal('CURRENT_TIMESTAMP'),
+      updatedAt: Sequelize.literal('CURRENT_TIMESTAMP')
+    });
+
+    return handleSuccess(res, 'Collection environment created successfully', newEnvironment, {}, _statuscode.CREATED, action);
+  } catch (err: any) {
+    console.error('Error creating collection environment:', err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Create New Collection Environment`,
+      req.body,
+      { error: err.message },
+      _statuscode.ERROR,
+      'Create New Collection Environment'
+    );
+  }
+};
+
+export const updateCollectionEnvironment = async (
+  req: Request<{ id: string }, {}, CollectionEnvironmentRequest>,
+  res: Response
+) => {
+  try {
+    const action = 'Update Collection Environment';
+    const { name, projectId, keyValues } = req.body;
+    const environmentId = parseInt(req.params.id, 10);
+    if (isNaN(environmentId)) {
+      return handleError(
+        res,
+        'Invalid environment ID',
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        'Update Collection Environment'
+      );
+    }
+    const environment = await models.CollectionEnvironment.findOne({
+      where: { id: environmentId, deletedAt: null }
+    });
+
+    if (!environment) {
+      return handleError(
+        res,
+        'Collection environment not found',
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        'Update Collection Environment'
+      );
+    }
+    if (projectId) {
+      await checkProjectPermission(projectId, req.user as any, action, res as any);
+    }
+    if (name && projectId) {
+      await checkEnvironmentDuplicate(projectId, name, environmentId, action, res as any);
+    }
+
+    const updateData: Partial<CollectionEnvironmentAttributes> = {};
+    if (name) updateData.name = name;
+    if (keyValues !== undefined) updateData.keyValues = keyValues;
+    updateData.updatedAt = Sequelize.literal('CURRENT_TIMESTAMP') as any;
+
+    // Update the environment
+    await models.CollectionEnvironment.update(updateData, {
+      where: { id: environmentId, deletedAt: null }
+    });
+
+    // Fetch updated record
+    const updatedEnvironment = await models.CollectionEnvironment.findOne({
+      where: { id: environmentId }
+    });
+
+    return handleSuccess(
+      res,
+      'Collection environment updated successfully',
+      updatedEnvironment,
+      {},
+      _statuscode.SUCCESS,
+      'Update Collection Environment'
+    );
+  } catch (err: any) {
+    console.error('Error creating collection environment:', err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Create New Collection Environment`,
+      req.body,
+      { error: err.message },
+      _statuscode.ERROR,
+      'Create New Collection Environment'
+    );
+  }
+};
+
+export const deleteCollectionEnvironment = async (
+  req: Request<{ id: string }, {}>,
+  res: Response
+) => {
+  const action = 'Delete Collection Environment';
+  try {
+    const environmentId = parseInt(req.params.id, 10);
+    if (isNaN(environmentId)) {
+      return handleError(
+        res,
+        'Invalid environment ID',
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        'Delete Collection Environment'
+      );
+    }
+    const environment = await models.CollectionEnvironment.findOne({
+      where: { id: environmentId, deletedAt: null }
+    });
+
+    if (!environment) {
+      return handleError(
+        res,
+        'Collection environment not found',
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        'Update Collection Environment'
+      );
+    }
+    const project = await checkProjectPermission(environment.projectId, req.user as any, action, res as any);
+    if (!project) return;
+
+    // Check for existing collection with the same name
+    await models.CollectionEnvironment.update(
+      { deletedAt: new Date() },
+      { where: { id: environmentId } }
+    );
+
+    return handleSuccess(
+      res,
+      'Collection environment deleted successfully',
+      { id: environmentId },
+      {},
+      _statuscode.SUCCESS,
+      'Delete Collection Environment'
+    );
+  } catch (err: any) {
+    console.error('Error deleting collection environment:', err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Delete Collection Environment`,
+      {},
+      { error: err.message },
+      _statuscode.ERROR,
+      'Delete Collection Environment'
+    );
+  }
+};
+
+export const getAllCollectionEnvironments = async (
+  req: Request<{ projectId: string }, {}>,
+  res: Response
+) => {
+  try {
+    const action = 'Get All Collection Environments';
+    const projectId = parseInt(req.params.projectId, 10);
+    if (isNaN(projectId)) {
+      return handleError(
+        res,
+        'Invalid Project ID',
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        'Get Collection Environment'
+      );
+    }
+    const project = await checkProjectPermission(projectId, req.user as any, action, res as any);
+    if (!project) return;
+
+    const environments = await models.CollectionEnvironment.findAll({
+      where: {
+        projectId: projectId,
+        deletedAt: null
+      },
+      attributes: ['id', 'name', 'keyValues', 'projectId', 'createdBy', 'createdAt', 'updatedAt']
+    });
+
+    return handleSuccess(
+      res,
+      'Collection environments retrieved successfully',
+      environments,
+      {},
+      _statuscode.SUCCESS,
+      'Get All Collection Environments'
+    );
+  } catch (err: any) {
+    console.error('Error retrieving collection environments:', err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Get All Collection Environments`,
+      req.query,
+      { error: err.message },
+      _statuscode.ERROR,
+      'Get All Collection Environments'
+    );
+  }
+};
+
+export const getSingleCollectionEnvironment = async (
+  req: Request<{ id: string }, {}>,
+  res: Response
+) => {
+  try {
+    const action = 'Get Single Collection Environment';
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return handleError(
+        res,
+        'Invalid Environment ID',
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        'Get Collection Environment'
+      );
+    }
+    const environment = await models.CollectionEnvironment.findOne({
+      where: { id, deletedAt: null },
+      attributes: ['id', 'name', 'keyValues', 'projectId', 'createdBy', 'createdAt', 'updatedAt']
+    });
+
+    if (!environment) {
+      return handleError(
+        res,
+        'Collection environment not found',
+        req.params,
+        {},
+        _statuscode.NOT_FOUND,
+        'Get Single Collection Environment'
+      );
+    }
+
+    const project = await checkProjectPermission(environment.projectId, req.user as any, action, res as any);
+    if (!project) return;
+
+    return handleSuccess(
+      res,
+      'Collection environment retrieved successfully',
+      environment,
+      {},
+      _statuscode.SUCCESS,
+      'Get Single Collection Environment'
+    );
+  } catch (err: any) {
+    console.error('Error retrieving collection environments:', err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Get All Collection Environments`,
+      req.query,
+      { error: err.message },
+      _statuscode.ERROR,
+      'Get All Collection Environments'
+    );
+  }
+};
+
