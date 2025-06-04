@@ -1040,10 +1040,25 @@ export const generateTestCase = async (req: Request, res: Response) => {
       },
     };
 
-    const response = await axios.post(
+    let response;
+
+    try {
+      response = await axios.post(
       `${fastApiBaseUrl}/api/test-cases/generate`,
-      req.body
-    );
+        req.body
+      );
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+
+      return handleError(
+        res,
+        _getError(detail?.message),
+        req.body,
+        {},
+        _statuscode.SERVER_ERROR,
+        "Generate Test Case"
+      );
+    }
 
     return handleSuccess(
       res,
