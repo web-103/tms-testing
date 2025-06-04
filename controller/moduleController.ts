@@ -245,12 +245,23 @@ export const listModule = async (
 
 export const listModuleDropdown = async (req: Request, res: Response) => {
   try {
-    const whereCondition: {
+    const { search } = req.query;
+    let whereCondition: {
       deletedAt: null;
       projectId?: number;
       moduleIdentifier?: string | { [key: symbol]: string };
     } = { deletedAt: null };
 
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+        "moduleIdentifier",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
     if (req.query.projectId) {
       whereCondition.projectId = Number(req.query.projectId);
     }
@@ -260,12 +271,25 @@ export const listModuleDropdown = async (req: Request, res: Response) => {
         [Op.iLike]: `%${req.query.moduleIdentifier}%`,
       };
     }
+     const modules = await models.Modules.findAll({
+  where: whereCondition,
+  attributes: [
+    "id",
+    "name",
+    "moduleIdentifier",
+    [
+      Sequelize.literal(`(
+        SELECT COUNT(*)
+        FROM "test_case" AS "testCases"
+        WHERE "testCases"."module_id" = "ModuleModel"."id"
+          AND "testCases"."deleted_at" IS NULL
+      )`),
+      "testCaseCount"
+    ],
+  ],
+  order: [["name", "ASC"]],
+});
 
-    const modules = await models.Modules.findAll({
-      where: whereCondition,
-      attributes: ["id", "name", "moduleIdentifier"],
-      order: [["name", "ASC"]],
-    });
 
     handleSuccess(
       res,
@@ -522,6 +546,19 @@ export const getModule = async (
         id,
         deletedAt: null,
       },
+      attributes: {
+        include: [
+          [
+            Sequelize.literal(`(
+          SELECT COUNT(*)
+          FROM "test_case" AS "testCases"
+          WHERE "testCases"."module_id" = "ModuleModel"."id"
+            AND "testCases"."deleted_at" IS NULL
+        )`),
+            "testCaseCount",
+          ],
+        ],
+      },
       include: [
         {
           model: models.Projects,
@@ -554,6 +591,7 @@ export const getModule = async (
       name: module.name,
       description: module.description,
       createdBy: module.createdBy,
+      testCaseCount: (module as any).get("testCaseCount"),
       moduleIdentifier: module.moduleIdentifier,
       projectId: module.project,
       testCase: module.testCases,

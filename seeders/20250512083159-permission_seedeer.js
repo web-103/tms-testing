@@ -110,7 +110,13 @@ module.exports = {
         "resend_verification",
         "/api/v1/users/resend-email-verification",
       ],
-
+      [
+        "Get Test Oragnization List",
+        "Get",
+        "Users",
+        "get_organization_list",
+        "/api/v1/users/organization-list",
+      ],
       // Project permissions
       [
         "Create Project",

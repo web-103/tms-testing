@@ -1,3 +1,5 @@
+import { FONT_FAMILY } from "../utils/constant";
+
 export const mails = {
   FORGOT_PASSWORD: `<!DOCTYPE html>
 <html lang="en">
@@ -6,7 +8,7 @@ export const mails = {
     <title>Reset Your Password</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   </head>
-  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Cascadia Mono', monospace; color: #333;">
+  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: ${FONT_FAMILY}; color: #333;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td align="center" style="padding: 40px 20px;">
@@ -84,7 +86,7 @@ export const mails = {
     <title>Verify Your Email</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   </head>
-  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Cascadia Mono', monospace; color: #333;">
+  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: ${FONT_FAMILY}; color: #333;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td align="center" style="padding: 40px 20px;">
@@ -160,7 +162,7 @@ export const mails = {
     <title>You're Invited to TMS One</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   </head>
-  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Cascadia Mono', monospace; color: #333;">
+  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: ${FONT_FAMILY}; color: #333;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td align="center" style="padding: 40px 20px;">
@@ -241,24 +243,33 @@ export const mails = {
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Verify Your Email</title>
+    <title>Create Your Account</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   </head>
-  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Cascadia Mono', monospace; color: #333;">
+  <body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: ${FONT_FAMILY}; color: #333;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td align="center" style="padding: 40px 20px;">
-          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 700px; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 750px; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);">
             <tr>
               <td style="padding: 32px 24px 0px 24px;">
                 <p style="font-size: 14pt; line-height: 1.6; margin: 0 0 16px;">
                   <strong>Hello {{firstname}},</strong>
                 </p>
                 <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
-                  Thank you for signing up to <strong style="color: #000;">TMS ONE</strong> – your intelligent Test Management Suite.
+                  We're excited to invite you to create your account on <strong style="color: #000;">TMS ONE</strong> — our intelligent Test Management Suite.
                 </p>
+                <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
+                  With TMS ONE, you’ll be able to:
+                </p>
+                <ul style="font-size: 13pt; line-height: 1.6; margin: 0 0 24px; padding-left: 20px;">
+                  <li>Generate test cases using AI</li>
+                  <li>Organise tests by modules and suites</li>
+                  <li>Execute, track, and report on test runs</li>
+                  <li>Manage everything from a single, intuitive platform</li>
+                </ul>
                 <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 24px;">
-                  To get started, please verify your email address by clicking the button below:
+                  To get started, simply click the button below to create your account:
                 </p>
                 <div style="text-align: center; margin: 30px 0;">
                   <a
@@ -276,27 +287,24 @@ export const mails = {
                       box-shadow: 0 2px 6px rgba(22, 119, 255, 0.3);
                     "
                   >
-                    Create An Account
+                    Create My Account
                   </a>
                 </div>
                 <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 8px;">
-                  If the button above doesn’t work, copy and paste this link into your browser:
+                  Or copy and paste this link into your browser:
                 </p>
                 <p style="font-size: 13pt; line-height: 1.6; color: #0078d4; word-break: break-all; margin: 0 0 16px;">
                   {{verify_link}}
                 </p>
                 <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
-                  If you did not sign up for TMS ONE, you can safely ignore this email.
+                  If you have any questions or need help getting set up, feel free to reach out to us at <a href="mailto:support@tmsone.app" style="color: #0078d4; text-decoration: none;">support@tmsone.app</a>
                 </p>
-                <p style="font-size: 13pt; line-height: 1.6; margin: 12px 0 0;">
-                  Welcome aboard,<br />
-                  <strong>The TMS ONE Team</strong> – Powered by <strong>IHOQ</strong>
-                </p>
-                <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
-                  🌐 <a href="https://www.testmanagementsuite.com" style="color: #0078d4; text-decoration: none;">www.testmanagementsuite.com</a> |
-                  ✉️ <a href="mailto:support@tmsone.app" style="color: #0078d4; text-decoration: none;">support@tmsone.app</a>
-                  <br /><br />
-                </p>
+              <p style="font-size: 13pt; line-height: 1.6; margin: 12px 0 0;">
+                Best regards,<br />
+                <strong>The TMS ONE Team</strong> – Powered by <strong>IHOQ</strong><br />
+                🌐 <a href="https://www.testmanagementsuite.com" style="color: #0078d4; text-decoration: none;">www.testmanagementsuite.com</a> |
+                ✉️ <a href="mailto:support@tmsone.app" style="color: #0078d4; text-decoration: none;">support@tmsone.app</a>
+              </p>
               </td>
             </tr>
             <tr>
@@ -321,7 +329,7 @@ export const mails = {
     <title>Your Email Has Been Changed</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   </head>
-  <body style="margin:0; padding:0; background-color:#f4f6f8; font-family:'Cascadia Mono', monospace; color:#333;">
+  <body style="margin:0; padding:0; background-color:#f4f6f8;  font-family: ${FONT_FAMILY}; color:#333;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td align="center" style="padding:40px 20px;">
@@ -374,6 +382,6 @@ export const mailsSubject = {
   FORGOT_PASSWORD: "TMS ONE – Password Reset Request",
   VERIFY_MAIL: "Verify Your TMS ONE Account",
   SET_PASSWORD: "You're Invited to Join TMS ONE",
-  USER_INVITE:"You've been invited to join TMS ONE",
+  USER_INVITE:"You're Invited to Get Started with TMS ONE",
   EMAIL_CHANGED:"Your Email Has been changed"
 };
