@@ -25,7 +25,7 @@ router.use("/roles", roleRoutes);
 router.use("/permissions", permissionRoutes);
 router.use("/role-permissions", rolePermissionRoutes);
 router.use("/module", moduleRoutes);
-router.use("/testsuits", testsuitsRoutes);
+// router.use("/testsuits", testsuitsRoutes);
 router.use("/plans", planRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/test-case", testCaseRoutes);

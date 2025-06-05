@@ -12,13 +12,15 @@ import {
   saveGeneratedTestCase,
   deleteTestCaseAttachment,
   listTestCasesManage,
-  listTestCasesWithProjectId
+  listTestCasesWithProjectId,
+  acceptanceTestCase
 } from "../controller/testCaseController";
 import {
   createTestCaseSchema,
   updateTestCaseSchema,
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
+  acceptanceTestCaseSchema
 } from "../validators/index";
 const router = Router();
 
@@ -53,6 +55,13 @@ router.post(
   authenticate(),
   validateRequest(generateTestCaseSchema),
   generateTestCase
+);
+
+router.post(
+  "/refine-acceptance-criteria",
+  authenticate(),
+  validateRequest(acceptanceTestCaseSchema),
+  acceptanceTestCase
 );
 
 router.post(

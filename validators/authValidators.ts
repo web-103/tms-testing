@@ -56,6 +56,11 @@ export const globalValidationSchema = {
     "string.empty": "planType is required",
     "any.required": "planType is required",
   }),
+      token: Joi.string().optional().messages({
+    "string.base": "token a string",
+    "string.empty": "token is required",
+    "any.required": "token is required",
+  }),
 };
 
 /**
@@ -69,6 +74,7 @@ export const registerUserSchema = Joi.object({
   companyName:  globalValidationSchema.companyName,
   industry: globalValidationSchema.industry,
   planType: globalValidationSchema.planType,
+  token: globalValidationSchema.token
 });
 
 /**

@@ -1,8 +1,8 @@
-import { createCollection, deleteCollection, getCollectionDetails, getCollectionsByProjectId, updateCollection } from "./../controller/collectionController";
+import { createCollection, createCollectionEnvironment, deleteCollection, deleteCollectionEnvironment, getAllCollectionEnvironments, getCollectionDetails, getCollectionsByProjectId, getSingleCollectionEnvironment, updateCollection, updateCollectionEnvironment } from "./../controller/collectionController";
 import { Router } from "express";
 import { authenticate } from "./../middlewares/authMiddleware";
 import { validateRequest } from "./../middlewares/validationMiddleware";
-import { createCollectionSchema, updateApiRequestSchema } from "./../validators/collectionValidations";
+import { createCollectionEnvironmentSchema, createCollectionSchema, updateApiRequestSchema } from "./../validators/collectionValidations";
 import { createApiRequest, updateIsSaveRequest } from "./../controller/apiSendRequest";
 
 const router = Router();
@@ -34,7 +34,7 @@ router.put(
 );
 
 router.delete(
-    "/:collectionId",
+    "/delete-collection/:collectionId",
     authenticate(),
     deleteCollection
 );
@@ -50,6 +50,38 @@ router.put(
     authenticate(),
     validateRequest(updateApiRequestSchema),
     updateIsSaveRequest
+);
+
+router.post(
+    "/create-environment",
+    authenticate(),
+    validateRequest(createCollectionEnvironmentSchema),
+    createCollectionEnvironment
+);
+
+router.put(
+    "/update-environment/:id",
+    authenticate(),
+    validateRequest(createCollectionEnvironmentSchema),
+    updateCollectionEnvironment
+);
+
+router.delete(
+    "/delete-environment/:id",
+    authenticate(),
+    deleteCollectionEnvironment
+);
+
+router.get(
+    "/environmentList/:projectId",
+    authenticate(),
+    getAllCollectionEnvironments
+);
+
+router.get(
+    "/environmentDetails/:id",
+    authenticate(),
+    getSingleCollectionEnvironment
 );
 
 export default router;

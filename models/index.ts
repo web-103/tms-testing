@@ -23,6 +23,7 @@ import TestCaseImageModel from "./testCaseImage";
 import TestRunnerResultModel from "./testRunnerResult";
 import AuditTrailModel from "./auditTrail";
 import SettingsModel from "./settings";
+import collectionEnvironment from "./collectionEnvironment";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -82,17 +83,13 @@ const DB: any = {
   TestRunnerResult: TestRunnerResultModel(sequelize),
   AuditTrail: AuditTrailModel(sequelize),
   Settings: SettingsModel(sequelize),
+  CollectionEnvironment: collectionEnvironment(sequelize),
   sequelize,
   Sequelize, //  library
 };
 
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
-DB.TestSuites.belongsTo(DB.Modules, { as: "modules", foreignKey: "moduleId" });
-DB.Modules.hasMany(DB.TestSuites, {
-  as: "testSuites",
-  foreignKey: "moduleId",
-});
 
 DB.Roles.hasMany(DB.RolePermissions, {
   foreignKey: "roleId",
@@ -108,19 +105,14 @@ DB.TestCase.belongsTo(DB.Modules, {
   as: "modules",
 });
 
+DB.Modules.hasMany(DB.TestCase, {
+  foreignKey: "moduleId",
+  as: "testCases",
+});
+
 DB.TestCase.belongsTo(DB.Users, {
   foreignKey: "createdBy",
   as: "users",
-});
-
-DB.TestCase.belongsTo(DB.TestSuites, {
-  foreignKey: "testSuiteId",
-  as: "testSuite",
-});
-
-DB.TestSuites.hasMany(DB.TestCase, {
-  foreignKey: "testSuiteId",
-  as: "testCases",
 });
 
 DB.TestSuites.belongsTo(DB.Users, {

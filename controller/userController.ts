@@ -18,6 +18,7 @@ import {
   restrictedModulesByRole,
   roleSlug,
   rolesToCreate,
+  SOCKET_NAMESPACE,
   USERTYPES,
 } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -276,9 +277,11 @@ export const updateUser = async (req: Request, res: Response) => {
         result.verificationTokenExpiryHours;
 
       if (email && oldEmail !== userToUpdate.email) {
-        const io = req.app.locals.io;
+        const ioRoot = req.app.locals.io;
+        const ioNs = ioRoot.of(SOCKET_NAMESPACE);
+
         if (userToUpdate.socketId) {
-          io.to(userToUpdate.socketId).emit("unauthorised", {
+          ioNs.to(userToUpdate.socketId).emit("unauthorised", {
             data: {
               eventType: "email_changed",
               email,
@@ -404,7 +407,8 @@ export const updateUser = async (req: Request, res: Response) => {
 export const deleteUser = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const io = req.app.locals.io;
+    const ioRoot = req.app.locals.io;
+    const ioNs = ioRoot.of(SOCKET_NAMESPACE);
 
     const whereCondition: any = {
       id,
@@ -451,7 +455,7 @@ export const deleteUser = async (req: Request, res: Response) => {
 
       usersToDelete.forEach((user) => {
         if (user.socketId) {
-          io.to(user.socketId).emit("unauthorised", {
+          ioNs.to(user.socketId).emit("unauthorised", {
             logout: true,
             data: {
               eventType: "user_deleted",
@@ -473,7 +477,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       }
     );
 
-    io.to(user.socketId).emit("unauthorised", {
+    ioNs.to(user.socketId).emit("unauthorised", {
       logout: true,
       data: {
         eventType: "user_deleted",
@@ -718,8 +722,16 @@ export const getAllUsers = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, userType, projectId } =
-      req.query;
+    const {
+      page,
+      size,
+      search,
+      sortby,
+      sortorder,
+      userType,
+      projectId,
+      clientId,
+    } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: any = {
@@ -742,8 +754,15 @@ export const getAllUsers = async (
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(
         search.trim(),
-        ["first_name", "last_name", "email"],
-        false
+        [
+          "first_name",
+          "last_name",
+          "email",
+          "unique_identifier",
+          "organization_id",
+        ],
+        false,
+        "isUser"
       );
       whereCondition = {
         ...whereCondition,
@@ -771,7 +790,6 @@ export const getAllUsers = async (
     ) {
       whereCondition.client_id = req.user.id;
     }
-    const clientId = req.query.clientId;
 
     if (
       req.user.userType === USERTYPES.SUPER_ADMIN &&
@@ -780,7 +798,6 @@ export const getAllUsers = async (
     ) {
       whereCondition.client_id = clientId;
     }
-
     if (projectId) {
       const project = await models.Projects.findOne({
         where: { id: projectId, deletedAt: null },
@@ -817,7 +834,7 @@ export const getAllUsers = async (
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: {
-        exclude: ["updatedAt", "deletedAt", "password"],
+        exclude: ["updatedAt", "deletedAt", "password", "uniqueIdentifier"],
       },
       include: [
         {
@@ -1015,7 +1032,12 @@ export const organizationList = async (
 
 export const generateQAReport = async (req: Request, res: Response) => {
   try {
-    let baseCondition;
+    let baseCondition: { [key: string]: any } = {};
+    const { projectId, clientId } = req.query;
+
+    if (projectId) {
+      baseCondition.projectId = projectId;
+    }
 
     if (req.user.userType === USERTYPES.SUPER_ADMIN) {
       baseCondition = {
@@ -1029,6 +1051,30 @@ export const generateQAReport = async (req: Request, res: Response) => {
       };
     }
 
+    if (projectId) {
+      const project = await models.Projects.findOne({
+        where: { id: projectId, deletedAt: null },
+        attributes: ["assignUser"],
+      });
+
+      if (!project) {
+        return handleError(
+          res,
+          `Project with id ${projectId} not found.`,
+          {},
+          {},
+          _statuscode.NOT_FOUND,
+          "Filter by projectId"
+        );
+      }
+
+      const assignedUserIds: number[] = project.get("assignUser") as number[];
+      baseCondition.id = assignedUserIds;
+    }
+    if (clientId) {
+      baseCondition.clientId = clientId;
+    }
+
     const findQa = await models.Users.findAll({
       where: baseCondition,
       attributes: [
@@ -1038,6 +1084,8 @@ export const generateQAReport = async (req: Request, res: Response) => {
         "email",
         "isActive",
         "createdAt",
+        "userType",
+        "organizationId",
       ],
       raw: true,
     });
@@ -1318,6 +1366,157 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       {},
       _statuscode.INTERNAL_SERVER_ERROR,
       "Send SignUp Link"
+    );
+  }
+};
+
+export const generateAdminReport = async (req: Request, res: Response) => {
+  try {
+    const clientAdmins = await models.Users.findAll({
+      where: {
+        userType: USERTYPES.CLIENT_ADMIN,
+        deletedAt: null,
+      },
+    });
+
+    const totalProjects = await models.Projects.count({
+      where: { deletedAt: null },
+    });
+    const activeProjects = await models.Projects.count({
+      where: { deletedAt: null, isArchive: true },
+    });
+    const archivedProjects = await models.Projects.count({
+      where: { deletedAt: null, isArchive: false },
+    });
+
+    const totalQaUsers = await models.Users.count({
+      where: {
+        userType: USERTYPES.QA,
+        deletedAt: null,
+      },
+    });
+
+    const clientAdminUsageReports = await Promise.all(
+      clientAdmins.map(async (admin) => {
+        const projects = await models.Projects.findAll({
+          where: { deletedAt: null, createdBy: admin.id },
+          attributes: ["id", "name", "description", "isArchive"],
+        });
+
+        const projectIds = projects.map((p) => p.id);
+
+        const qaUser = await models.Users.findAll({
+          where: {
+            clientId: admin.id,
+            deletedAt: null,
+          },
+          attributes: {
+            exclude: ['createdAt', 'updatedAt', 'deletedAt'],
+          },
+        });
+
+        const qaUserCount = await models.Users.count({
+          where: {
+            clientId: admin.id,
+            deletedAt: null,
+          },
+        });
+
+        const manualTestCaseCount = await models.TestCase.count({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
+            projectId: projectIds,
+          },
+        });
+
+        const aiTestCaseCount = await models.TestCase.count({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+            projectId: projectIds,
+          },
+        });
+
+        const aiTestCasesData = await models.TestCase.findAll({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+            projectId: projectIds,
+          },
+        });
+
+        return {
+          id: admin.id,
+          firstName: admin.firstName,
+          lastName: admin.lastName,
+          email: admin.email,
+          qaUserCount,
+          projectCount: projectIds.length,
+          manualTestCaseCount,
+          aiTestCaseCount,
+          projects,
+          qaUser,
+          aiTestCasesData
+        };
+      })
+    );
+    const sanitizedClientAdminUsageReports = clientAdminUsageReports.map(
+      ({ projects,qaUser,aiTestCasesData, ...rest }) => rest
+    );
+
+    return handleSuccess(
+      res,
+      "Admin Report Generated Successfully",
+      {
+        clientAdminUsageReports: sanitizedClientAdminUsageReports,
+        projectReports: {
+          totalProjects,
+          activeProjects,
+          archivedProjects,
+          projectsPerClientAdmin: clientAdminUsageReports.map((admin) => ({
+            id: admin.id,
+            firstName: admin.firstName,
+            lastName: admin.lastName,
+            email: admin.email,
+            projectCount: admin.projectCount,
+            projectDetails: admin.projects
+          })),
+        },
+        qaUserReports: {
+          totalQaUsers,
+          qaUsersPerClientAdmin: clientAdminUsageReports.map((admin) => ({
+            id: admin.id,
+            firstName: admin.firstName,
+            lastName: admin.lastName,
+            email: admin.email,
+            qaDetails: admin.qaUser,
+          })),
+        },
+        aiUsageReports: {
+          aiTestCasesPerAdmin: clientAdminUsageReports.map((admin) => ({
+            id: admin.id,
+            firstName: admin.firstName,
+            lastName: admin.lastName,
+            email: admin.email,
+            aiTestCaseCount: admin.aiTestCaseCount,
+            aiTestcases: admin.aiTestCasesData,
+          })),
+        },
+      },
+      {},
+      _statuscode.SUCCESS,
+      "Generate Admin Report"
+    );
+  } catch (error) {
+    console.error("Error generating admin report:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Generate Admin Report"
     );
   }
 };

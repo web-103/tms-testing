@@ -1,6 +1,8 @@
 import { Op } from "sequelize";
-import { USERTYPES } from "./../utils/constant";
+import { _statuscode, USERTYPES } from "./../utils/constant";
 import models from "../models";
+import { handleError } from "./../utils/responseHandler";
+import { UserModel } from "./../interfaces/users";
 
 export const findCollection = async (projectId, name, userId) => {
   return await models.Collections.findOne({
@@ -65,6 +67,59 @@ export const commonProjectQuery = async (userId) => {
       },
     ],
   }
+};
+
+export const findCollectionEnvironment = async (
+  projectId: number,
+  name: string,
+  excludeId?: number
+): Promise<any> => {
+  const where: any = {
+    project_id: projectId,
+    name,
+    deleted_at: null
+  };
+  if (excludeId) {
+    where.id = { [Op.ne]: excludeId };
+  }
+  return await models.CollectionEnvironment.findOne({ where });
+};
+
+export const checkEnvironmentDuplicate = async (
+  projectId: number,
+  name: string,
+  excludeId?: number,
+  action: string = 'Check Duplicate',
+  res?: Response // Explicitly type as express.Response
+) => {
+  const where: any = { project_id: projectId, name, deleted_at: null };
+  if (excludeId) where.id = { [Op.ne]: excludeId };
+
+  const existing = await models.CollectionEnvironment.findOne({ where });
+  if (existing && res) {
+    return handleError(res, 'Collection environment with the same name already exists', {}, {}, _statuscode.BAD_REQUEST, action);
+  }
+  return existing;
+};
+
+export const checkProjectPermission = async (
+  projectId: number,
+  user: UserModel,
+  action: string,
+  res: Response
+) => {
+  let where: any = { id: projectId, deletedAt: null };
+  if (user.userType === USERTYPES.QA) {
+    where.assignUser = { [Op.contains]: [user.id] };
+  } else if (user.userType === USERTYPES.CLIENT_ADMIN) {
+    where.createdBy = user.id;
+  } // SUPER_ADMIN has no restrictions
+
+  const project = await models.Projects.findOne({ where });
+  if (!project) {
+    return handleError(res, 'Project not found or unauthorized', {}, {}, _statuscode.BAD_REQUEST, action);
+  }
+  return project;
 };
 
 

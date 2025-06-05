@@ -6,7 +6,7 @@ export interface TestCaseRequest {
   expectedOutcome: string;
   actualResult?: string;
   testCaseIdentifier?: string;
-  testSuiteId: string;
+  moduleId: string;
   isActive?: boolean;
   isCompleted?: boolean;
   statusPriorityId: number;
@@ -23,7 +23,6 @@ export interface UpdateTestCaseRequest {
   expectedOutcome: string;
   actualResult?: string;
   testCaseIdentifier?: string;
-  testSuiteId: string;
   isActive?: boolean;
   isCompleted?: boolean;
   status?: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked";
@@ -37,7 +36,7 @@ export interface GeneratedTestCaseRequest {
   title: string;
   description?: string;
   testCaseIdentifier?: string;
-  testSuiteId: string;
+  moduleId: string;
   isActive?: boolean;
   isCompleted?: boolean;
   statusPriorityId: number;

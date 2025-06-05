@@ -1,6 +1,7 @@
 import * as AWS from "aws-sdk";
 import * as fs from "fs";
 import * as path from "path";
+import { AWS_CONFIG } from "./constant";
 
 const s3 = new AWS.S3();
 
@@ -10,8 +11,8 @@ AWS.config.update({
 });
 
 export const s3Instance = new AWS.S3({
-  apiVersion: "2006-03-01",
-  signatureVersion: "v4",
+  apiVersion:AWS_CONFIG.apiVersion,
+  signatureVersion: AWS_CONFIG.signatureVersion
 });
 
 interface UploadResult {
