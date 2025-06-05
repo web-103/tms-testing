@@ -1370,6 +1370,157 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
   }
 };
 
+export const generateAdminReport = async (req: Request, res: Response) => {
+  try {
+    const clientAdmins = await models.Users.findAll({
+      where: {
+        userType: USERTYPES.CLIENT_ADMIN,
+        deletedAt: null,
+      },
+    });
+
+    const totalProjects = await models.Projects.count({
+      where: { deletedAt: null },
+    });
+    const activeProjects = await models.Projects.count({
+      where: { deletedAt: null, isArchive: true },
+    });
+    const archivedProjects = await models.Projects.count({
+      where: { deletedAt: null, isArchive: false },
+    });
+
+    const totalQaUsers = await models.Users.count({
+      where: {
+        userType: USERTYPES.QA,
+        deletedAt: null,
+      },
+    });
+
+    const clientAdminUsageReports = await Promise.all(
+      clientAdmins.map(async (admin) => {
+        const projects = await models.Projects.findAll({
+          where: { deletedAt: null, createdBy: admin.id },
+          attributes: ["id", "name", "description", "isArchive"],
+        });
+
+        const projectIds = projects.map((p) => p.id);
+
+        const qaUser = await models.Users.findAll({
+          where: {
+            clientId: admin.id,
+            deletedAt: null,
+          },
+          attributes: {
+            exclude: ['createdAt', 'updatedAt', 'deletedAt'],
+          },
+        });
+
+        const qaUserCount = await models.Users.count({
+          where: {
+            clientId: admin.id,
+            deletedAt: null,
+          },
+        });
+
+        const manualTestCaseCount = await models.TestCase.count({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
+            projectId: projectIds,
+          },
+        });
+
+        const aiTestCaseCount = await models.TestCase.count({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+            projectId: projectIds,
+          },
+        });
+
+        const aiTestCasesData = await models.TestCase.findAll({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+            projectId: projectIds,
+          },
+        });
+
+        return {
+          id: admin.id,
+          firstName: admin.firstName,
+          lastName: admin.lastName,
+          email: admin.email,
+          qaUserCount,
+          projectCount: projectIds.length,
+          manualTestCaseCount,
+          aiTestCaseCount,
+          projects,
+          qaUser,
+          aiTestCasesData
+        };
+      })
+    );
+    const sanitizedClientAdminUsageReports = clientAdminUsageReports.map(
+      ({ projects,qaUser,aiTestCasesData, ...rest }) => rest
+    );
+
+    return handleSuccess(
+      res,
+      "Admin Report Generated Successfully",
+      {
+        clientAdminUsageReports: sanitizedClientAdminUsageReports,
+        projectReports: {
+          totalProjects,
+          activeProjects,
+          archivedProjects,
+          projectsPerClientAdmin: clientAdminUsageReports.map((admin) => ({
+            id: admin.id,
+            firstName: admin.firstName,
+            lastName: admin.lastName,
+            email: admin.email,
+            projectCount: admin.projectCount,
+            projectDetails: admin.projects
+          })),
+        },
+        qaUserReports: {
+          totalQaUsers,
+          qaUsersPerClientAdmin: clientAdminUsageReports.map((admin) => ({
+            id: admin.id,
+            firstName: admin.firstName,
+            lastName: admin.lastName,
+            email: admin.email,
+            qaDetails: admin.qaUser,
+          })),
+        },
+        aiUsageReports: {
+          aiTestCasesPerAdmin: clientAdminUsageReports.map((admin) => ({
+            id: admin.id,
+            firstName: admin.firstName,
+            lastName: admin.lastName,
+            email: admin.email,
+            aiTestCaseCount: admin.aiTestCaseCount,
+            aiTestcases: admin.aiTestCasesData,
+          })),
+        },
+      },
+      {},
+      _statuscode.SUCCESS,
+      "Generate Admin Report"
+    );
+  } catch (error) {
+    console.error("Error generating admin report:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Generate Admin Report"
+    );
+  }
+};
+
 // export const testpython = async(req: Request, res: Response) => {
 //   try {
 

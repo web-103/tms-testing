@@ -244,15 +244,21 @@ class ImportQueue {
     let moduleCode, scenarioCode, finalName;
     moduleCode = existingModule.name.substring(0, 3).toUpperCase();
 
-    scenarioCode = Math.floor(100 + Math.random() * 900);
+    const length = Math.floor(Math.random() * 2) + 2;
+    scenarioCode = "";
+    for (let i = 0; i < length; i++) {
+      scenarioCode +=
+        CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
+    }
 
     const countTestCase = await models.TestCase.findAndCountAll({
       where: {
         projectId: +existingModule.project.id,
         deletedAt: null,
       },
+      order: [["id", "DESC"]],
     });
-
+        
     if (
       !countTestCase ||
       countTestCase.count === 0 ||

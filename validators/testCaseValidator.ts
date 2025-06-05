@@ -121,6 +121,7 @@ const saveGeneratedTestCaseSchema = Joi.object({
   }),
 
   tagsId: Joi.string().optional().allow(""),
+  moduleId: Joi.string().optional().allow(""),
 });
 
 export {
