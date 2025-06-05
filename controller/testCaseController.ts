@@ -43,7 +43,6 @@ export const handleTestCaseAttachments = async (
   if (!files) return;
 
   let fileArray: UploadedFile[] = [];
-
   if (Array.isArray(files)) {
     fileArray = files;
   } else if (files) {
@@ -59,14 +58,12 @@ export const handleTestCaseAttachments = async (
     });
     for (const file of existingFiles) {
       const s3Key = `${process.env.AWS_STORAGE_KEY}/${file.name}`;
-
       await s3Instance
         .deleteObject({
           Bucket: process.env.BUCKET_NAME as string,
           Key: s3Key,
         })
         .promise();
-
       await file.destroy();
     }
   }
@@ -76,7 +73,6 @@ export const handleTestCaseAttachments = async (
     if (file.size > maxSize) continue;
 
     const result = await _upload(file);
-
     if (result.status === 1) {
       await models.TestCaseImage.create({
         testCaseId,

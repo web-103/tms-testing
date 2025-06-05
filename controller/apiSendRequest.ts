@@ -188,6 +188,7 @@ export const createApiRequest = async (
           status: err.response.data.status || err.response.status,
           responseTimeMs,
           responseDataSize,
+          api_send_requestId: insertedId,
           isHtml,
           responsePayload,
           ...(err.response.data.response || err.response.data),
