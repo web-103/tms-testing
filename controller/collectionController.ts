@@ -6,6 +6,7 @@ import { CONSTANT, PROJECT, USERTYPES, _statuscode } from "../utils/constant";
 import { CollectionRequest } from "./../interfaces/collection";
 import { checkEnvironmentDuplicate, checkProjectPermission, findCollection, findCollectionEnvironment, findProject } from "./../services/commonQueryServices";
 import { CollectionEnvironmentAttributes, CollectionEnvironmentRequest } from "./../interfaces/collectionEnvironment";
+import { createSearchCondition } from "../utils/helper";
 
 export const createCollection = async (
   req: Request<{}, {}, CollectionRequest>,
@@ -265,6 +266,7 @@ export const getCollectionsByProjectId = async (
 ) => {
   try {
     const { projectId } = req.params;
+    const { search } = req.query;
 
     if (!projectId) {
       return handleError(
@@ -277,11 +279,23 @@ export const getCollectionsByProjectId = async (
       );
     }
 
+    let whereCondition: any = {
+      projectId: +projectId,
+      deletedAt: null,
+    };
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "name",
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+    
     const collections = await models.Collections.findAll({
-      where: {
-        projectId: +projectId,
-        deletedAt: null,
-      },
+      where: whereCondition,
       order: [["name", "ASC"]],
     });
 

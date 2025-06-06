@@ -1,11 +1,11 @@
 import Joi from "joi";
 export const globalValidationSchema = {
     name: Joi.string().trim().min(3).max(100).required().messages({
-        "string.base": "Project name must be a text",
-        "string.empty": "Project name is required",
-        "string.min": "Project name should be at least 3 character",
-        "string.max": "Project name should be at most 100 characters",
-        "any.required": "Project name is required",
+        "string.base": " Test Suite name must be a text",
+        "string.empty": " Test Suite name is required",
+        "string.min": " Test Suite name should be at least 3 character",
+        "string.max": " Test Suite name should be at most 100 characters",
+        "any.required": " Test Suite name is required",
     }),
     projectId: Joi.number().integer().positive().required().messages({
         "number.base": "projectId must be a number",
