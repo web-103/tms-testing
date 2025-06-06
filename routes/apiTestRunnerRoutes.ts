@@ -2,7 +2,7 @@ import { createCollection, createCollectionEnvironment, deleteCollection, delete
 import { Router } from "express";
 import { authenticate } from "./../middlewares/authMiddleware";
 import { validateRequest } from "./../middlewares/validationMiddleware";
-import { createCollectionEnvironmentSchema, createCollectionSchema, updateApiRequestSchema } from "./../validators/collectionValidations";
+import { createCollectionEnvironmentSchema, createCollectionSchema, updateApiRequestSchema, updateCollectionSchema } from "./../validators/collectionValidations";
 import { createApiRequest, updateIsSaveRequest } from "./../controller/apiSendRequest";
 
 const router = Router();
@@ -29,7 +29,7 @@ router.get(
 router.put(
     "/update-collection/:collectionId",
     authenticate(),
-    validateRequest(createCollectionSchema),
+    validateRequest(updateCollectionSchema),
     updateCollection
 );
 

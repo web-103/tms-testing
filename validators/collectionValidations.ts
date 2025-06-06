@@ -44,6 +44,7 @@ const createCollectionEnvironmentSchema = Joi.object({
 
 const updateCollectionSchema = Joi.object({
     name: globalValidationSchema.name,
+    projectId: globalValidationSchema.projectId,
 });
 
 const createApiRequestSchema = Joi.object({
