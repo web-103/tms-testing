@@ -23,6 +23,7 @@ import TestCaseImageModel from "./testCaseImage";
 import TestRunnerResultModel from "./testRunnerResult";
 import AuditTrailModel from "./auditTrail";
 import SettingsModel from "./settings";
+import collectionEnvironment from "./collectionEnvironment";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -82,6 +83,7 @@ const DB: any = {
   TestRunnerResult: TestRunnerResultModel(sequelize),
   AuditTrail: AuditTrailModel(sequelize),
   Settings: SettingsModel(sequelize),
+  CollectionEnvironment: collectionEnvironment(sequelize),
   sequelize,
   Sequelize, //  library
 };

@@ -14,6 +14,7 @@ import testPriority from "./testPriorityRoutes";
 import apiTestRunner from "./apiTestRunnerRoutes";
 import tagsRoutes from "./tagRoutes";
 import apiTestExecute from "./apiTestExecute"
+import encyptDetails from "./encryptRoutes"
 
 const router: Router = express.Router();
 
@@ -32,5 +33,6 @@ router.use("/test-priority", testPriority);
 router.use("/api-test-runner", apiTestRunner);
 router.use("/tags", tagsRoutes);
 router.use("/apiTestExecute", apiTestExecute);
+router.use("/encrypt", encyptDetails);
 
 export default router;

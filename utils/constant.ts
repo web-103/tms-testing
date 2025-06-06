@@ -1,4 +1,5 @@
 export const CONSTANT = {
+  letters : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
   INTERNAL_SERVER_ERROR: "Internal server error.",
   AUTH: {
     EMAIL_REQUIRED: "Email is required.",
@@ -34,6 +35,7 @@ export const CONSTANT = {
     TEMP_PASSS_NOT_MATCH: "Temporary password does not match.",
     CLIENT_DEACTIVATE_QA:
       "Client admin has been deactivate so cannot use TMS ONE",
+    ENCRYPED_DETAILS: "Details Are encrypted"
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",

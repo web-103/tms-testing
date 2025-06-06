@@ -15,6 +15,7 @@ import {
   userList,
   sendSignUpLink,
   organizationList,
+  generateAdminReport,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -75,6 +76,7 @@ router.put(
 router.get("/", authenticate(), getAllUsers);
 
 router.get("/qa/generate-report", authenticate(), generateQAReport);
+router.get("/admin/generate-report", authenticate(), generateAdminReport);
 
 router.post("/generate-test-structure", generate_test_structure);
 

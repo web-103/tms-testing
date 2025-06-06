@@ -43,7 +43,6 @@ export const handleTestCaseAttachments = async (
   if (!files) return;
 
   let fileArray: UploadedFile[] = [];
-
   if (Array.isArray(files)) {
     fileArray = files;
   } else if (files) {
@@ -59,14 +58,12 @@ export const handleTestCaseAttachments = async (
     });
     for (const file of existingFiles) {
       const s3Key = `${process.env.AWS_STORAGE_KEY}/${file.name}`;
-
       await s3Instance
         .deleteObject({
           Bucket: process.env.BUCKET_NAME as string,
           Key: s3Key,
         })
         .promise();
-
       await file.destroy();
     }
   }
@@ -76,7 +73,6 @@ export const handleTestCaseAttachments = async (
     if (file.size > maxSize) continue;
 
     const result = await _upload(file);
-
     if (result.status === 1) {
       await models.TestCaseImage.create({
         testCaseId,
@@ -180,10 +176,15 @@ export const createTestCase = async (req: Request, res: Response) => {
     });
 
     let finalName: string;
+      let moduleCode, scenarioCode;
+      moduleCode = existingModule.name.substring(0, 3).toUpperCase();
 
-    let moduleCode, scenarioCode;
-    moduleCode = existingModule.name.substring(0, 3).toUpperCase();
-    scenarioCode = Math.floor(100 + Math.random() * 900);
+      const length = Math.floor(Math.random() * 2) + 2; 
+      scenarioCode = '';
+      for (let i = 0; i < length; i++) {
+        scenarioCode += CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
+      }
+
 
     if (
       !countTestCase ||
@@ -1112,11 +1113,12 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
       include: [{ model: models.Projects, as: "project" }],
     });
 
-    const moduleCount = await models.TestCase.findAndCountAll({
+    const countTestCase = await models.TestCase.findAndCountAll({
       where: {
-        moduleId: +body.moduleId,
+        projectId: +existingModule.project.id,
         deletedAt: null,
       },
+      order: [["id", "DESC"]],
     });
 
     if (!existingModule) {
@@ -1147,8 +1149,30 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
       createdBy: +req.user.id,
     });
 
-    const finalName = `${initials}-TC-${moduleCount.count + 1}`;
+      let finalName: string;
+      let moduleCode, scenarioCode;
+      moduleCode = existingModule.name.substring(0, 3).toUpperCase();
 
+      const length = Math.floor(Math.random() * 2) + 2; 
+      scenarioCode = '';
+      for (let i = 0; i < length; i++) {
+        scenarioCode += CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
+      }
+
+    if (
+      !countTestCase ||
+      countTestCase.count === 0 ||
+      !countTestCase.rows[0]?.testCaseIdentifier
+    ) {
+      finalName = `TC-${moduleCode}-${scenarioCode}-001`;
+    } else {
+      const lastIdentifier = countTestCase.rows[0].testCaseIdentifier;
+      const parts = lastIdentifier.split("-");
+      const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
+      const nextNumber = lastNumber + 1;
+      const randomSuffix = String(nextNumber).padStart(3, "0");
+      finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
+    }
     testCase.testCaseIdentifier = finalName;
     await testCase.save();
 
