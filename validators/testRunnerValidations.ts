@@ -60,11 +60,11 @@ const updateCollectionSchema = Joi.object({
 });
 
 const createApiRequestSchema = Joi.object({
-    name: Joi.string().trim().optional().min(3).max(100).messages({
+    name: Joi.string().trim().optional().min(3).max(1000).messages({
         "string.base": "Name must be a text",
         "string.empty": "Name is required",
         "string.min": "Name should be at least 3 character",
-        "string.max": "Name should be at most 100 characters",
+        "string.max": "Name should be at most 1000 characters",
         "any.required": "Name is required",
     }),
     method: Joi.string()
@@ -134,11 +134,11 @@ const updateApiRequestSchema = Joi.object({
         "number.positive": "responseSize must be positive",
         "any.required": "responseSize is required",
     }),
-    name: Joi.string().trim().optional().min(3).max(100).messages({
+    name: Joi.string().trim().optional().min(3).max(1000).messages({
         "string.base": "Name must be a text",
         "string.empty": "Name is required",
         "string.min": "Name should be at least 3 character",
-        "string.max": "Name should be at most 100 characters",
+        "string.max": "Name should be at most 1000 characters",
         "any.required": "Name is required",
     }),
 });
