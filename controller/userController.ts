@@ -849,11 +849,57 @@ export const getAllUsers = async (
       order: orderby,
       distinct: true,
     });
+    const enrichedUsers = await Promise.all(
+      users.rows.map(async (user: any) => {
+        const qaUserCount = await models.Users.count({
+          where: {
+            clientId: user.id,
+            deletedAt: null,
+          },
+        });
+    
+        const projectCount = await models.Projects.count({
+          where: {
+            deletedAt: null,
+            createdBy: user.id,
+          },
+        });
 
+        const projects = await models.Projects.findAll({
+          where: { deletedAt: null, createdBy: user.id },
+          attributes: ["id", "name", "description", "isArchive"],
+        });
+
+        const projectIds = projects.map((p) => p.id);
+
+        const manualTestCaseCount = await models.TestCase.count({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
+            projectId: projectIds,
+          },
+        });
+
+        const aiTestCaseCount = await models.TestCase.count({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+            projectId: projectIds,
+          },
+        });
+        return {
+          ...user.toJSON(),
+          qaUserCount,
+          projectCount,
+          manualTestCaseCount,
+          aiTestCaseCount
+        };
+      })
+    )
     handleSuccess(
       res,
-      "Users Fetched successfully",
-      getPaginationData({ ...users }, +page, limit),
+      "Users fetched successfully",
+      getPaginationData({ count: users.count, rows: enrichedUsers }, +page, limit),
       {},
       _statuscode.SUCCESS,
       "User listing"
