@@ -2,10 +2,12 @@ import { Request, Response } from "express";
 import { CreateTestRunnerResultRequest, createTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
 import { Op, Sequelize } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
-import { _statuscode, createUniqueIdentifier, SortOrder } from "./../utils/helper";
+import { _statuscode, buildJiraRichBody, createUniqueIdentifier, SortOrder } from "./../utils/helper";
 import { handleError, handleSuccess } from "./../utils/responseHandler";
 import models from "./../models"
 import { getPagination, getPaginationData } from "./../utils/pagination";
+import axios from "axios";
+import { decrypt } from "../config/decrypt";
 
 export const createTestRunner = async (
     req: Request<{}, {}, TestRunnerRequest>,
@@ -69,6 +71,7 @@ export const createTestRunner = async (
             projectId: projectId,
             clientId: client.clientId || userId,
             createdBy: userId,
+            jiraTickets: ['SCRUM-1'],
             createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
             updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
         });
@@ -645,89 +648,110 @@ export const updateTestCaseStatus = async (
     }
 };
 
-export const createTestRunnerResult = async (
-    req: Request<{}, {}, CreateTestRunnerResultRequest>,
-    res: Response
-) => {
+export const createTestRunnerResult = async (req: Request, res: Response) => {
     try {
-        const { testRunnerId } = req.body;
-        const userId = req.user.id;
-        // Validate input
-        const testRunner = await models.TestRunner.findOne({
-            where: {
-                id: testRunnerId,
-                deletedAt: null,
-            },
-        });
-
-        if (!testRunner) {
-            return handleError(
-                res,
-                'Test runner not found',
-                req.body,
-                {},
-                _statuscode.BAD_REQUEST,
-                'Invalid testRunnerId'
-            );
-        }
-
-        // Check if test runner exists
-        const total = await models.TestRunnerTestCase.count({
-            where: {
-                testRunnerId,
-                deletedAt: null,
-            },
-        });
-
-        const pass = await models.TestRunnerTestCase.count({
-            where: {
-                testRunnerId,
-                testCaseStatus: TestCaseStatus.PASS,
-                deletedAt: null,
-            },
-        });
-
-        const fail = await models.TestRunnerTestCase.count({
-            where: {
-                testRunnerId,
-                test_case_status: TestCaseStatus.FAIL,
-                deletedAt: null,
-            },
-        });
-
-        // Create test_runner_result entry
-        const result = await models.TestRunnerResult.create({
-            createdBy: userId,
-            testRunnerId,
-            projectId: testRunner.projectId,
-            totalTestCase: total,
-            passTestCase: pass,
-            failedTestCase: fail,
-            createdAt: Sequelize.literal('CURRENT_TIMESTAMP'),
-            updatedAt: Sequelize.literal('CURRENT_TIMESTAMP'),
-        });
-
-        return handleSuccess(
-            res,
-            'Test run executed and results have been saved.',
-            result,
-            {},
-            _statuscode.CREATED,
-            'Create TestRunnerResult'
-        );
-    } catch (err: any) {
-        console.error('Error creating test runner result:', err);
+      const userId = req.user.id;
+      const { testRunnerId } = req.body;
+  
+      const testRunner = await models.TestRunner.findOne({
+        where: { id: testRunnerId, deletedAt: null },
+      });
+  
+      console.log('this is tge test runner i got', testRunner.name);
+      
+      if (!testRunner) {
         return handleError(
-            res,
-            `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
-            req.body,
-            {},
-            _statuscode.ERROR,
-            'Create TestRunnerResult'
+          res,
+          "Test runner not found",
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Invalid testRunnerId"
         );
+      }
+  
+      const projectId = testRunner.projectId;
+  
+      // Update JiraIntegration if needed
+      const existingJira = await models.JiraIntegration.findOne({ where: { userId } });
+      if (existingJira && !existingJira.projectId) {
+        await existingJira.update({ projectId });
+      }
+  
+      const jiraConfig = await models.JiraIntegration.findOne({ where: { userId, projectId } });
+      if (!jiraConfig) {
+        return handleError(
+          res,
+          "Jira configuration not found for this user and project.",
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Missing Jira Config"
+        );
+      }
+  
+      const decryptedToken = decrypt(jiraConfig.jiraApiToken).data;
+  
+      const authHeader = {
+        headers: {
+          Authorization:
+            "Basic " +
+            Buffer.from(`${jiraConfig.jiraEmail}:${decryptedToken}`).toString("base64"),
+          "Content-Type": "application/json",
+        },
+      };
+  
+      const total = await models.TestRunnerTestCase.count({ where: { testRunnerId, deletedAt: null } });
+      const pass = await models.TestRunnerTestCase.count({ where: { testRunnerId, testCaseStatus: TestCaseStatus.PASS, deletedAt: null } });
+      const fail = await models.TestRunnerTestCase.count({ where: { testRunnerId, test_case_status: TestCaseStatus.FAIL, deletedAt: null } });
+  
+      const result = await models.TestRunnerResult.create({
+        createdBy: userId,
+        testRunnerId,
+        projectId,
+        totalTestCase: total,
+        passTestCase: pass,
+        failedTestCase: fail,
+        createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+        updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+      });
+  
+      const linkedTickets = testRunner.jiraTickets || [];
+      const reportUrl = `https://demo-tms.com/execution/${result.id}`;
+  console.log('now call here ??',testRunner.linkedTickets);
+  
+      for (const ticket of linkedTickets) {
+        try {
+          const body = buildJiraRichBody(result, testRunner.name, reportUrl);
+          await axios.post(`${jiraConfig.jiraBaseUrl}/rest/api/3/issue/${ticket}/comment`, { body }, authHeader);
+          console.log(`✅ Posted result to Jira ticket: ${ticket}`);
+        } catch (err) {
+          console.error(`❌ Failed to post to Jira ticket: ${ticket}`, err);
+        }
+      }
+  
+      return handleSuccess(
+        res,
+        "Test run executed and results have been saved.",
+        result,
+        {},
+        _statuscode.CREATED,
+        "Create TestRunnerResult"
+      );
+    } catch (err: any) {
+      console.error("❌ Error creating test runner result:", err);
+      return handleError(
+        res,
+        `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
+        req.body,
+        {},
+        _statuscode.ERROR,
+        "Create TestRunnerResult"
+      );
     }
-};
-
+  };
+  
+  
 export const getTestRunnerResult = async (
     req: Request<{ projectId: string }, {}, {}>,
     res: Response

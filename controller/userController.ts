@@ -11,6 +11,7 @@ import {
   generateRandomToken,
   hashPassword,
   SortOrder,
+  validateJiraCredentials,
 } from "../utils/helper";
 import {
   AUTH,
@@ -31,6 +32,8 @@ import axios from "axios";
 import { Op, where, Sequelize } from "sequelize";
 import { model } from "mongoose";
 import { commonProjectQuery } from "./../services/commonQueryServices";
+import { encrypt } from "../config/encrypt";
+import { decrypt } from "../config/decrypt";
 
 /**
  * Create a new user with:
@@ -1411,7 +1414,7 @@ export const generateAdminReport = async (req: Request, res: Response) => {
             deletedAt: null,
           },
           attributes: {
-            exclude: ['createdAt', 'updatedAt', 'deletedAt'],
+            exclude: ["createdAt", "updatedAt", "deletedAt"],
           },
         });
 
@@ -1457,12 +1460,12 @@ export const generateAdminReport = async (req: Request, res: Response) => {
           aiTestCaseCount,
           projects,
           qaUser,
-          aiTestCasesData
+          aiTestCasesData,
         };
       })
     );
     const sanitizedClientAdminUsageReports = clientAdminUsageReports.map(
-      ({ projects,qaUser,aiTestCasesData, ...rest }) => rest
+      ({ projects, qaUser, aiTestCasesData, ...rest }) => rest
     );
 
     return handleSuccess(
@@ -1480,7 +1483,7 @@ export const generateAdminReport = async (req: Request, res: Response) => {
             lastName: admin.lastName,
             email: admin.email,
             projectCount: admin.projectCount,
-            projectDetails: admin.projects
+            projectDetails: admin.projects,
           })),
         },
         qaUserReports: {
@@ -1736,5 +1739,207 @@ export const addSocketIdToUser = async (socketId: string, userId: number) => {
     );
   } catch (error) {
     console.error("Failed to update socketId for user:", error);
+  }
+};
+
+export const connectJiraIntegration = async (req: Request, res: Response) => {
+  try {
+    const { jiraEmail, jiraBaseUrl, jiraApiToken, projectId } = req.body;
+
+    const existingUser = await models.JiraIntegration.findOne({
+      where: {
+        jiraEmail,
+        deletedAt: null,
+      },
+    });
+
+    if (existingUser?.status === true && existingUser.projectId === projectId) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_ALREADY_CONNECTED_JIRA,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Jira account is already connected"
+      );
+    }
+
+    const validationResult = await validateJiraCredentials(jiraEmail, jiraApiToken, jiraBaseUrl);
+    if (!validationResult.success) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_CONNECTED_JIRA_FAILED,
+        req.body,
+        {},
+        _statuscode.UNAUTHORIZED,
+        "Invalid Jira credentials"
+      );
+    }
+
+    await models.JiraIntegration.create({
+      userId: req.user.id,
+      jiraEmail,
+      jiraBaseUrl,
+      jiraApiToken: encrypt(jiraApiToken).data,
+      projectId,
+      status: "true",
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.USER.USER_CONNECTED_JIRA_SUCCESS,
+      {},
+      {},
+      _statuscode.CREATED,
+      "Successfully connected to Jira"
+    );
+  } catch (err: any) {
+    console.error("Jira integration error:", err);
+    return handleError(
+      res,
+      CONSTANT.USER.USER_JIRA_INTERNAL_SERVER_ERROR,
+      req.params,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Something went wrong while connecting to Jira"
+    );
+  }
+};
+
+export const updateJiraIntegration = async (req: Request, res: Response) => {
+  try {
+    const { jiraEmail, jiraBaseUrl, jiraApiToken, projectId } = req.body;
+    const userId = req.user.id;
+
+    const existingIntegration = await models.JiraIntegration.findOne({
+      where: {
+        userId,
+        projectId,
+        deletedAt: null,
+      },
+    });
+
+    if (!existingIntegration) {
+      return handleError(
+        res,
+        `Jira integration not found.`,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Jira"
+      );
+    }
+
+    const validationResult = await validateJiraCredentials(jiraEmail, jiraApiToken, jiraBaseUrl);
+    if (!validationResult.success) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_CONNECTED_JIRA_FAILED,
+        req.body,
+        {},
+        _statuscode.UNAUTHORIZED,
+        "Invalid Jira credentials"
+      );
+    }
+
+    await existingIntegration.update({
+      jiraEmail,
+      jiraBaseUrl,
+      jiraApiToken: encrypt(jiraApiToken).data,
+      lastUpdatedBy: userId,
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.USER.USER_UPDATED_JIRA_SUCCESS,
+      existingIntegration,
+      {},
+      _statuscode.SUCCESS,
+      "Update Jira Success"
+    );
+  } catch (err: any) {
+    console.error("Jira integration update error:", err);
+    return handleError(
+      res,
+      CONSTANT.USER.USER_JIRA_INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Something went wrong while updating Jira integration"
+    );
+  }
+};
+
+
+export const listJiraTickets = async (req: Request, res: Response) => {
+  try {
+    await models.JiraIntegration.create({
+      userId: req.user.id,
+      jiraBaseUrl: "https://demotestjira.atlassian.net/",
+      jiraEmail: "rahul.n@moontechnolabs.com",
+      jiraApiToken: encrypt(
+        "ATATT3xFfGF0Ro9CEf55B6ma39uPaqIrN_aicOzzgTCxJMZpL7SO9ZtNeH-OH00pG5jHSObi0DPkIJPW3vmVQrGOywwYEfIRnJr-TCwFpT3Bqz8S8_Dm4rFtM8Wry0ozIa3tjyKgnU-aKwAown4mVq_OeHNVSwkez1ViY0wuuNJOknj_o3X-ziA=00F49D25"
+      ).data,
+    });
+    const userId = req.user.id;
+
+    const jiraConfig = await models.JiraIntegration.findOne({
+      where: { userId, deletedAt: null },
+    });
+
+    if (!jiraConfig) {
+      return handleError(
+        res,
+        "Jira not connected for user.",
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Missing Jira Integration"
+      );
+    }
+
+    const decryptedToken = decrypt(jiraConfig.jiraApiToken).data;
+
+    const authHeader = {
+      headers: {
+        Authorization:
+          "Basic " +
+          Buffer.from(`${jiraConfig.jiraEmail}:${decryptedToken}`).toString(
+            "base64"
+          ),
+        "Content-Type": "application/json",
+      },
+    };
+
+    const response = await axios.get(
+      `${jiraConfig.jiraBaseUrl}/rest/api/3/search?maxResults=50`,
+      authHeader
+    );
+
+    const issues = response.data.issues.map((issue: any) => ({
+      key: issue.key,
+      summary: issue.fields.summary,
+      status: issue.fields.status.name,
+      assignee: issue.fields.assignee?.displayName || "Unassigned",
+    }));
+
+    return handleSuccess(
+      res,
+      "Fetched Jira tickets",
+      issues,
+      {},
+      _statuscode.SUCCESS,
+      "Jira Tickets"
+    );
+  } catch (err: any) {
+    console.error("Error listing Jira tickets:", err);
+    return handleError(
+      res,
+      "Failed to fetch Jira tickets",
+      {},
+      err,
+      _statuscode.ERROR,
+      "Jira Tickets"
+    );
   }
 };

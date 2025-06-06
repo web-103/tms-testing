@@ -24,6 +24,7 @@ import TestRunnerResultModel from "./testRunnerResult";
 import AuditTrailModel from "./auditTrail";
 import SettingsModel from "./settings";
 import collectionEnvironment from "./collectionEnvironment";
+import jiraIntegration from './jiraIntegration'
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -84,6 +85,7 @@ const DB: any = {
   AuditTrail: AuditTrailModel(sequelize),
   Settings: SettingsModel(sequelize),
   CollectionEnvironment: collectionEnvironment(sequelize),
+  JiraIntegration: jiraIntegration(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -196,6 +198,16 @@ DB.Users.hasOne(DB.Settings, {
 DB.Settings.belongsTo(DB.Users, {
   foreignKey: "userId",
   as: "user",
+});
+// JiraIntegration belongs to Projects
+DB.Projects.hasOne(DB.JiraIntegration, {
+  foreignKey: "projectId",
+  as: "jiraIntegration",
+});
+
+DB.JiraIntegration.belongsTo(DB.Projects, {
+  foreignKey: "projectId",
+  as: "project",
 });
 
 export default DB;

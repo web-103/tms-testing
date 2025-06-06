@@ -161,8 +161,14 @@ export const listProjects = async (
       ],
     ];
 
-    const modelIncludes: any[] = [];
-
+    const modelIncludes: any[] = [
+      {
+        model: models.JiraIntegration,
+        as: "jiraIntegration", 
+        attributes: ["status","jiraBaseUrl","jiraEmail","jiraApiToken"],
+        required: false,
+      },
+    ];
     if (req.user.userType === USERTYPES.SUPER_ADMIN) {
       modelIncludes.push({
         model: models.Users,

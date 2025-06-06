@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { Op, Sequelize } from "sequelize";
 import { IUser as IUserNew } from "../interfaces/users";
 import { USERTYPES } from "./constant";
+import axios from "axios";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -270,5 +271,54 @@ export const assignOrganizationId = (
     target.organizationId = `ORGID-${target.id}`;
   } else {
     target.organizationId = user.organizationId;
+  }
+};
+
+export const buildJiraRichBody = (
+  result: any,
+  testRunnerName: string,
+  reportUrl: string
+) => ({
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "paragraph", content: [{ text: "📊 Test Execution Summary", type: "text" }] },
+    { type: "paragraph", content: [{ text: `✅ Passed: ${result.passTestCase}`, type: "text" }] },
+    { type: "paragraph", content: [{ text: `❌ Failed: ${result.failedTestCase}`, type: "text" }] },
+    { type: "paragraph", content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }] },
+    { type: "paragraph", content: [{ text: `🧪 Test Runner: ${testRunnerName}`, type: "text" }] },
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "🔗 " },
+        {
+          type: "text",
+          text: "View Full Report",
+          marks: [
+            {
+              type: "link",
+              attrs: { href: reportUrl },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+
+export const validateJiraCredentials = async (jiraEmail: string, jiraApiToken: string, jiraBaseUrl: string) => {
+  const auth = Buffer.from(`${jiraEmail}:${jiraApiToken}`).toString("base64");
+
+  try {
+    const response = await axios.get(`${jiraBaseUrl}/rest/api/3/myself`, {
+      headers: {
+        Authorization: `Basic ${auth}`,
+        Accept: "application/json",
+      },
+    });
+    return { success: true, data: response.data };
+  } catch (error: any) {
+    return { success: false, error };
   }
 };
