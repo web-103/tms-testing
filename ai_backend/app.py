@@ -54,12 +54,12 @@ LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini")
 
 class TestCaseGenerationRequest(BaseModel):
     """Request model for generating a single test case"""
-    acceptance_criteria: Optional[str] = Field(default=None, description="The acceptance criteria in natural language")
-    project_context: Optional[Dict] = Field(default={}, description="Project, module and suite context")
+    acceptance_criteria: str = Field(default=None, description="The acceptance criteria in natural language")
+    project_context: Dict = Field(default={}, description="Project, module and suite context")
     # tags: Optional[List[str]] = Field(default=None, description="Optional tags for the test case")
     tags: Optional[str] = Field(default=None, description="Optional tags for the test case")
-    bdd: Optional[Dict] = Field(default=None, description="Structured BDD object for code generation")
-    language: Optional[str] = Field(default="javascript", description="Target language for code export")
+    bdd: Dict = Field(default=None, description="Structured BDD object for code generation")
+    language: str = Field(default="javascript", description="Target language for code export")
 
 
 class TestStructureGenerationRequest(BaseModel):
