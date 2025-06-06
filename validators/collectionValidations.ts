@@ -129,6 +129,33 @@ const updateApiRequestSchema = Joi.object({
         "string.max": "Name should be at most 100 characters",
         "any.required": "Name is required",
     }),
+    method: Joi.string()
+        .valid("GET", "POST", "PUT", "DELETE", "PATCH")
+        .required()
+        .messages({
+            "any.required": "HTTP method is required",
+            "any.only": "Method must be one of GET, POST, PUT, DELETE, PATCH",
+        }),
+    url: Joi.string()
+        .uri({ allowRelative: false })
+        .required()
+        .messages({
+            "string.base": "URL must be a text",
+            "string.uri": "Must be a valid absolute URL",
+            "any.required": "URL is required",
+        }),
+    headers: Joi.object().unknown(true).optional().messages({
+        "object.base": "Headers must be an object",
+    }),
+    body: Joi.alternatives()
+        .try(Joi.object(), Joi.string().allow("").optional())
+        .optional()
+        .messages({
+            "alternatives.types": "Body must be a JSON object or string",
+        }),
+    queryParams: Joi.object().unknown(true).optional().messages({
+        "object.base": "Query parameters must be an object"
+    }),
 });
 
 export { createCollectionSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema, createCollectionEnvironmentSchema };

@@ -296,6 +296,13 @@ export const getCollectionsByProjectId = async (
     
     const collections = await models.Collections.findAll({
       where: whereCondition,
+      include: [
+        {
+          model: models.ApiRequest, // Replace with your actual model name
+          where: { deletedAt: null }, // Optional: filter related records
+          required: false,            // LEFT JOIN (true for INNER JOIN)
+        },
+      ],   
       order: [["name", "ASC"]],
     });
 
