@@ -26,6 +26,7 @@ import models from "../models/index";
 import { PaginationParams } from "../types/plan";
 import { sendEmail, sendVerificationEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
+import UserModel from "../models/index";
 import { UserTypes } from "../interfaces/users";
 import axios from "axios";
 import { Op, where, Sequelize } from "sequelize";
@@ -850,7 +851,7 @@ export const getAllUsers = async (
       distinct: true,
     });
     const enrichedUsers = await Promise.all(
-      users.rows.map(async (user: any) => {
+      users.rows.map(async (user: typeof UserModel) => {
         const qaUserCount = await models.Users.count({
           where: {
             clientId: user.id,
