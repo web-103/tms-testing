@@ -695,37 +695,42 @@ export const createTestRunnerResult = async (
             },
         });
 
-        // Create test_runner_result entry
-        const result = await models.TestRunnerResult.create({
-            createdBy: userId,
-            testRunnerId,
-            projectId: testRunner.projectId,
-            totalTestCase: total,
-            passTestCase: pass,
-            failedTestCase: fail,
-            createdAt: Sequelize.literal('CURRENT_TIMESTAMP'),
-            updatedAt: Sequelize.literal('CURRENT_TIMESTAMP'),
-        });
-
-        return handleSuccess(
-            res,
-            'Test run executed and results have been saved.',
-            result,
-            {},
-            _statuscode.CREATED,
-            'Create TestRunnerResult'
-        );
-    } catch (err: any) {
-        console.error('Error creating test runner result:', err);
-        return handleError(
-            res,
-            `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
-            req.body,
-            {},
-            _statuscode.ERROR,
-            'Create TestRunnerResult'
-        );
-    }
+    // Create test_runner_result entry
+    const result = await models.TestRunnerResult.create({
+      createdBy: userId,
+      testRunnerId,
+      projectId: testRunner.projectId,
+      totalTestCase: total,
+      passTestCase: pass,
+      failedTestCase: fail,
+      createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+      updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+    });
+    const clientIdentify = await createUniqueIdentifier(
+      "test_runner_execute",
+      result.id
+    );
+    result.uniqueIdentifier = clientIdentify;
+    result.save();
+    return handleSuccess(
+      res,
+      "Test run executed and results have been saved.",
+      result,
+      {},
+      _statuscode.CREATED,
+      "Create TestRunnerResult"
+    );
+  } catch (err: any) {
+    console.error("Error creating test runner result:", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Create TestRunnerResult"
+    );
+  }
 };
 
 export const getTestRunnerResult = async (
