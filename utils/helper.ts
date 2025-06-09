@@ -21,6 +21,7 @@ export enum stringEnum {
   "project" = "PRID",
   "test_runner" = "TR",
   "admin" = "AD",
+  "test_runner_execute" = "TRE",
 }
 
 export const _statuscode: Record<string, number> = {

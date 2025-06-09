@@ -54,11 +54,12 @@ LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini")
 
 class TestCaseGenerationRequest(BaseModel):
     """Request model for generating a single test case"""
-    acceptance_criteria: str = Field(..., description="The acceptance criteria in natural language")
+    acceptance_criteria: str = Field(default=None, description="The acceptance criteria in natural language")
     project_context: Dict = Field(default={}, description="Project, module and suite context")
     # tags: Optional[List[str]] = Field(default=None, description="Optional tags for the test case")
     tags: Optional[str] = Field(default=None, description="Optional tags for the test case")
-    language: str = Field(default="python", description="Target language for code export")
+    bdd: Dict = Field(default=None, description="Structured BDD object for code generation")
+    language: str = Field(default="javascript", description="Target language for code export")
 
 
 class TestStructureGenerationRequest(BaseModel):
@@ -196,10 +197,9 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     Tags: {tags_str}
 
     IMPORTANT INSTRUCTIONS:
-    - Only generate test cases if the acceptance criteria is clear, specific, and actionable
-    - If the acceptance criteria is vague, incomplete, or lacks sufficient detail, respond with: "Cannot generate test cases: Acceptance criteria is too vague or incomplete. Please provide clear, specific, and actionable acceptance criteria."
-    - Ensure the acceptance criteria contains concrete requirements, expected behaviors, or business rules
-    - Do not generate generic or placeholder test cases
+    - Only generate test cases if acceptance criteria is provided
+    - If the acceptance criteria is empty or None, respond with: "Cannot generate test cases: No acceptance criteria provided. Please provide acceptance criteria to generate test cases."
+    - Generate test cases based on the provided acceptance criteria, regardless of how detailed or vague they may be
     
     Generate a complete BDD test case using Given-When-Then format.
     Include:
@@ -305,6 +305,8 @@ from pytest import fixture
 
 # Feature: {feature_name}
 """
+
+    processed_steps = set()  # To avoid duplicate step definitions
     
     for i, scenario in enumerate(scenarios):
         scenario_name = scenario["name"]
@@ -320,28 +322,64 @@ def test_{function_name}():
 """
         # Add step definitions
         for given_step in scenario["given"]:
-            code += f"""
-@given(parsers.parse('{given_step}'))
-def given_{given_step[:20].lower().replace(" ", "_").replace("'", "")}(context):
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = given_step
+            if given_step.startswith("And "):
+                clean_step = given_step[4:]
+            elif given_step.startswith("But "):
+                clean_step = given_step[4:]
+            
+            if clean_step not in processed_steps:
+                method_name = clean_step[:20].lower().replace(" ", "_").replace("'", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                code += f"""
+@given(parsers.parse('{clean_step}'))
+def given_{method_name}(context):
     # TODO: Implement Given step
     pass
 """
+                processed_steps.add(clean_step)
 
         for when_step in scenario["when"]:
-            code += f"""
-@when(parsers.parse('{when_step}'))
-def when_{when_step[:20].lower().replace(" ", "_").replace("'", "")}(context):
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = when_step
+            if when_step.startswith("And "):
+                clean_step = when_step[4:]
+            elif when_step.startswith("But "):
+                clean_step = when_step[4:]
+            
+            if clean_step not in processed_steps:
+                method_name = clean_step[:20].lower().replace(" ", "_").replace("'", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                code += f"""
+@when(parsers.parse('{clean_step}'))
+def when_{method_name}(context):
     # TODO: Implement When step
     pass
 """
+                processed_steps.add(clean_step)
 
         for then_step in scenario["then"]:
-            code += f"""
-@then(parsers.parse('{then_step}'))
-def then_{then_step[:20].lower().replace(" ", "_").replace("'", "")}(context):
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = then_step
+            if then_step.startswith("And "):
+                clean_step = then_step[4:]
+            elif then_step.startswith("But "):
+                clean_step = then_step[4:]
+            
+            if clean_step not in processed_steps:
+                method_name = clean_step[:20].lower().replace(" ", "_").replace("'", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                code += f"""
+@then(parsers.parse('{clean_step}'))
+def then_{method_name}(context):
     # TODO: Implement Then step
     pass
 """
+                processed_steps.add(clean_step)
     
     return code
 
@@ -373,13 +411,20 @@ public class {class_name} {{
     for scenario in scenarios:
         # Add Given steps
         for given_step in scenario["given"]:
-            if given_step not in processed_steps:
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = given_step
+            if given_step.startswith("And "):
+                clean_step = given_step[4:]
+            elif given_step.startswith("But "):
+                clean_step = given_step[4:]
+            
+            if clean_step not in processed_steps:
                 # Create a valid Java method name for the step
-                method_name = given_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
+                method_name = clean_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
                 method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
                 
                 # Escape quotes and special characters in the step text
-                step_text = given_step.replace("\"", "\\\"").replace("\\", "\\\\")
+                step_text = clean_step.replace("\"", "\\\"").replace("\\", "\\\\")
                 
                 code += f"""    @Given("{step_text}")
     public void given_{method_name}() {{
@@ -388,17 +433,24 @@ public class {class_name} {{
     }}
 
 """
-                processed_steps.add(given_step)
+                processed_steps.add(clean_step)
 
         # Add When steps
         for when_step in scenario["when"]:
-            if when_step not in processed_steps:
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = when_step
+            if when_step.startswith("And "):
+                clean_step = when_step[4:]
+            elif when_step.startswith("But "):
+                clean_step = when_step[4:]
+            
+            if clean_step not in processed_steps:
                 # Create a valid Java method name for the step
-                method_name = when_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
+                method_name = clean_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
                 method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
                 
                 # Escape quotes and special characters in the step text
-                step_text = when_step.replace("\"", "\\\"").replace("\\", "\\\\")
+                step_text = clean_step.replace("\"", "\\\"").replace("\\", "\\\\")
                 
                 code += f"""    @When("{step_text}")
     public void when_{method_name}() {{
@@ -407,17 +459,24 @@ public class {class_name} {{
     }}
 
 """
-                processed_steps.add(when_step)
+                processed_steps.add(clean_step)
 
         # Add Then steps
         for then_step in scenario["then"]:
-            if then_step not in processed_steps:
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = then_step
+            if then_step.startswith("And "):
+                clean_step = then_step[4:]
+            elif then_step.startswith("But "):
+                clean_step = then_step[4:]
+            
+            if clean_step not in processed_steps:
                 # Create a valid Java method name for the step
-                method_name = then_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
+                method_name = clean_step[:30].lower().replace(" ", "_").replace("'", "").replace("\"", "")
                 method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
                 
                 # Escape quotes and special characters in the step text
-                step_text = then_step.replace("\"", "\\\"").replace("\\", "\\\\")
+                step_text = clean_step.replace("\"", "\\\"").replace("\\", "\\\\")
                 
                 code += f"""    @Then("{step_text}")
     public void then_{method_name}() {{
@@ -426,7 +485,7 @@ public class {class_name} {{
     }}
 
 """
-                processed_steps.add(then_step)
+                processed_steps.add(clean_step)
     
     # Close class
     code += "}"
@@ -452,9 +511,16 @@ const {{ expect }} = require('chai');
     for scenario in scenarios:
         # Add Given steps
         for given_step in scenario["given"]:
-            if given_step not in processed_steps:
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = given_step
+            if given_step.startswith("And "):
+                clean_step = given_step[4:]
+            elif given_step.startswith("But "):
+                clean_step = given_step[4:]
+            
+            if clean_step not in processed_steps:
                 # Escape quotes and special characters in the step text
-                step_text = given_step.replace("'", "\\'").replace("\"", "\\\"")
+                step_text = clean_step.replace("'", "\\'").replace("\"", "\\\"")
                 
                 code += f"""Given('{step_text}', function () {{
     // TODO: Implement Given step
@@ -462,13 +528,20 @@ const {{ expect }} = require('chai');
 }});
 
 """
-                processed_steps.add(given_step)
+                processed_steps.add(clean_step)
 
         # Add When steps
         for when_step in scenario["when"]:
-            if when_step not in processed_steps:
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = when_step
+            if when_step.startswith("And "):
+                clean_step = when_step[4:]
+            elif when_step.startswith("But "):
+                clean_step = when_step[4:]
+            
+            if clean_step not in processed_steps:
                 # Escape quotes and special characters in the step text
-                step_text = when_step.replace("'", "\\'").replace("\"", "\\\"")
+                step_text = clean_step.replace("'", "\\'").replace("\"", "\\\"")
                 
                 code += f"""When('{step_text}', function () {{
     // TODO: Implement When step
@@ -476,13 +549,20 @@ const {{ expect }} = require('chai');
 }});
 
 """
-                processed_steps.add(when_step)
+                processed_steps.add(clean_step)
 
         # Add Then steps
         for then_step in scenario["then"]:
-            if then_step not in processed_steps:
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = then_step
+            if then_step.startswith("And "):
+                clean_step = then_step[4:]
+            elif then_step.startswith("But "):
+                clean_step = then_step[4:]
+            
+            if clean_step not in processed_steps:
                 # Escape quotes and special characters in the step text
-                step_text = then_step.replace("'", "\\'").replace("\"", "\\\"")
+                step_text = clean_step.replace("'", "\\'").replace("\"", "\\\"")
                 
                 code += f"""Then('{step_text}', function () {{
     // TODO: Implement Then step
@@ -490,7 +570,7 @@ const {{ expect }} = require('chai');
 }});
 
 """
-                processed_steps.add(then_step)
+                processed_steps.add(clean_step)
     
     return code
 
@@ -523,7 +603,9 @@ namespace TestAutomation.StepDefinitions
 
 """
     
-    # Process each scenario
+    # Process each scenario to generate step definitions
+    processed_steps = set()  # To avoid duplicate step definitions
+    
     for i, scenario in enumerate(scenarios):
         scenario_name = scenario["name"]
         # Convert scenario name to a valid C# method name
@@ -542,14 +624,22 @@ namespace TestAutomation.StepDefinitions
         
         # Add step definitions for this scenario
         for given_step in scenario["given"]:
-            # Create a valid C# method name for the step
-            method_name = given_step[:20].lower().replace(" ", "_").replace("'", "")
-            method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = given_step
+            if given_step.startswith("And "):
+                clean_step = given_step[4:]
+            elif given_step.startswith("But "):
+                clean_step = given_step[4:]
             
-            # Escape quotes in the step text
-            step_text = given_step.replace("\"", "\\\"")
-            
-            code += f"""        [Given(@"{step_text}")]
+            if clean_step not in processed_steps:
+                # Create a valid C# method name for the step
+                method_name = clean_step[:20].lower().replace(" ", "_").replace("'", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                # Escape quotes in the step text
+                step_text = clean_step.replace("\"", "\\\"")
+                
+                code += f"""        [Given(@"{step_text}")]
         public void Given_{method_name}()
         {{
             // TODO: Implement Given step
@@ -557,16 +647,25 @@ namespace TestAutomation.StepDefinitions
         }}
 
 """
+                processed_steps.add(clean_step)
 
         for when_step in scenario["when"]:
-            # Create a valid C# method name for the step
-            method_name = when_step[:20].lower().replace(" ", "_").replace("'", "")
-            method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = when_step
+            if when_step.startswith("And "):
+                clean_step = when_step[4:]
+            elif when_step.startswith("But "):
+                clean_step = when_step[4:]
             
-            # Escape quotes in the step text
-            step_text = when_step.replace("\"", "\\\"")
-            
-            code += f"""        [When(@"{step_text}")]
+            if clean_step not in processed_steps:
+                # Create a valid C# method name for the step
+                method_name = clean_step[:20].lower().replace(" ", "_").replace("'", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                # Escape quotes in the step text
+                step_text = clean_step.replace("\"", "\\\"")
+                
+                code += f"""        [When(@"{step_text}")]
         public void When_{method_name}()
         {{
             // TODO: Implement When step
@@ -574,23 +673,33 @@ namespace TestAutomation.StepDefinitions
         }}
 
 """
+                processed_steps.add(clean_step)
 
         for then_step in scenario["then"]:
-            # Create a valid C# method name for the step
-            method_name = then_step[:20].lower().replace(" ", "_").replace("'", "")
-            method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+            # Remove "And " or "But " prefix for step definition matching
+            clean_step = then_step
+            if then_step.startswith("And "):
+                clean_step = then_step[4:]
+            elif then_step.startswith("But "):
+                clean_step = then_step[4:]
             
-            # Escape quotes in the step text
-            step_text = then_step.replace("\"", "\\\"")
-            
-            code += f"""        [Then(@"{step_text}")]
+            if clean_step not in processed_steps:
+                # Create a valid C# method name for the step
+                method_name = clean_step[:20].lower().replace(" ", "_").replace("'", "")
+                method_name = ''.join(c for c in method_name if c.isalnum() or c == '_')
+                
+                # Escape quotes in the step text
+                step_text = clean_step.replace("\"", "\\\"")
+                
+                code += f"""        [Then(@"{step_text}")]
         public void Then_{method_name}()
         {{
             // TODO: Implement Then step
-            Assert.Fail("Step not yet implemented");
+            Assert.fail("Step not yet implemented");
         }}
 
 """
+                processed_steps.add(clean_step)
     
     # Close class and namespace
     code += """    }
@@ -751,6 +860,34 @@ async def generate_test_case(request: TestCaseGenerationRequest):
     API endpoint for generating test cases from acceptance criteria
     """
     try:
+
+        if request.bdd is not None:
+            # BDD to Code conversion mode
+            try:
+                # Validate that structured_bdd has required structure
+                if not request.bdd.get("scenarios"):
+                    raise HTTPException(
+                        status_code=400, 
+                        detail="Invalid BDD structure: missing scenarios"
+                    )
+                
+                # Generate code from structured BDD
+                code = generate_test_code(request.bdd, request.language)
+                
+                return {
+                    "code": code,
+                    "language": request.language,
+                    "feature": request.bdd.get("feature", ""),
+                    "scenario_count": len(request.bdd.get("scenarios", []))
+                }
+                
+            except ValueError as e:
+                # Handle unsupported language error
+                raise HTTPException(status_code=400, detail=str(e))
+            except Exception as e:
+                logger.error(f"Error generating code from BDD: {str(e)}")
+                raise HTTPException(status_code=500, detail=f"Error generating code from BDD: {str(e)}")
+
         acceptance_criteria = request.acceptance_criteria.strip() if request.acceptance_criteria else None
         if not acceptance_criteria:  # This catches empty strings, whitespace-only strings, and None
             acceptance_criteria = None
@@ -899,7 +1036,6 @@ def format_bdd_for_preview(bdd: Dict) -> str:
         preview += "\n"
         
     return preview
-
 
 @app.post("/api/test-structure/generate")
 async def generate_test_structure(request: TestStructureGenerationRequest):
