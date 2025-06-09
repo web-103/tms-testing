@@ -1016,7 +1016,10 @@ export const generateTestCase = async (req: Request, res: Response) => {
         "Generate Test Case"
       );
     }
-
+    if (req.body.bdd === null || req.body.bdd === undefined) {
+      delete req.body.bdd;
+    }
+    
     if (
       req.body.tags !== undefined &&
       req.body.tags !== null &&
@@ -1030,7 +1033,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
     } else {
       req.body.tags = "";
     }
-
+   
     req.body = {
       ...req.body,
       project_context: {

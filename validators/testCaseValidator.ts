@@ -77,6 +77,7 @@ const generateTestCaseSchema = Joi.object({
   project_context: globalTestCaseValidationSchema.project_context,
   tags: globalTestCaseValidationSchema.tags,
   language: globalTestCaseValidationSchema.language,
+  bdd:Joi.object().optional().allow(null),
 });
 
 const acceptanceTestCaseSchema = Joi.object({
