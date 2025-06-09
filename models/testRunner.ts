@@ -46,6 +46,12 @@ export default function (sequelize: Sequelize): typeof TestRunnerModel {
                 field: "unique_identifier",
                 defaultValue: null,
             },
+            jiraTickets: {
+                type: DataTypes.JSON,
+                allowNull: true,
+                defaultValue: [],
+                field:'jira_tickets'
+            },      
             createdAt: {
                 type: DataTypes.DATE,
                 allowNull: false,

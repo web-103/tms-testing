@@ -14,6 +14,7 @@ export interface TestRunnerRequest {
   name: string;
   projectId: number;
   testCaseIds: number[];
+  jiraTickets: string[];
 }
 
 export interface createTestRunnerTestCase {
