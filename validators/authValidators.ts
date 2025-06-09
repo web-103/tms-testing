@@ -115,6 +115,27 @@ export const changePasswordSchema = Joi.object({
 });
 
 /**
+ * Connected Account To Jira
+ */
+export const connectedToJiraSchema = Joi.object({
+  jiraEmail: Joi.string().required().messages({
+    "string.empty": "jiraEmail is required",
+    "any.required": "jiraEmail is required",
+  }),
+  jiraBaseUrl:  Joi.string().required().messages({
+    "string.empty": "jiraBaseUrl is required",
+    "any.required": "jiraBaseUrl is required",
+  }),
+  jiraApiToken: Joi.string().required().messages({
+    "string.empty": "jiraApiToken is required",
+    "any.required": "jiraApiToken is required",
+  }),
+  projectId: Joi.string().allow(null, '').optional().messages({
+    "string.base": "projectId must be a string",
+  }),  
+});
+
+/**
  * Validate forgot password request
  */
 export const forgotPasswordSchema = Joi.object({
