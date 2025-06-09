@@ -8,6 +8,7 @@ export interface IJiraIntegration extends BaseModelAttributes {
     jiraEmail?: string | null;
     status: boolean;
     jiraApiToken: string;
+    jiraProjectId: string | null;
 }
 
 export type JiraInteGrationAttributes = Optional<IJiraIntegration, "id">;
@@ -23,6 +24,7 @@ export class JiraInteGrationModel
   status: boolean;
   jiraApiToken: string;
   projectId: string | null;
+  jiraProjectId: string | null;
   createdAt: Date | null;
   updatedAt: Date | null;
   deletedAt?: Date | null;

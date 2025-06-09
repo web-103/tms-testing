@@ -16,6 +16,10 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
       },
+      jira_project_id: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
       jira_base_url: {
         type: Sequelize.TEXT,
         allowNull: false,

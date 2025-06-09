@@ -53,6 +53,16 @@ export default function (sequelize: Sequelize): typeof TestRunnerResultModel {
                 defaultValue: 0,
                 field: 'failed_test_case',
             },
+            blockedTestCase: {
+                type: DataTypes.INTEGER,
+                defaultValue: 0,
+                field: 'blocked_test_case',
+            },
+            skippedTestCase: {
+                type: DataTypes.INTEGER,
+                defaultValue: 0,
+                field: 'skipped_test_case',
+            },
             uniqueIdentifier: {
                 type: DataTypes.STRING(50),
                 allowNull: true,

@@ -5,6 +5,8 @@ import { Op, Sequelize } from "sequelize";
 import { IUser as IUserNew } from "../interfaces/users";
 import { USERTYPES } from "./constant";
 import axios from "axios";
+import PDFDocument from "pdfkit";
+import FormData from "form-data";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -276,18 +278,69 @@ export const assignOrganizationId = (
 };
 
 export const buildJiraRichBody = (
+  projectName,
   result: any,
   testRunnerName: string,
-  reportUrl: string
+  reportUrl: string,
+  email: string
 ) => ({
   type: "doc",
   version: 1,
   content: [
-    { type: "paragraph", content: [{ text: "📊 Test Execution Summary", type: "text" }] },
-    { type: "paragraph", content: [{ text: `✅ Passed: ${result.passTestCase}`, type: "text" }] },
-    { type: "paragraph", content: [{ text: `❌ Failed: ${result.failedTestCase}`, type: "text" }] },
-    { type: "paragraph", content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }] },
-    { type: "paragraph", content: [{ text: `🧪 Test Runner: ${testRunnerName}`, type: "text" }] },
+    {
+      type: "paragraph",
+      content: [{ text: `📦 Project: ${projectName}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `🧪 Suite: ${testRunnerName}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        {
+          text: `📅 Execution Date: ${new Date(
+            result.createdAt
+          ).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          })}`,
+          type: "text",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `👤 Executed By: ${email}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `✅ Passed: ${result.passTestCase}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `❌ Failed: ${result.failedTestCase}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        {
+          text: `🚫 Blocked: ${result.blockedTestCase ?? 0}`,
+          type: "text",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      content: [
+        { text: `🔄 Skipped: ${result.skippedTestCase  ?? 0}`, type: "text" },
+      ],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }],
+    },
     {
       type: "paragraph",
       content: [
@@ -307,8 +360,11 @@ export const buildJiraRichBody = (
   ],
 });
 
-
-export const validateJiraCredentials = async (jiraEmail: string, jiraApiToken: string, jiraBaseUrl: string) => {
+export const validateJiraCredentials = async (
+  jiraEmail: string,
+  jiraApiToken: string,
+  jiraBaseUrl: string
+) => {
   const auth = Buffer.from(`${jiraEmail}:${jiraApiToken}`).toString("base64");
 
   try {
@@ -322,4 +378,81 @@ export const validateJiraCredentials = async (jiraEmail: string, jiraApiToken: s
   } catch (error: any) {
     return { success: false, error };
   }
+};
+
+export const getProjects = async (jiraBaseUrl, jiraEmail, jiraApiToken) => {
+  const headers = {
+    Authorization: `Basic ${Buffer.from(
+      `${jiraEmail}:${jiraApiToken}`
+    ).toString("base64")}`,
+    Accept: "application/json",
+  };
+  const response = await fetch(`${jiraBaseUrl}/rest/api/3/project/`, {
+    headers,
+  });
+
+  console.log();
+
+  const data = await response.json();
+
+  return data;
+};
+
+export const generateTestRunnerPdf = async (
+  projectName: string,
+  result: any,
+  testRunnerName: string,
+  email: string
+): Promise<Buffer> => {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument();
+    const buffers: Buffer[] = [];
+
+    doc.on("data", (chunk) => buffers.push(chunk));
+    doc.on("end", () => resolve(Buffer.concat(buffers)));
+    doc.on("error", (err) => reject(err));
+
+    doc.fontSize(20).text(" Test Runner Report", { align: "center" });
+    doc.moveDown();
+    doc.fontSize(12);
+
+    doc.text(`Project: ${projectName}`);
+    doc.text(`Suite: ${testRunnerName}`);
+    doc.text(`Execution Date: ${new Date(result.createdAt).toLocaleString()}`);
+    doc.text(`Executed By: ${email}`);
+    doc.text(`Passed: ${result.passTestCase}`);
+    doc.text(`Failed: ${result.failedTestCase}`);
+    doc.text(`Skipped: ${result.skippedTestCase}`);
+    doc.text(`Blocked: ${result.blockedTestCase || 0}`);
+    doc.text(`Total: ${result.totalTestCase}`);
+
+    doc.end();
+  });
+};
+
+export const uploadPdfToJira = async (
+  jiraBaseUrl,
+  ticketId: string,
+  pdfBuffer: Buffer,
+  authHeader: any
+) => {
+  const form = new FormData();
+  form.append("file", pdfBuffer, {
+    filename: "TestRunnerReport.pdf",
+    contentType: "application/pdf",
+  });
+
+  const headers = {
+    ...form.getHeaders(),
+    Authorization: authHeader.headers.Authorization,
+    "X-Atlassian-Token": "no-check",
+  };
+
+  const res = await axios.post(
+    `${jiraBaseUrl}/rest/api/3/issue/${ticketId}/attachments`,
+    form,
+    { headers }
+  );
+
+  return res.data?.[0]?.content;
 };

@@ -18,7 +18,8 @@ import {
   generateAdminReport,
   connectJiraIntegration,
   updateJiraIntegration,
-  listJiraTickets
+  listJiraTickets,
+  listJiraProjects
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -87,6 +88,11 @@ router.put(
   authenticate(),
   validateRequest(connectedToJiraSchema),
   updateJiraIntegration
+);
+router.post(
+  "/jira/projects/:id",
+  authenticate(),
+  listJiraProjects
 );
 router.get("/jira/tickets", authenticate(), listJiraTickets);
 

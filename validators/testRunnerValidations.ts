@@ -43,7 +43,8 @@ export const globalValidationSchema = {
 const createTestRunnerSchema = Joi.object({
     name: globalValidationSchema.name,
     projectId: globalValidationSchema.projectId,
-    testCaseIds: globalValidationSchema.testCaseId
+    testCaseIds: globalValidationSchema.testCaseId,
+    jiraTickets: Joi.array().optional()
 });
 
 const createTestRunnerTestCasesSchema = Joi.object({

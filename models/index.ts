@@ -210,4 +210,16 @@ DB.JiraIntegration.belongsTo(DB.Projects, {
   as: "project",
 });
 
+DB.TestRunner.belongsTo(DB.JiraIntegration, {
+  foreignKey: 'projectId', 
+  targetKey: 'projectId',
+  as: 'jiraIntegration',
+});
+
+DB.JiraIntegration.hasMany(DB.TestRunner, {
+  foreignKey: 'projectId',
+  sourceKey: 'projectId',
+  as: 'testRunners',
+});
+
 export default DB;

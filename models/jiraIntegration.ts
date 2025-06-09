@@ -20,6 +20,11 @@ export default function (sequelize: Sequelize): typeof JiraInteGrationModel {
         allowNull: true,
         field: "project_id"
       },
+      jiraProjectId: {
+        type: DataTypes.STRING,
+        allowNull: true, 
+        field: "jira_project_id"
+      },
       jiraBaseUrl: {
         type: DataTypes.TEXT,
         allowNull: false,

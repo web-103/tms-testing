@@ -330,6 +330,8 @@ export const TestCaseStatus = {
   PUBLISHED: "Published",
   PASS: "Pass",
   FAIL: "Fail",
+  BLOCKED: "Blocked",
+  SKIPPED:"Skipped"
 };
 
 export const rolesToCreate = [
