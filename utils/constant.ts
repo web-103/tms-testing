@@ -201,6 +201,9 @@ export const CONSTANT = {
     TAG_CANNOT_BE_DELETED:
       "Tag cannot be deleted. already assigned to test cases.",
   },
+  JIRA:{
+    JIRA_REST_API_VERSION: "3"
+  }
 };
 
 export const USERTYPES = {
