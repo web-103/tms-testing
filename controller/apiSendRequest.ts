@@ -25,6 +25,7 @@ export const createApiRequest = async (
       headers = {},
       body = {},
       collectionId,
+      script={}
     } = req.body;
 
     const userId = req.user.id;
@@ -55,7 +56,10 @@ export const createApiRequest = async (
       body,
       collectionId,
       createdBy: userId,
+      script
     });
+    console.log(newApiRequest,"newApiRequest");
+    
     const insertedId = newApiRequest.id;
     let filePath = "";
     let startTime;
