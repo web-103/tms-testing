@@ -4,6 +4,7 @@ import {
   updateUserSchema,
   forgotPasswordSchema,
   changePasswordSchema,
+  connectedToJiraSchema,
 } from "./authValidators";
 
 import {
@@ -80,5 +81,6 @@ export {
   updateTagSchema,
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
-  acceptanceTestCaseSchema
+  acceptanceTestCaseSchema,
+  connectedToJiraSchema
 };

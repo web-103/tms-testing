@@ -16,6 +16,10 @@ import {
   sendSignUpLink,
   organizationList,
   generateAdminReport,
+  connectJiraIntegration,
+  updateJiraIntegration,
+  listJiraTickets,
+  listJiraProjects
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -23,7 +27,7 @@ import {
   createUserSignUpLinkSchema,
   updateUserSchema,
 } from "../validators/userValidator";
-import { changePasswordSchema } from "../validators/index";
+import { changePasswordSchema, connectedToJiraSchema } from "../validators/index";
 
 const router = Router();
 
@@ -77,9 +81,24 @@ router.get("/", authenticate(), getAllUsers);
 
 router.get("/qa/generate-report", authenticate(), generateQAReport);
 router.get("/admin/generate-report", authenticate(), generateAdminReport);
+router.post("/connect/jira",authenticate(),  validateRequest(connectedToJiraSchema),connectJiraIntegration);
+// Route: routes/user.routes.ts (or wherever you're registering routes)
+router.put(
+  "/connect/jira",
+  authenticate(),
+  validateRequest(connectedToJiraSchema),
+  updateJiraIntegration
+);
+router.post(
+  "/jira/projects/:id",
+  authenticate(),
+  listJiraProjects
+);
+router.get("/jira/tickets", authenticate(), listJiraTickets);
 
 router.post("/generate-test-structure", generate_test_structure);
 
 router.post("/resend-email-verification", resendVerificationLink);
+
 
 export default router;

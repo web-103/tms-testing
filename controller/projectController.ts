@@ -161,8 +161,17 @@ export const listProjects = async (
       ],
     ];
 
-    const modelIncludes: any[] = [];
-
+    const modelIncludes: any[] = [
+      {
+        model: models.JiraIntegration,
+        as: "jiraIntegration",
+        attributes: ["status", "jiraBaseUrl", "jiraEmail", "jiraApiToken"],
+        required: false,
+        where: {
+          deletedAt: null, 
+        },
+      },
+    ];
     if (req.user.userType === USERTYPES.SUPER_ADMIN) {
       modelIncludes.push({
         model: models.Users,
@@ -259,10 +268,23 @@ export const viewProject = async (
     const project = await models.Projects.findOne({
       where: {
         deletedAt: null,
-        id,
+        id, 
       },
+      include: [
+        {
+          model: models.JiraIntegration,
+          as: "jiraIntegration", 
+          attributes: ["jiraProjectId"],
+          required: false, 
+          where: {
+            projectId: id, 
+            deletedAt: null
+          },
+        },
+      ],
     });
 
+    
     handleSuccess(
       res,
       PROJECT.PROJECT_FETCH_BY_ID_SUCCESS,

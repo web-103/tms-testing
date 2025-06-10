@@ -159,6 +159,11 @@ export const CONSTANT = {
     USER_ALREADY_VERIFIED: "User already verified",
     USER_EMAIL_ALREADY_EXIST: "Email already exists",
     USER_NOT_ACCEPTED_INVITATION: "User still didn't accepted the invitation",
+    USER_ALREADY_CONNECTED_JIRA: "User is Already connected to jira",
+    USER_CONNECTED_JIRA_SUCCESS:"SuccessFully Connected To Jira Account.",
+    USER_CONNECTED_JIRA_FAILED:"Connection to Jira failed. Please verify your credentials and try again."    ,
+    USER_JIRA_INTERNAL_SERVER_ERROR:"Something went wrong while connecting to jira account.",
+    USER_UPDATED_JIRA_SUCCESS:"User Successfully updated the jira details"
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -325,6 +330,8 @@ export const TestCaseStatus = {
   PUBLISHED: "Published",
   PASS: "Pass",
   FAIL: "Fail",
+  BLOCKED: "Blocked",
+  SKIPPED:"Skipped"
 };
 
 export const rolesToCreate = [
