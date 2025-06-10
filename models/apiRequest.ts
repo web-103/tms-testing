@@ -28,6 +28,10 @@ export default function (sequelize: Sequelize): typeof ApiRequestModel {
                 type: DataTypes.JSON,
                 allowNull: true,
             },
+            script: {
+                type: DataTypes.JSON,
+                allowNull: true,
+            },
             collectionId: {
                 type: DataTypes.BIGINT,
                 allowNull: false,
