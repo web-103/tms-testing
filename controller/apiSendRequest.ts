@@ -58,7 +58,6 @@ export const createApiRequest = async (
       createdBy: userId,
       script
     });
-    console.log(newApiRequest,"newApiRequest");
     
     const insertedId = newApiRequest.id;
     let filePath = "";
@@ -259,7 +258,19 @@ export const updateIsSaveRequest = async (
       "Update Failed"
     );
   }
-
+  if (
+    (isSave === false ) &&
+    Object.keys(req.body).length === 1
+  ) {
+    return handleSuccess(
+      res,
+      "API deleted successfully",
+      checkRequest,
+      {},
+      _statuscode.SUCCESS,
+      "Marked as deleted"
+    );
+  }
   return handleSuccess(
     res,
     "API request saved successfully",

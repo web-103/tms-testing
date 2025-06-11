@@ -219,6 +219,15 @@ export const getDashboardProjectCounts = async (
       (tc) =>
         tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED
     ).length;
+
+    const totalPassTestCaseCount = await models.TestRunnerResult.findOne({
+      where: {
+        projectId: projectId,
+        deletedAt: null,
+      },
+      orderby: ["id", "desc"],
+    });
+
     return handleSuccess(
       res,
       "Dashboard fetched successfully",
@@ -230,6 +239,14 @@ export const getDashboardProjectCounts = async (
         testCaseAiCount: Number(testcaseaicount || 0),
         totalApiCount: Number(totalApiCount || 0),
         testcaseimportedcount: Number(testcaseimportedcount || 0),
+        passTestCase: totalPassTestCaseCount.passTestCase || 0,
+        blockedTestCase: totalPassTestCaseCount.blockedTestCase || 0,
+        failTestCase: totalPassTestCaseCount.failedTestCase || 0,
+        skipTestCase: totalPassTestCaseCount.skippedTestCase ,
+            notRunTestcase:
+          totalPassTestCaseCount.totalTestCase -
+            (totalPassTestCaseCount.passTestCase +
+              totalPassTestCaseCount.failedTestCase + totalPassTestCaseCount.skippedTestCase + totalPassTestCaseCount.blockedTestCase   ) || 0,
       },
       {},
       _statuscode.SUCCESS,
