@@ -20,15 +20,15 @@ export function authorizeSocket(namespace: Namespace): void {
 
     if (
       !(
-        socketHandshake.headers &&
-        socketHandshake.headers.authorization &&
-        socketHandshake.headers.authorization !== ""
+        socketHandshake?.headers &&
+        socketHandshake?.headers?.authorization &&
+        socketHandshake?.headers?.authorization !== ""
       )
     ) {
       return next(authError);
     }
 
-    const authHeader = socketHandshake.headers.authorization;
+    const authHeader = socketHandshake?.headers?.authorization;
     let token =
       authHeader && authHeader.startsWith("Bearer ")
         ? authHeader.split(" ")[1]
