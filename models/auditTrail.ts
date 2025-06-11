@@ -10,7 +10,7 @@ export default function (sequelize: Sequelize): typeof AuditTrailModel {
         primaryKey: true,
       },
       actionType: {
-        type: DataTypes.ENUM("changeEmail", "deleteUser"),
+        type: DataTypes.ENUM("changeEmail", "deleteUser", "AITestCaseError"),
         allowNull: false,
         field: "action_type",
       },

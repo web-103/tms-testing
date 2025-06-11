@@ -24,7 +24,7 @@ import TestRunnerResultModel from "./testRunnerResult";
 import AuditTrailModel from "./auditTrail";
 import SettingsModel from "./settings";
 import collectionEnvironment from "./collectionEnvironment";
-import jiraIntegration from './jiraIntegration'
+import jiraIntegration from "./jiraIntegration";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -211,15 +211,35 @@ DB.JiraIntegration.belongsTo(DB.Projects, {
 });
 
 DB.TestRunner.belongsTo(DB.JiraIntegration, {
-  foreignKey: 'projectId', 
-  targetKey: 'projectId',
-  as: 'jiraIntegration',
+  foreignKey: "projectId",
+  targetKey: "projectId",
+  as: "jiraIntegration",
 });
 
 DB.JiraIntegration.hasMany(DB.TestRunner, {
-  foreignKey: 'projectId',
-  sourceKey: 'projectId',
-  as: 'testRunners',
+  foreignKey: "projectId",
+  sourceKey: "projectId",
+  as: "testRunners",
+});
+
+DB.AuditTrail.belongsTo(DB.Users, {
+  foreignKey: "actionMadeBy",
+  as: "actionMaker",
+});
+
+DB.AuditTrail.belongsTo(DB.Users, {
+  foreignKey: "actionTakenFor",
+  as: "actionTarget",
+});
+
+DB.Users.hasMany(DB.AuditTrail, {
+  foreignKey: "actionMadeBy",
+  as: "madeActions",
+});
+
+DB.Users.hasMany(DB.AuditTrail, {
+  foreignKey: "actionTakenFor",
+  as: "receivedActions",
 });
 
 export default DB;

@@ -176,15 +176,15 @@ export const createTestCase = async (req: Request, res: Response) => {
     });
 
     let finalName: string;
-      let moduleCode, scenarioCode;
-      moduleCode = existingModule.name.substring(0, 3).toUpperCase();
+    let moduleCode, scenarioCode;
+    moduleCode = existingModule.name.substring(0, 3).toUpperCase();
 
-      const length = Math.floor(Math.random() * 2) + 2; 
-      scenarioCode = '';
-      for (let i = 0; i < length; i++) {
-        scenarioCode += CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
-      }
-
+    const length = Math.floor(Math.random() * 2) + 2;
+    scenarioCode = "";
+    for (let i = 0; i < length; i++) {
+      scenarioCode +=
+        CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
+    }
 
     if (
       !countTestCase ||
@@ -1019,7 +1019,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
     if (req.body.bdd === null || req.body.bdd === undefined) {
       delete req.body.bdd;
     }
-    
+
     if (
       req.body.tags !== undefined &&
       req.body.tags !== null &&
@@ -1033,7 +1033,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
     } else {
       req.body.tags = "";
     }
-   
+
     req.body = {
       ...req.body,
       project_context: {
@@ -1053,10 +1053,25 @@ export const generateTestCase = async (req: Request, res: Response) => {
       );
     } catch (err: any) {
       const detail = err?.response?.data?.detail;
+      const errorMessage =
+        typeof detail === "string"
+          ? detail
+          : typeof detail?.message === "string"
+          ? detail.message
+          : "Unexpected FastAPI error";
+
+      await models.AuditTrail.create({
+        actionType: "AITestCaseError",
+        actionMadeBy: req.user.id,
+        actionTakenFor: req.user.id,
+        oldEmail: null,
+        newEmail: null,
+        actionReason: errorMessage || "FastAPI generation error",
+      });
 
       return handleError(
         res,
-        _getError(detail?.message),
+        _getError(errorMessage),
         req.body,
         {},
         _statuscode.SERVER_ERROR,
@@ -1074,6 +1089,17 @@ export const generateTestCase = async (req: Request, res: Response) => {
     );
   } catch (err: unknown) {
     console.error("Error calling FastAPI:", err);
+
+    await models.AuditTrail.create({
+      actionType: "AITestCaseError",
+      actionMadeBy: req.user.id,
+      actionTakenFor: req.user.id,
+      oldEmail: null,
+      newEmail: null,
+      actionReason:
+        err instanceof Error ? err.message : "FastAPI generation error",
+    });
+
     return handleError(
       res,
       _getError(err),
@@ -1152,15 +1178,16 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
       createdBy: +req.user.id,
     });
 
-      let finalName: string;
-      let moduleCode, scenarioCode;
-      moduleCode = existingModule.name.substring(0, 3).toUpperCase();
+    let finalName: string;
+    let moduleCode, scenarioCode;
+    moduleCode = existingModule.name.substring(0, 3).toUpperCase();
 
-      const length = Math.floor(Math.random() * 2) + 2; 
-      scenarioCode = '';
-      for (let i = 0; i < length; i++) {
-        scenarioCode += CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
-      }
+    const length = Math.floor(Math.random() * 2) + 2;
+    scenarioCode = "";
+    for (let i = 0; i < length; i++) {
+      scenarioCode +=
+        CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
+    }
 
     if (
       !countTestCase ||
