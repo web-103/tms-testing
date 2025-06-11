@@ -39,6 +39,7 @@ export interface PaginationParams {
   isAi?: string;
   projectId?: string;
   clientId?: string
+  status?: string;
 }
 
 export interface UpdatePlanRequest {
