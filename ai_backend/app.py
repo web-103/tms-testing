@@ -195,11 +195,6 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     Context Information:
     {context_str}
     Tags: {tags_str}
-
-    IMPORTANT INSTRUCTIONS:
-    - Only generate test cases if acceptance criteria is provided
-    - If the acceptance criteria is empty or None, respond with: "Cannot generate test cases: No acceptance criteria provided. Please provide acceptance criteria to generate test cases."
-    - Generate test cases based on the provided acceptance criteria, regardless of how detailed or vague they may be
     
     Generate a complete BDD test case using Given-When-Then format.
     Include:
