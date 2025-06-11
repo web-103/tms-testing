@@ -131,14 +131,14 @@ const updateApiRequestSchema = Joi.object({
     }),
     method: Joi.string()
         .valid("GET", "POST", "PUT", "DELETE", "PATCH")
-        .required()
+        .optional()
         .messages({
             "any.required": "HTTP method is required",
             "any.only": "Method must be one of GET, POST, PUT, DELETE, PATCH",
         }),
     url: Joi.string()
         .uri({ allowRelative: false })
-        .required()
+        .optional()
         .messages({
             "string.base": "URL must be a text",
             "string.uri": "Must be a valid absolute URL",
