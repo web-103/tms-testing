@@ -153,6 +153,12 @@ const updateApiRequestSchema = Joi.object({
         .messages({
             "alternatives.types": "Body must be a JSON object or string",
         }),
+    script: Joi.alternatives()
+        .try(Joi.object(), Joi.string().allow("").optional())
+        .optional()
+        .messages({
+            "alternatives.types": "Script must be a JSON object or string",
+        }),
     queryParams: Joi.object().unknown(true).optional().messages({
         "object.base": "Query parameters must be an object"
     }),

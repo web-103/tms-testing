@@ -7,6 +7,7 @@ export interface ApiRequestAttributes {
     url: string;
     headers?: object | null;
     body?: object | string | null;
+    script?: object | string | null;
     collectionId: number;
     createdBy: number;
     responseBody?: object | null;
@@ -30,6 +31,7 @@ export class ApiRequestModel extends Model<ApiRequestAttributes> implements ApiR
     public responseTime!: number | null;
     public responseSize!: number | null;
     public body: object | null;
+    public script: object | null;
     public collectionId!: number;
     public createdBy!: number;
     public isSave: boolean;

@@ -3,10 +3,11 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { Op, Sequelize } from "sequelize";
 import { IUser as IUserNew } from "../interfaces/users";
-import { USERTYPES } from "./constant";
+import { CONSTANT, USERTYPES } from "./constant";
 import axios from "axios";
 import PDFDocument from "pdfkit";
 import FormData from "form-data";
+import { TestResult } from "../types/jira";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -278,8 +279,8 @@ export const assignOrganizationId = (
 };
 
 export const buildJiraRichBody = (
-  projectName,
-  result: any,
+  projectName: string,
+  result: TestResult,
   testRunnerName: string,
   reportUrl: string,
   email: string
@@ -368,7 +369,7 @@ export const validateJiraCredentials = async (
   const auth = Buffer.from(`${jiraEmail}:${jiraApiToken}`).toString("base64");
 
   try {
-    const response = await axios.get(`${jiraBaseUrl}/rest/api/3/myself`, {
+    const response = await axios.get(`${jiraBaseUrl}/rest/api/${CONSTANT.JIRA.JIRA_REST_API_VERSION}/myself`, {
       headers: {
         Authorization: `Basic ${auth}`,
         Accept: "application/json",
