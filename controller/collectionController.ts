@@ -299,7 +299,7 @@ export const getCollectionsByProjectId = async (
       include: [
         {
           model: models.ApiRequest, // Replace with your actual model name
-          where: { deletedAt: null }, // Optional: filter related records
+          where: { deletedAt: null, isSave: true }, // Optional: filter related records
           required: false,            // LEFT JOIN (true for INNER JOIN)
         },
       ],   
