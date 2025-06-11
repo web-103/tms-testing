@@ -48,7 +48,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     if(findUserType.verificationToken !== token) {
       return handleError(
       res,
-      CONSTANT.AUTH.TOKEN_EXPIRED,
+      CONSTANT.AUTH.USER_ALREADY_REGISTERED,
       req.body,
       {},
       _statuscode.SERVER_ERROR,

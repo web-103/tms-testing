@@ -299,6 +299,9 @@ export const mails = {
                 <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
                   If you have any questions or need help getting set up, feel free to reach out to us at <a href="mailto:support@tmsone.app" style="color: #0078d4; text-decoration: none;">support@tmsone.app</a>
                 </p>
+                    <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
+                  We look forward to welcoming you aboard!
+                </p>
               <p style="font-size: 13pt; line-height: 1.6; margin: 12px 0 0;">
                 Best regards,<br />
                 <strong>The TMS ONE Team</strong> – Powered by <strong>IHOQ</strong><br />
