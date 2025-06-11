@@ -184,6 +184,7 @@ export const listProjects = async (
             ),
             "fullName",
           ],
+          "companyName"
         ],
         required: false,
       });

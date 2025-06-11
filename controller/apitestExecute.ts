@@ -919,13 +919,25 @@ export const getTestRunnerResult = async (
         // Check if test runner exists
         let orderby: any = [["createdAt", SortOrder.DESC]];
         const result = await models.TestRunnerResult.findAndCountAll({
-            where: whereCondition,
-            include: [testRunnerInclude],
-            limit,
-            offset,
-            order: orderby,
+        where: whereCondition,
+        include: [testRunnerInclude],
+        limit,
+        offset,
+        order: orderby,
         });
 
+        // Add notRunTestcase to each row
+        result.rows = result.rows.map((row: any) => {
+        const data = row.toJSON();
+        data.notRunTestcase =
+            (data.totalTestCase || 0) -
+            ((data.passTestCase || 0) +
+            (data.failedTestCase || 0) +
+            (data.skippedTestCase || 0) +
+            (data.blockedTestCase || 0));
+        return data;
+        });
+        
         return handleSuccess(
             res,
             'Test runner result created successfully',

@@ -38,7 +38,6 @@ declare global {
 export const handleTestCaseAttachments = async (
   files: UploadedFile | UploadedFile[] | undefined,
   testCaseId: number,
-  isUpdate = false
 ) => {
   if (!files) return;
 
@@ -51,22 +50,6 @@ export const handleTestCaseAttachments = async (
 
   const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
   const maxSize = 100 * 1024 * 1024;
-
-  if (isUpdate) {
-    const existingFiles = await models.TestCaseImage.findAll({
-      where: { testCaseId },
-    });
-    for (const file of existingFiles) {
-      const s3Key = `${process.env.AWS_STORAGE_KEY}/${file.name}`;
-      await s3Instance
-        .deleteObject({
-          Bucket: process.env.BUCKET_NAME as string,
-          Key: s3Key,
-        })
-        .promise();
-      await file.destroy();
-    }
-  }
 
   for (const file of fileArray) {
     if (!allowedTypes.includes(file.mimetype)) continue;
@@ -283,14 +266,14 @@ export const listTestCases = async (
     }
 
     if (typeof search === "string" && search !== "") {
-      const searchValue = createSearchCondition(search, [
+      const searchValue = createSearchCondition(search.trim(), [
         "title",
         "description",
         "notes",
+        "expectedOutcome",
+        "testCaseIdentifier",
         "testCaseIdentifier",
         "$projects.name$",
-        "$users.firstName$",
-        "$users.email$",
       ]);
       Object.assign(whereCondition, searchValue);
     }
@@ -631,8 +614,8 @@ export const updateTestCase = async (req: Request, res: Response) => {
         "Update Test Case"
       );
     }
-
-    await handleTestCaseAttachments(files, updatedTestCase.id, true);
+    
+    await handleTestCaseAttachments(files, updatedTestCase.id);
 
     return handleSuccess(
       res,
