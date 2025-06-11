@@ -65,6 +65,7 @@ export const getDashboardProjectCounts = async (
 ) => {
   const projectId = req.params.id;
   try {
+    const commonQuery = await commonProjectQuery(req.user.id);
     const [moduleQaCount] = await Promise.all([
       await models.Modules.count({
         where: {
@@ -77,7 +78,7 @@ export const getDashboardProjectCounts = async (
             where: {
               id: projectId,
               deletedAt: null,
-              ...commonProjectQuery(req.user.id)
+              ...commonQuery,
             },
             required: true,
             attributes: [],
@@ -85,33 +86,6 @@ export const getDashboardProjectCounts = async (
         ],
       }),
     ]);
-
-    // const testSuiteCount = await models.TestSuites.count({
-    //   where: {
-    //     deletedAt: null,
-    //   },
-    //   include: [
-    //     {
-    //       model: models.Modules,
-    //       as: "modules",
-    //       attributes: ["id", "name"],
-    //       required: true,
-    //       include: [
-    //         {
-    //           model: models.Projects,
-    //           as: "project",
-    //           where: {
-    //             id: projectId,
-    //             deletedAt: null,
-    //             ...commonProjectQuery(req.user.id)
-    //           },
-    //           required: true,
-    //           attributes: [],
-    //         },
-    //       ],
-    //     },
-    //   ],
-    // });
 
     let totalQAUsersCount = 0;
 
@@ -172,7 +146,7 @@ export const getDashboardProjectCounts = async (
           where: {
             id: projectId,
             deletedAt: null,
-            ...commonProjectQuery(req.user.id)
+            ...commonQuery,
           },
           required: true,
           attributes: [],
@@ -198,7 +172,7 @@ export const getDashboardProjectCounts = async (
               where: {
                 id: projectId,
                 deletedAt: null,
-                ...commonProjectQuery(req.user.id)
+                ...commonQuery,
               },
               required: true,
               attributes: [],
@@ -242,11 +216,11 @@ export const getDashboardProjectCounts = async (
         passTestCase: totalPassTestCaseCount.passTestCase || 0,
         blockedTestCase: totalPassTestCaseCount.blockedTestCase || 0,
         failTestCase: totalPassTestCaseCount.failedTestCase || 0,
-        skipTestCase: totalPassTestCaseCount.skippedTestCase ,
-            notRunTestcase:
+        skipTestCase: totalPassTestCaseCount.skippedTestCase,
+        notRunTestcase:
           totalPassTestCaseCount.totalTestCase -
-            (totalPassTestCaseCount.passTestCase +
-              totalPassTestCaseCount.failedTestCase + totalPassTestCaseCount.skippedTestCase + totalPassTestCaseCount.blockedTestCase   ) || 0,
+          (totalPassTestCaseCount.passTestCase +
+            totalPassTestCaseCount.failedTestCase + totalPassTestCaseCount.skippedTestCase + totalPassTestCaseCount.blockedTestCase) || 0,
       },
       {},
       _statuscode.SUCCESS,

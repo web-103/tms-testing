@@ -1,18 +1,18 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { _getError, _statuscode } from "../utils/helper";
+import { _statuscode } from "../utils/helper";
 import models from "../models";
 import { Sequelize, Op } from "sequelize";
 
 export const getAllAuditTrails = async (req: Request, res: Response) => {
   try {
     const { actionType, search } = req.query;
-
-    const actionTypeFilter = Array.isArray(actionType)
-      ? actionType
-      : actionType
-      ? [actionType]
-      : null;
+    let actionTypeFilter = null;
+    if (Array.isArray(actionType)) {
+      actionTypeFilter = actionType;
+    } else if (actionType) {
+      actionTypeFilter = [actionType];
+    }
 
     const whereClause: any = {
       deletedAt: null,
@@ -44,20 +44,20 @@ export const getAllAuditTrails = async (req: Request, res: Response) => {
           required: true,
           where: search
             ? {
-                [Op.or]: [
-                  Sequelize.where(
-                    Sequelize.fn(
-                      "concat",
-                      Sequelize.col("actionMaker.first_name"),
-                      " ",
-                      Sequelize.col("actionMaker.last_name")
-                    ),
-                    {
-                      [Op.iLike]: `%${search}%`,
-                    }
+              [Op.or]: [
+                Sequelize.where(
+                  Sequelize.fn(
+                    "concat",
+                    Sequelize.col("actionMaker.first_name"),
+                    " ",
+                    Sequelize.col("actionMaker.last_name")
                   ),
-                ],
-              }
+                  {
+                    [Op.iLike]: `%${search}%`,
+                  }
+                ),
+              ],
+            }
             : undefined,
         },
         {
@@ -77,20 +77,20 @@ export const getAllAuditTrails = async (req: Request, res: Response) => {
           required: true,
           where: search
             ? {
-                [Op.or]: [
-                  Sequelize.where(
-                    Sequelize.fn(
-                      "concat",
-                      Sequelize.col("actionTarget.first_name"),
-                      " ",
-                      Sequelize.col("actionTarget.last_name")
-                    ),
-                    {
-                      [Op.iLike]: `%${search}%`,
-                    }
+              [Op.or]: [
+                Sequelize.where(
+                  Sequelize.fn(
+                    "concat",
+                    Sequelize.col("actionTarget.first_name"),
+                    " ",
+                    Sequelize.col("actionTarget.last_name")
                   ),
-                ],
-              }
+                  {
+                    [Op.iLike]: `%${search}%`,
+                  }
+                ),
+              ],
+            }
             : undefined,
         },
       ],

@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { CreateTestRunnerResultRequest, CreateTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
+import { CreateTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
 import { Op, Sequelize } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
 import { _statuscode, buildJiraRichBody, createUniqueIdentifier, generateTestRunnerPdf, SortOrder, uploadPdfToJira } from "./../utils/helper";
@@ -79,8 +79,7 @@ export const createTestRunner = async (
         const clientIdentify = await createUniqueIdentifier("test_runner", newCollection.id);
         newCollection.uniqueIdentifier = clientIdentify;
         newCollection.save();
-        for (let i = 0; i < testCaseIds.length; i++) {
-            const testCaseId = testCaseIds[i];
+        for (const testCaseId of testCaseIds) {
             await models.TestRunnerTestCase.create({
                 testCaseId,
                 testRunnerId: newCollection.id,
@@ -89,6 +88,7 @@ export const createTestRunner = async (
                 updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
             });
         }
+
         return handleSuccess(
             res,
             "Test Runner created successfully",

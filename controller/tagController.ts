@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, USERTYPES } from "../utils/constant";
+import { CONSTANT } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 
 import {
@@ -92,7 +92,7 @@ export const listAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 

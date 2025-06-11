@@ -18,7 +18,6 @@ import {
   AUTH,
   CONSTANT,
   restrictedModulesByRole,
-  roleSlug,
   rolesToCreate,
   SOCKET_NAMESPACE,
   USERTYPES,
@@ -28,12 +27,8 @@ import models from "../models/index";
 import { PaginationParams } from "../types/plan";
 import { sendEmail, sendVerificationEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
-import UserModel from "../models/index";
-import { UserTypes } from "../interfaces/users";
 import axios from "axios";
-import { Op, where, Sequelize } from "sequelize";
-import { model } from "mongoose";
-import { commonProjectQuery } from "./../services/commonQueryServices";
+import { Op, Sequelize } from "sequelize";
 import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
 
@@ -298,7 +293,7 @@ export const updateUser = async (req: Request, res: Response) => {
         }
 
         userToUpdate.email = email;
-        const log = await models.AuditTrail.create({
+        await models.AuditTrail.create({
           actionType: "changeEmail",
           actionMadeBy: req.user.id,
           actionTakenFor: userToUpdate.id,
@@ -744,11 +739,13 @@ export const getAllUsers = async (
     };
 
     if (userType) {
-      const types = Array.isArray(userType)
-        ? userType
-        : typeof userType === "string"
-        ? userType.split(",")
-        : [];
+      let types = [];
+      if (Array.isArray(userType)) {
+        types = userType;
+      } else if (typeof userType === "string") {
+        types = userType.split(",");
+      }
+
       whereCondition.userType = {
         [Op.in]: types.length > 0 ? types : [USERTYPES.CLIENT_ADMIN],
       };
@@ -779,7 +776,7 @@ export const getAllUsers = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -855,14 +852,14 @@ export const getAllUsers = async (
       distinct: true,
     });
     const enrichedUsers = await Promise.all(
-      users.rows.map(async (user: typeof UserModel) => {
+      users.rows.map(async (user: typeof models.Users) => {
         const qaUserCount = await models.Users.count({
           where: {
             clientId: user.id,
             deletedAt: null,
           },
         });
-    
+
         const projectCount = await models.Projects.count({
           where: {
             deletedAt: null,
@@ -1271,7 +1268,7 @@ export const getAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -1344,9 +1341,8 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
       : encodeSignupData(email, planType);
-    const signupLink = `${
-      process.env.FRONTED_BASE_URL
-    }/invite/${encodeURIComponent(encodedToken)}`;
+    const signupLink = `${process.env.FRONTED_BASE_URL
+      }/invite/${encodeURIComponent(encodedToken)}`;
 
     const result = await models.Users.create({
       firstName: CONSTANT.USER.USER_DEFAULT_NAME,
@@ -1571,31 +1567,6 @@ export const generateAdminReport = async (req: Request, res: Response) => {
     );
   }
 };
-
-// export const testpython = async(req: Request, res: Response) => {
-//   try {
-
-//     handleSuccess(
-//       res,
-//       CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
-//       "Hello Worlds",
-//       {},
-//       _statuscode.SUCCESS,
-//       "Get User module"
-//     );
-//   } catch (err: unknown) {
-//     console.error("Error Get User By Id:", err);
-
-//     return handleError(
-//       res,
-//       AUTH.INTERNAL_SERVER_ERROR,
-//       req.body,
-//       {},
-//       _statuscode.SERVER_ERROR,
-//       "AuthModule"
-//     );
-//   }
-// }
 
 export const generate_test_structure = async (req: Request, res: Response) => {
   try {
@@ -1828,7 +1799,7 @@ export const connectJiraIntegration = async (req: Request, res: Response) => {
       );
     }
 
-    const allProjects = await getProjects(jiraBaseUrl,jiraEmail, jiraApiToken);
+    const allProjects = await getProjects(jiraBaseUrl, jiraEmail, jiraApiToken);
 
     await models.JiraIntegration.create({
       userId: req.user.id,
@@ -1965,7 +1936,7 @@ export const updateJiraIntegration = async (req: Request, res: Response) => {
       lastUpdatedBy: userId,
     });
 
-     await models.JiraIntegration.create({
+    await models.JiraIntegration.create({
       userId,
       projectId,
       jiraEmail,
@@ -1975,12 +1946,12 @@ export const updateJiraIntegration = async (req: Request, res: Response) => {
       lastUpdatedBy: userId,
       status: 'true'
     });
-    const allProjects = await getProjects(jiraBaseUrl,jiraEmail, jiraApiToken);
-    
+    const allProjects = await getProjects(jiraBaseUrl, jiraEmail, jiraApiToken);
+
     return handleSuccess(
       res,
       CONSTANT.USER.USER_UPDATED_JIRA_SUCCESS,
-      allProjects,      
+      allProjects,
       {},
       _statuscode.SUCCESS,
       "Update Jira Success"

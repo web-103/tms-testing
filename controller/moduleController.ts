@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { col, fn, Op, Sequelize, where } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import { ModuleRequest, UpdateModuleRequest } from "../types/module";
@@ -158,20 +158,23 @@ export const listModule = async (
         ...searchValue,
       };
     }
+
+    const commonQuery = await commonProjectQuery(req.user.id);
     const projectWhereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id),
+      ...commonQuery,
     };
 
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
-    let orderby: any = [["createdAt", SortOrder.DESC]];
+    let orderby: any;
+
     if (sortByString === "moduleIdentifier") {
       orderby = [["moduleIdentifier", sortOrderString || SortOrder.DESC]];
     } else if (sortByString === "name") {
@@ -271,24 +274,24 @@ export const listModuleDropdown = async (req: Request, res: Response) => {
         [Op.iLike]: `%${req.query.moduleIdentifier}%`,
       };
     }
-     const modules = await models.Modules.findAll({
-  where: whereCondition,
-  attributes: [
-    "id",
-    "name",
-    "moduleIdentifier",
-    [
-      Sequelize.literal(`(
+    const modules = await models.Modules.findAll({
+      where: whereCondition,
+      attributes: [
+        "id",
+        "name",
+        "moduleIdentifier",
+        [
+          Sequelize.literal(`(
         SELECT COUNT(*)
         FROM "test_case" AS "testCases"
         WHERE "testCases"."module_id" = "ModuleModel"."id"
           AND "testCases"."deleted_at" IS NULL
       )`),
-      "testCaseCount"
-    ],
-  ],
-  order: [["name", "ASC"]],
-});
+          "testCaseCount"
+        ],
+      ],
+      order: [["name", "ASC"]],
+    });
 
 
     handleSuccess(
@@ -457,27 +460,10 @@ export const deleteModule = async (
   try {
     const { id } = req.params;
 
-    // const isLinkedTestSuites = await models.TestSuites.findOne({
-    //   where: {
-    //     moduleId: id,
-    //     deletedAt: null,
-    //   },
-    // });
-
-    // if (isLinkedTestSuites) {
-    //   return handleError(
-    //     res,
-    //     CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS,
-    //     req.body,
-    //     {},
-    //     _statuscode.BAD_REQUEST,
-    //     CONSTANT.MODULE.MODULE_LINKED_TEST_SUITS
-    //   );
-    // }
-
+    const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id),
+      ...commonQuery,
     };
 
     const module = await models.Modules.findOne({
@@ -536,9 +522,10 @@ export const getModule = async (
   try {
     const { id } = req.params;
 
+    const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id),
+      ...commonQuery,
     };
 
     const module = await models.Modules.findOne({
@@ -591,7 +578,7 @@ export const getModule = async (
       name: module.name,
       description: module.description,
       createdBy: module.createdBy,
-      testCaseCount: (module as any).get("testCaseCount"),
+      testCaseCount: module.get("testCaseCount"),
       moduleIdentifier: module.moduleIdentifier,
       projectId: module.project,
       testCase: module.testCases,
