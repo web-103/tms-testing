@@ -240,6 +240,7 @@ export const getDashboardProjectCounts = async (
         totalApiCount: Number(totalApiCount || 0),
         testcaseimportedcount: Number(testcaseimportedcount || 0),
         passTestCase: totalPassTestCaseCount.passTestCase || 0,
+        blockedTestCase: totalPassTestCaseCount.blockedTestCase || 0,
         failTestCase: totalPassTestCaseCount.failedTestCase || 0,
         skipTestCase: totalPassTestCaseCount.skippedTestCase ,
             notRunTestcase:

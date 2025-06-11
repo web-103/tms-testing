@@ -120,7 +120,8 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
           "Pass",
           "Fail",
           "Deprecated",
-          "Blocked"
+          "Blocked",
+          "Skipped"
         ),
         allowNull: false,
         defaultValue: "Published",

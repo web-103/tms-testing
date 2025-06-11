@@ -238,10 +238,9 @@ export const listTestCases = async (
       size,
       sortby,
       sortorder,
-      isActive,
-      isCompleted,
       projectId,
       module,
+      status
     } = req.query;
 
     const projectWhereCondition = {
@@ -272,14 +271,9 @@ export const listTestCases = async (
       "$projects.deleted_at$": null,
     };
 
-    if (isActive !== undefined) {
-      whereCondition.isActive = isActive === "true";
+    if(status != undefined){
+      whereCondition.status = status;
     }
-
-    if (isCompleted !== undefined) {
-      whereCondition.isCompleted = isCompleted === "true";
-    }
-
     if (projectId) {
       whereCondition.projectId = projectId;
     }
