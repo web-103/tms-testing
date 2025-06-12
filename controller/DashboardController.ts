@@ -228,12 +228,18 @@ export const getDashboardProjectCounts = async (
       order: [["id", "desc"]], 
     });
 
-    const notRunTestcase = testRunnerResults.totalTestCase - (
-      (testRunnerResults.passTestCase || 0) +
-      (testRunnerResults.failedTestCase || 0) +
-      (testRunnerResults.blockedTestCase || 0) +
-      (testRunnerResults.skippedTestCase || 0)
-    );
+    
+    let notRunTestcase = 0;
+    
+    if (testRunnerResults) {     
+      notRunTestcase = testRunnerResults.totalTestCase - (
+        (testRunnerResults.passTestCase || 0) +
+        (testRunnerResults.failedTestCase || 0) +
+        (testRunnerResults.blockedTestCase || 0) +
+        (testRunnerResults.skippedTestCase || 0)
+      );
+    }
+
 
     return handleSuccess(
       res,
@@ -246,10 +252,10 @@ export const getDashboardProjectCounts = async (
         testCaseAiCount: Number(testcaseaicount || 0),
         totalApiCount: Number(totalApiCount || 0),
         testcaseimportedcount: Number(testcaseimportedcount || 0),
-        passTestCase: testRunnerResults.passTestCase,
-        blockedTestCase: testRunnerResults.blockedTestCase,
-        failTestCase: testRunnerResults.failedTestCase,
-        skipTestCase: testRunnerResults.skippedTestCase,
+        passTestCase:  Number(testRunnerResults?.passTestCase || 0),
+        blockedTestCase: Number(testRunnerResults?.blockedTestCase || 0),
+        failTestCase: Number(testRunnerResults?.failedTestCase || 0),
+        skipTestCase: Number(testRunnerResults?.skippedTestCase || 0),
         notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase
       },
       {},

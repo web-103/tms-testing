@@ -54,6 +54,7 @@ const createTestRunnerTestCasesSchema = Joi.object({
 
 const createTestRunnerResultSchema = Joi.object({
     testRunnerId: globalValidationSchema.testRunnerId,
+    timeZone: Joi.string().optional()
 });
 
 const updateCollectionSchema = Joi.object({
