@@ -584,6 +584,7 @@ export const getUser = async (req: Request, res: Response) => {
       isVerified: user.isVerified,
       isActive: user.isActive,
       roleId: user.roleId,
+      organizationId: user.organizationId,
       phoneNumber: user.phoneNumber,
       clientIdentifier: clientDetails?.uniqueIdentifier || null,
       clientFirstName: clientDetails?.firstName || null,
@@ -1986,7 +1987,7 @@ export const listJiraTickets = async (req: Request, res: Response) => {
     }
 
     const jiraConfig = await models.JiraIntegration.findOne({
-      where: { userId, deletedAt: null },
+      where: { userId, deletedAt: null ,jiraProjectId},
     });
 
     if (!jiraConfig) {

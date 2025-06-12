@@ -160,9 +160,7 @@ export const listProjects = async (
           deletedAt: null,
         },
       },
-    ];
-    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
-      modelIncludes.push({
+      {
         model: models.Users,
         as: "user",
         attributes: [
@@ -173,10 +171,11 @@ export const listProjects = async (
             ),
             "fullName",
           ],
+          "companyName"
         ],
         required: false,
-      });
-    }
+      }
+    ];
 
     const projects = await models.Projects.findAndCountAll({
       where: whereCondition,

@@ -194,13 +194,36 @@ export const getDashboardProjectCounts = async (
         tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED
     ).length;
 
-    const totalPassTestCaseCount = await models.TestRunnerResult.findOne({
+    const testRunnerResults = await models.TestRunnerResult.findAll({
       where: {
         projectId: projectId,
         deletedAt: null,
       },
-      orderby: ["id", "desc"],
+      order: [["id", "desc"]],
     });
+
+    // Initialize counters
+    let totalPassTestCase = 0;
+    let totalFailTestCase = 0;
+    let totalBlockedTestCase = 0;
+    let totalSkippedTestCase = 0;
+    let totalTestCases = 0;
+
+    for (const result of testRunnerResults) {
+      totalPassTestCase += Number(result.passTestCase || 0);
+      totalFailTestCase += Number(result.failedTestCase || 0);
+      totalBlockedTestCase += Number(result.blockedTestCase || 0);
+      totalSkippedTestCase += Number(result.skippedTestCase || 0);
+      totalTestCases += Number(result.totalTestCase || 0);
+    }
+
+    // Calculate not run test cases
+    const notRunTestcase = totalTestCases - (
+      totalPassTestCase +
+      totalFailTestCase +
+      totalBlockedTestCase +
+      totalSkippedTestCase
+    );
 
     return handleSuccess(
       res,
@@ -213,14 +236,11 @@ export const getDashboardProjectCounts = async (
         testCaseAiCount: Number(testcaseaicount || 0),
         totalApiCount: Number(totalApiCount || 0),
         testcaseimportedcount: Number(testcaseimportedcount || 0),
-        passTestCase: totalPassTestCaseCount.passTestCase || 0,
-        blockedTestCase: totalPassTestCaseCount.blockedTestCase || 0,
-        failTestCase: totalPassTestCaseCount.failedTestCase || 0,
-        skipTestCase: totalPassTestCaseCount.skippedTestCase,
-        notRunTestcase:
-          totalPassTestCaseCount.totalTestCase -
-          (totalPassTestCaseCount.passTestCase +
-            totalPassTestCaseCount.failedTestCase + totalPassTestCaseCount.skippedTestCase + totalPassTestCaseCount.blockedTestCase) || 0,
+        passTestCase: totalPassTestCase,
+        blockedTestCase: totalBlockedTestCase,
+        failTestCase: totalFailTestCase,
+        skipTestCase: totalSkippedTestCase,
+        notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase
       },
       {},
       _statuscode.SUCCESS,

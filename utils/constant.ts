@@ -35,7 +35,8 @@ export const CONSTANT = {
     TEMP_PASSS_NOT_MATCH: "Temporary password does not match.",
     CLIENT_DEACTIVATE_QA:
       "Client admin has been deactivate so cannot use TMS ONE",
-    ENCRYPED_DETAILS: "Details Are encrypted"
+    ENCRYPED_DETAILS: "Details Are encrypted",
+    USER_ALREADY_REGISTERED:"User is already registered"
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
