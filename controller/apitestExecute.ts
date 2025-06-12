@@ -115,7 +115,7 @@ export const updateTestRunner = async (
     res: Response
 ) => {
     try {
-        const { name, projectId, testCaseIds } = req.body;
+        const { name, projectId, testCaseIds,jiraTickets } = req.body;
         const { id } = req.params;
         const userId = req.user.id;
 
@@ -192,6 +192,7 @@ export const updateTestRunner = async (
             projectId,
             createdBy: userId,
             clientId: client.clientId || userId,
+            jiraTickets: jiraTickets,
             updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
         });
 
@@ -780,8 +781,9 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
     );
 
     }
-    const jiraConfig = await models.JiraIntegration.findOne({ where: { userId, projectId: testRunner.projectId } });
+    const jiraConfig = await models.JiraIntegration.findOne({ where: { userId, projectId: testRunner.projectId,deletedAt: null } });
 
+    
     const decryptedToken = decrypt(jiraConfig.jiraApiToken).data;
 
     const authHeader = {
@@ -793,6 +795,12 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
         },
     };
 
+    const notRunTestcase = total - (
+        pass +
+        fail +
+        blocked +
+        skipped
+        );
     // Create test_runner_result entry
     const result = await models.TestRunnerResult.create({
       createdBy: userId,
@@ -803,6 +811,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
       failedTestCase: fail,
       blockedTestCase: blocked,
       skippedTestCase: skipped,
+      notRunTestcases: notRunTestcase,
       createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
       updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
     });
@@ -824,8 +833,6 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
 
     const linkedTickets = testRunner.jiraTickets || [];
 const pdfBuffer = await generateTestRunnerPdf(projectDetails.name, result, testRunner.name, req.user.email);
-
-
 
     for (const ticket of linkedTickets) {
 

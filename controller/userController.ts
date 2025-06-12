@@ -2016,7 +2016,7 @@ export const listJiraTickets = async (req: Request, res: Response) => {
     }
 
     const jiraConfig = await models.JiraIntegration.findOne({
-      where: { userId, deletedAt: null },
+      where: { userId, deletedAt: null ,jiraProjectId},
     });
 
     if (!jiraConfig) {

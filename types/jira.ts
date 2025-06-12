@@ -5,4 +5,5 @@ export interface TestResult {
   blockedTestCase?: number;
   skippedTestCase?: number;
   totalTestCase: number;
+  notRunTestCase: number;
 }
