@@ -664,7 +664,7 @@ export const updateTestCaseStatus = async (
 
 export const createTestRunnerResult = async (req: Request, res: Response) => {
     try {
-        const { testRunnerId } = req.body;
+        const { testRunnerId , timeZone } = req.body;
         const userId = req.user.id;
         // Validate input
         const testRunner = await models.TestRunner.findOne({
@@ -832,7 +832,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
     await result.save();
 
     const linkedTickets = testRunner.jiraTickets || [];
-const pdfBuffer = await generateTestRunnerPdf(projectDetails.name, result, testRunner.name, req.user.email);
+    const pdfBuffer = await generateTestRunnerPdf(projectDetails.name, result, testRunner.name, req.user.email,timeZone || 'UTC');
 
     for (const ticket of linkedTickets) {
 
