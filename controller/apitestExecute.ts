@@ -773,6 +773,13 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
             );
             result.uniqueIdentifier = clientIdentify;
             await result.save();
+            await models.TestRunnerTestCaseHistory.update({
+                isSave: true
+            }, {
+                where: {
+                    testRunnerId: testRunnerId
+                }
+            })
             return handleSuccess(
                 res,
                 "Test run executed and results have been saved.",
@@ -1088,17 +1095,34 @@ export const createTestRunnerTestCaseHistory = async (
         }
 
         const attachmentUrls = await handleHistoryAttachments(files);
-
-        const newHistoryRecord = await models.TestRunnerTestCaseHistory.create({
-            testRunnerTestCaseId: +body.testRunnerTestCaseId,
+        let newHistoryRecord = {};
+        const isExits = await models.TestRunnerTestCaseHistory.findOne({
             testRunnerId: +body.testRunnerId,
             testCaseId: +body.testCaseId,
-            comment: body.comment || null,
-            attachments: attachmentUrls,
-            createdBy: userId,
-            createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
-            updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+            isSave: false
         });
+        if (isExits) {
+            await models.TestRunnerTestCaseHistory.update({
+                attachments: attachmentUrls,
+                comment: body.comment || null,
+            }, {
+                where: {
+                    id: isExits.id
+                }
+            })
+        } else {
+            newHistoryRecord = await models.TestRunnerTestCaseHistory.create({
+                testRunnerTestCaseId: +body.testRunnerTestCaseId,
+                testRunnerId: +body.testRunnerId,
+                testCaseId: +body.testCaseId,
+                comment: body.comment || null,
+                attachments: attachmentUrls,
+                createdBy: userId,
+                createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+                updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+            });
+        }
+
 
         return handleSuccess(
             res,
@@ -1125,7 +1149,7 @@ const handleHistoryAttachments = async (
     files: UploadedFile | UploadedFile[] | undefined,
 ): Promise<string[]> => {
     const attachmentNames: string[] = [];
-    
+
     if (!files) return attachmentNames;
 
     let fileArray: UploadedFile[] = [];
@@ -1136,7 +1160,7 @@ const handleHistoryAttachments = async (
     }
 
     const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
-    const maxSize = 100 * 1024 * 1024; 
+    const maxSize = 100 * 1024 * 1024;
 
     for (const file of fileArray) {
         if (!allowedTypes.includes(file.mimetype)) continue;
@@ -1144,7 +1168,7 @@ const handleHistoryAttachments = async (
 
         const result = await _upload(file);
         if (result.status === 1) {
-            attachmentNames.push(result.name); 
+            attachmentNames.push(result.name);
         } else {
             console.error("Upload failed:", result.err);
         }
