@@ -342,6 +342,11 @@ export const buildJiraRichBody = (
       type: "paragraph",
       content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }],
     },
+      {
+        type: "paragraph",
+        content: [{ text: `⏸️ Not Run Test Case: ${result.notRunTestCase ?? 0}`, type: "text" }
+],
+      },
     {
       type: "paragraph",
       content: [
@@ -406,31 +411,147 @@ export const generateTestRunnerPdf = async (
   email: string
 ): Promise<Buffer> => {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument();
+    const doc = new PDFDocument({ 
+      margin: 50,
+      size: 'A4',
+      info: {
+        Title: `${projectName} - Test Execution Report`,
+        Author: email,
+        Subject: 'Test Runner Report',
+        Creator: 'Test Management System'
+      }
+    });
     const buffers: Buffer[] = [];
 
     doc.on("data", (chunk) => buffers.push(chunk));
     doc.on("end", () => resolve(Buffer.concat(buffers)));
     doc.on("error", (err) => reject(err));
 
-    doc.fontSize(20).text(" Test Runner Report", { align: "center" });
-    doc.moveDown();
-    doc.fontSize(12);
+    const addColoredRect = (x: number, y: number, width: number, height: number, color: string) => {
+      doc.rect(x, y, width, height).fill(color);
+    };
 
-    doc.text(`Project: ${projectName}`);
-    doc.text(`Suite: ${testRunnerName}`);
-    doc.text(`Execution Date: ${new Date(result.createdAt).toLocaleString()}`);
-    doc.text(`Executed By: ${email}`);
-    doc.text(`Passed: ${result.passTestCase}`);
-    doc.text(`Failed: ${result.failedTestCase}`);
-    doc.text(`Skipped: ${result.skippedTestCase}`);
-    doc.text(`Blocked: ${result.blockedTestCase || 0}`);
-    doc.text(`Total: ${result.totalTestCase}`);
+
+    addColoredRect(0, 0, doc.page.width, 80, '#0052CC'); 
+    doc.fillColor('white')
+       .fontSize(24)
+       .text('TEST EXECUTION REPORT', 50, 25, { align: 'center' });
+
+    doc.fillColor('black');
+
+    let yPosition = 100;
+
+    doc.fontSize(16)
+       .fillColor('#0052CC')
+       .text('PROJECT INFORMATION', 50, yPosition);
+    
+    yPosition += 35;
+    
+    doc.moveTo(50, yPosition - 10)
+       .lineTo(doc.page.width - 50, yPosition - 10)
+       .strokeColor('#E0E0E0')
+       .stroke();
+
+    doc.fillColor('black').fontSize(12);
+    
+    const projectInfo = [
+      { label: 'Project Name:', value: projectName },
+      { label: 'Test Suite:', value: testRunnerName },
+      { label: 'Execution Date:', value: new Date(result.createdAt).toLocaleString() },
+      { label: 'Executed By:', value: email }
+    ];
+
+    projectInfo.forEach((info, index) => {
+      doc.fillColor('#666666')
+         .text(info.label, 50, yPosition, { width: 120 });
+      doc.fillColor('black')
+         .text(info.value, 180, yPosition, { width: 350 });
+      yPosition += 25;
+    });
+
+    yPosition += 30;
+
+    doc.fontSize(16)
+       .fillColor('#0052CC')
+       .text('TEST RESULTS SUMMARY', 50, yPosition);
+    
+    yPosition += 35;
+    
+    doc.moveTo(50, yPosition - 10)
+       .lineTo(doc.page.width - 50, yPosition - 10)
+       .strokeColor('#E0E0E0')
+       .stroke();
+
+    yPosition += 15;
+
+    // Calculate percentages
+    const total = result.totalTestCase || 0;
+    const passed = result.passTestCase || 0;
+    const failed = result.failedTestCase || 0;
+    const skipped = result.skippedTestCase || 0;
+    const blocked = result.blockedTestCase || 0;
+    const notRun = total - (passed + failed + skipped + blocked);
+
+    const summaryData = [
+      { label: 'Total Tests', value: total, color: '#2196F3' },
+      { label: 'Passed', value: passed, color: '#4CAF50' },
+      { label: 'Failed', value: failed, color: '#F44336' },
+      { label: 'Skipped', value: skipped, color: '#FF9800' },
+      { label: 'Blocked', value: blocked, color: '#9E9E9E' },
+      { label: 'Not Run', value: notRun, color: '#CCCCCC' }
+    ];
+
+    const cardWidth = 150;
+    const cardHeight = 70;
+    const cardsPerRow = 3;
+    const cardSpacing = 20;
+    let cardX = 50;
+    let cardY = yPosition;
+
+    summaryData.forEach((item, index) => {
+      if (index > 0 && index % cardsPerRow === 0) {
+        cardY += cardHeight + cardSpacing;
+        cardX = 50;
+      }
+
+      doc.rect(cardX, cardY, cardWidth, cardHeight)
+         .fillAndStroke('#F8F9FA', '#E0E0E0');
+
+      doc.rect(cardX, cardY, 4, cardHeight)
+         .fill(item.color);
+
+      doc.fillColor('#666666')
+         .fontSize(10)
+         .text(item.label, cardX + 12, cardY + 12, { width: cardWidth - 20 });
+
+      doc.fillColor('black')
+         .fontSize(20)
+         .text(item.value.toString(), cardX + 12, cardY + 30, { width: cardWidth - 20 });
+
+      cardX += cardWidth + cardSpacing;
+    });
+
+    yPosition = cardY + cardHeight + 40;
+    
+    yPosition += 35;
+    
+    doc.moveTo(50, yPosition - 10)
+       .lineTo(doc.page.width - 50, yPosition - 10)
+       .strokeColor('#E0E0E0')
+       .stroke();
+
+    yPosition += 15;
+
+    const progressBarHeight = 25;
+       
+    yPosition += progressBarHeight + 25;
+
+    let legendY = yPosition;
+    yPosition = legendY + 30;
 
     doc.end();
   });
 };
-
 export const uploadPdfToJira = async (
   jiraBaseUrl,
   ticketId: string,
