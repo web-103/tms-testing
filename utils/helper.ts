@@ -408,7 +408,8 @@ export const generateTestRunnerPdf = async (
   projectName: string,
   result: any,
   testRunnerName: string,
-  email: string
+  email: string,
+    timeZone: string
 ): Promise<Buffer> => {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ 
@@ -457,7 +458,19 @@ export const generateTestRunnerPdf = async (
     const projectInfo = [
       { label: 'Project Name:', value: projectName },
       { label: 'Test Suite:', value: testRunnerName },
-      { label: 'Execution Date:', value: new Date(result.createdAt).toLocaleString() },
+      {
+        label: 'Execution Date:',
+        value: new Intl.DateTimeFormat('en-US', {
+          timeZone,
+          year: 'numeric',
+          month: 'short',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        }).format(new Date(result.createdAt))
+      },
       { label: 'Executed By:', value: email }
     ];
 

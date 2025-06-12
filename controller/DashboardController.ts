@@ -220,36 +220,26 @@ export const getDashboardProjectCounts = async (
         tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED
     ).length;
 
-const testRunnerResults = await models.TestRunnerResult.findAll({
-  where: {
-    projectId: projectId,
-    deletedAt: null,
-  },
-  order: [["id", "desc"]], 
-});
+    const testRunnerResults = await models.TestRunnerResult.findOne({
+      where: {
+        projectId: projectId,
+        deletedAt: null,
+      },
+      order: [["id", "desc"]], 
+    });
 
-// Initialize counters
-let totalPassTestCase = 0;
-let totalFailTestCase = 0;
-let totalBlockedTestCase = 0;
-let totalSkippedTestCase = 0;
-let totalTestCases = 0;
+    
+    let notRunTestcase = 0;
+    
+    if (testRunnerResults) {     
+      notRunTestcase = testRunnerResults.totalTestCase - (
+        (testRunnerResults.passTestCase || 0) +
+        (testRunnerResults.failedTestCase || 0) +
+        (testRunnerResults.blockedTestCase || 0) +
+        (testRunnerResults.skippedTestCase || 0)
+      );
+    }
 
-for (const result of testRunnerResults) {
-  totalPassTestCase += Number(result.passTestCase || 0);
-  totalFailTestCase += Number(result.failedTestCase || 0);
-  totalBlockedTestCase += Number(result.blockedTestCase || 0);
-  totalSkippedTestCase += Number(result.skippedTestCase || 0);
-  totalTestCases += Number(result.totalTestCase || 0);
-}
-
-// Calculate not run test cases
-const notRunTestcase = totalTestCases - (
-  totalPassTestCase +
-  totalFailTestCase +
-  totalBlockedTestCase +
-  totalSkippedTestCase
-);
 
     return handleSuccess(
       res,
@@ -262,10 +252,10 @@ const notRunTestcase = totalTestCases - (
         testCaseAiCount: Number(testcaseaicount || 0),
         totalApiCount: Number(totalApiCount || 0),
         testcaseimportedcount: Number(testcaseimportedcount || 0),
-        passTestCase: totalPassTestCase,
-        blockedTestCase: totalBlockedTestCase,
-        failTestCase: totalFailTestCase,
-        skipTestCase: totalSkippedTestCase,
+        passTestCase:  Number(testRunnerResults?.passTestCase || 0),
+        blockedTestCase: Number(testRunnerResults?.blockedTestCase || 0),
+        failTestCase: Number(testRunnerResults?.failedTestCase || 0),
+        skipTestCase: Number(testRunnerResults?.skippedTestCase || 0),
         notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase
       },
       {},
