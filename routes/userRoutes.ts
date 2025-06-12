@@ -19,7 +19,8 @@ import {
   connectJiraIntegration,
   updateJiraIntegration,
   listJiraTickets,
-  listJiraProjects
+  listJiraProjects,
+  deleteJiraIntegration
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -89,6 +90,12 @@ router.put(
   validateRequest(connectedToJiraSchema),
   updateJiraIntegration
 );
+
+router.delete(
+  "/disconnect/jira/:projectId",
+  authenticate(),
+  deleteJiraIntegration
+)
 router.post(
   "/jira/projects/:id",
   authenticate(),

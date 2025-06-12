@@ -2095,3 +2095,49 @@ export const listJiraTickets = async (req: Request, res: Response) => {
     );
   }
 };
+
+export const deleteJiraIntegration = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user.id;
+    const { projectId } = req.params;
+
+    
+    const findJiraDetails = await models.JiraIntegration.findOne({
+      where: {
+        projectId: projectId,
+        deletedAt: null,
+        userId: userId,
+      },
+    });
+
+    if (!findJiraDetails) {
+      return res.status(404).json({
+        message: "Jira Integration not found",
+        success: false,
+      });
+    }
+
+    await findJiraDetails.update({
+      deletedAt: new Date(),
+    });
+
+     return handleSuccess(
+      res,
+      CONSTANT.USER.USER_DELETE_JIRA_SUCCESS,
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Successfully disconnected to Jira"
+    );
+  } catch (error) {
+    console.error("Error deleting Jira Integration:", error);
+     return handleError(
+      res,
+      "Failed to Delete Jira project connection.",
+      {},
+      error,
+      _statuscode.ERROR,
+      "Jira Project Delete Error"
+    );
+  }
+};
