@@ -811,7 +811,6 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
       failedTestCase: fail,
       blockedTestCase: blocked,
       skippedTestCase: skipped,
-      notRunTestcases: notRunTestcase,
       createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
       updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
     });
@@ -839,6 +838,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
   try {
     const attachmentUrl = await uploadPdfToJira(jiraConfig.jiraBaseUrl,ticket, pdfBuffer, authHeader);
 
+    result.notRunTestCase = notRunTestcase;
     const body = buildJiraRichBody(
       projectDetails.name,
       result,
