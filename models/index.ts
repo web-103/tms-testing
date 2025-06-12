@@ -25,6 +25,7 @@ import AuditTrailModel from "./auditTrail";
 import SettingsModel from "./settings";
 import collectionEnvironment from "./collectionEnvironment";
 import jiraIntegration from "./jiraIntegration";
+import TestRunnerTestCaseHistory from "./testRunnerTestCaseHistory";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -81,6 +82,7 @@ const DB: any = {
   ApiRequest: ApiRequestModel(sequelize),
   TestRunner: testRunner(sequelize),
   TestRunnerTestCase: testRunnerTestCase(sequelize),
+  TestRunnerTestCaseHistory: TestRunnerTestCaseHistory(sequelize),
   TestRunnerResult: TestRunnerResultModel(sequelize),
   AuditTrail: AuditTrailModel(sequelize),
   Settings: SettingsModel(sequelize),

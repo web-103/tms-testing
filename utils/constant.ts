@@ -164,7 +164,8 @@ export const CONSTANT = {
     USER_CONNECTED_JIRA_SUCCESS:"SuccessFully Connected To Jira Account.",
     USER_CONNECTED_JIRA_FAILED:"Connection to Jira failed. Please verify your credentials and try again."    ,
     USER_JIRA_INTERNAL_SERVER_ERROR:"Something went wrong while connecting to jira account.",
-    USER_UPDATED_JIRA_SUCCESS:"User Successfully updated the jira details"
+    USER_UPDATED_JIRA_SUCCESS:"User Successfully updated the jira details",
+    USER_DELETE_JIRA_SUCCESS:"Jira Integration deleted successfully"
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",

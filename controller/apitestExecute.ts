@@ -8,6 +8,8 @@ import models from "./../models"
 import { getPagination, getPaginationData } from "./../utils/pagination";
 import axios from "axios";
 import { decrypt } from "../config/decrypt";
+import { UploadedFile } from "express-fileupload";
+import { _upload } from "../utils/fileUpload";
 
 export const createTestRunner = async (
     req: Request<{}, {}, TestRunnerRequest>,
@@ -1019,4 +1021,134 @@ export const deleteTestRunnerResult = async (
             'Delete TestRunnerResult'
         );
     }
+};
+
+export const createTestRunnerTestCaseHistory = async (
+    req: Request,
+    res: Response
+) => {
+    try {
+        const body = req.body;
+        const files = req.files?.attachments;
+        const userId = req.user.id;
+
+        // Check if test runner test case exists
+        const testRunnerTestCase = await models.TestRunnerTestCase.findOne({
+            where: {
+                id: +body.testRunnerTestCaseId,
+                deletedAt: null,
+            },
+        });
+
+        if (!testRunnerTestCase) {
+            return handleError(
+                res,
+                "Test Runner Test Case not found",
+                req.body,
+                {},
+                _statuscode.BAD_REQUEST,
+                "Test Runner Test Case not found"
+            );
+        }
+
+        const testRunner = await models.TestRunner.findOne({
+            where: {
+                id: +body.testRunnerId,
+                deletedAt: null,
+            },
+        });
+
+        if (!testRunner) {
+            return handleError(
+                res,
+                "Test Runner not found",
+                req.body,
+                {},
+                _statuscode.BAD_REQUEST,
+                "Test Runner not found"
+            );
+        }
+
+        const testCase = await models.TestCase.findOne({
+            where: {
+                id: +body.testCaseId,
+                deletedAt: null,
+            },
+        });
+
+        if (!testCase) {
+            return handleError(
+                res,
+                "Test Case not found",
+                req.body,
+                {},
+                _statuscode.BAD_REQUEST,
+                "Test Case not found"
+            );
+        }
+
+        const attachmentUrls = await handleHistoryAttachments(files);
+
+        const newHistoryRecord = await models.TestRunnerTestCaseHistory.create({
+            testRunnerTestCaseId: +body.testRunnerTestCaseId,
+            testRunnerId: +body.testRunnerId,
+            testCaseId: +body.testCaseId,
+            comment: body.comment || null,
+            attachments: attachmentUrls,
+            createdBy: userId,
+            createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+            updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+        });
+
+        return handleSuccess(
+            res,
+            "Test Runner Test Case History created successfully",
+            newHistoryRecord,
+            {},
+            _statuscode.CREATED,
+            "Test Runner Test Case History"
+        );
+    } catch (err: any) {
+        console.error("Error creating test runner test case history:", err);
+        return handleError(
+            res,
+            `${CONSTANT.INTERNAL_SERVER_ERROR} - Create Test Runner Test Case History`,
+            req.body,
+            {},
+            _statuscode.ERROR,
+            "Create Test Runner Test Case History"
+        );
+    }
+};
+
+const handleHistoryAttachments = async (
+    files: UploadedFile | UploadedFile[] | undefined,
+): Promise<string[]> => {
+    const attachmentNames: string[] = [];
+    
+    if (!files) return attachmentNames;
+
+    let fileArray: UploadedFile[] = [];
+    if (Array.isArray(files)) {
+        fileArray = files;
+    } else if (files) {
+        fileArray = [files];
+    }
+
+    const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
+    const maxSize = 100 * 1024 * 1024; 
+
+    for (const file of fileArray) {
+        if (!allowedTypes.includes(file.mimetype)) continue;
+        if (file.size > maxSize) continue;
+
+        const result = await _upload(file);
+        if (result.status === 1) {
+            attachmentNames.push(result.name); 
+        } else {
+            console.error("Upload failed:", result.err);
+        }
+    }
+
+    return attachmentNames;
 };
