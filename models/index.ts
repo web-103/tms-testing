@@ -99,6 +99,11 @@ DB.Roles.hasMany(DB.RolePermissions, {
   foreignKey: "roleId",
 });
 
+DB.TestRunnerTestCase.hasMany(DB.TestRunnerTestCaseHistory, {
+  foreignKey: "testRunnerTestCaseId",
+  as: "TestRunnerTestCaseHistory",
+});
+
 DB.TestCase.belongsTo(DB.Projects, {
   foreignKey: "projectId",
   as: "projects",
