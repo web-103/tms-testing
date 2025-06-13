@@ -21,17 +21,18 @@ export const createPlan = async (
   res: Response
 ) => {
   try {
-    const body = req.body;
+    const { name, description, numberOfQa, isActive, features, price } =
+      req.body;
 
-    const existing = await models.Plan.findOne({
-      where: { name: body.name, deletedAt: null },
+    const existingPlan = await models.Plan.findOne({
+      where: { name, deletedAt: null },
     });
 
-    if (existing) {
+    if (existingPlan) {
       return handleError(
         res,
         CONSTANT.PLAN.PLAN_ALREADY_EXISTS,
-        body,
+        req.body,
         {},
         _statuscode.BAD_REQUEST,
         "Create Plan"
@@ -39,13 +40,13 @@ export const createPlan = async (
     }
 
     await models.Plan.create({
-      name: body.name,
-      description: body.description,
-      numberOfQa: body.numberOfQa,
-      isActive: typeof body.isActive === "boolean" ? body.isActive : true,
-      features: body.features || {},
+      name,
+      description,
+      numberOfQa,
+      isActive: typeof isActive === "boolean" ? isActive : true,
+      features: features || {},
       createdBy: +req.user?.id,
-      price: body.price,
+      price,
     });
 
     return handleSuccess(
