@@ -1075,6 +1075,11 @@ export const getTestRunnerResultById = async (
           as: "project",
           attributes: ["id", "name", "description"],
         },
+        {
+          model: models.Users,
+          as: "user",
+          attributes: ["id", "firstName", "lastName"],
+        },
       ],
     });
 
@@ -1113,22 +1118,33 @@ export const getTestRunnerResultById = async (
         (result.skippedTestCase || 0) +
         (result.blockedTestCase || 0));
 
-    result.testCases = testRunnerTestCases.rows.map((tc) => {
-      const testCase = tc.toJSON();
-      return {
-        id: testCase.id,
-        testCaseId: testCase.testCaseId,
-        testCaseStatus: testCase.testCaseStatus,
-        testCase: {
-          id: testCase.TestCaseModel.id,
-          title: testCase.TestCaseModel.title,
-          description: testCase.TestCaseModel.description,
-        },
-        createdAt: testCase.createdAt,
-        updatedAt: testCase.updatedAt,
-      };
-    });
-
+    const mappedTestCases = await Promise.all(
+      testRunnerTestCases.rows.map(async (tc) => {
+        const testCase = tc.toJSON();
+        const testrunnerTestCaseHistory = await models.TestRunnerTestCaseHistory.findAll({
+          where: {
+            testRunnerTestCaseId: tc.id,
+            testRunnerId: +testCase.testRunnerId,
+            testCaseId: testCase.testCaseId,
+            deletedAt: null,
+          },
+        });
+        return {
+          id: testCase.id,
+          testCaseId: testCase.testCaseId,
+          testCaseStatus: testCase.testCaseStatus,
+          testCase: {
+            id: testCase.TestCaseModel.id,
+            title: testCase.TestCaseModel.title,
+            description: testCase.TestCaseModel.description,
+          },
+          createdAt: testCase.createdAt,
+          updatedAt: testCase.updatedAt,
+          testrunnerTestCaseHistory
+        };
+      })
+    );
+    result.testCases = mappedTestCases;
     result.totalTestCases = testRunnerTestCases.count;
     return handleSuccess(
       res,
