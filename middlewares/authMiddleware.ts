@@ -144,53 +144,7 @@ export const authenticate = () => {
           MIDDLEWARE.UNAUTHORIZED
         );
       }
-      const fullPath = req.originalUrl;
-      const pathWithoutQuery = fullPath.split("?")[0];
-      const segments = pathWithoutQuery.split("/").filter(Boolean); // ['api', 'users', '16']
-
-      const exactPath = pathWithoutQuery;
-      let dynamicPath: string | null = null;
-      const lastSegment = segments[segments.length - 1];
-
-      if (!isNaN(Number(lastSegment))) {
-        dynamicPath = "/" + segments.slice(0, -1).join("/") + "/:id";
-      }
-
       return next();
-      if (dynamicPath == "/api/users/tags" || exactPath == "/api/users/tags") {
-      }
-      const conditions = [{ routeName: exactPath }];
-      if (dynamicPath) {
-        conditions.push({ routeName: dynamicPath });
-      }
-      const permissions = await models.Permissions.findAll({
-        where: {
-          deletedAt: null,
-          [Op.or]: conditions,
-        },
-        include: [
-          {
-            model: models.RolePermissions,
-            required: true,
-            where: {
-              deletedAt: null,
-              // roleId: isAdmin.id,
-            },
-          },
-        ],
-      });
-
-      if (!permissions || permissions.length === 0) {
-        return handleError(
-          res,
-          MIDDLEWARE.UNAUTHORIZED,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          MIDDLEWARE.UNAUTHORIZED
-        );
-      }
-      next();
     } catch (err) {
       console.error("Authentication error:", err);
       return handleError(

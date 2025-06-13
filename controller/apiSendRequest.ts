@@ -25,7 +25,7 @@ export const createApiRequest = async (
       headers = {},
       body = {},
       collectionId,
-      script={}
+      script = {}
     } = req.body;
 
     const userId = req.user.id;
@@ -58,7 +58,7 @@ export const createApiRequest = async (
       createdBy: userId,
       script
     });
-    
+
     const insertedId = newApiRequest.id;
     let filePath = "";
     let startTime;
@@ -75,10 +75,7 @@ export const createApiRequest = async (
       let axiosResponse;
       let parsedBody: Record<string, any> = {};
 
-      if (
-        req.headers["content-type"] &&
-        req.headers["content-type"].startsWith("multipart/form-data")
-      ) {
+      if (req.headers["content-type"]?.startsWith("multipart/form-data")) {
         const form = new FormData();
         const files = (req as any).files;
         if (files) {
@@ -203,7 +200,6 @@ export const createApiRequest = async (
       );
     }
   } catch (err: any) {
-    // console.error('Error creating API request:', err);
     return handleErrorAPIRunner(
       res,
       `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
@@ -220,7 +216,7 @@ export const updateIsSaveRequest = async (
   res: Response
 ) => {
   const { requesId } = req.params;
-  const { isSave, responseBody, responseStatus, name } = req.body;
+  const { isSave } = req.body;
   const checkRequest = await models.ApiRequest.findOne({
     where: {
       id: requesId,
@@ -259,7 +255,7 @@ export const updateIsSaveRequest = async (
     );
   }
   if (
-    (isSave === false ) &&
+    (isSave === false) &&
     Object.keys(req.body).length === 1
   ) {
     return handleSuccess(

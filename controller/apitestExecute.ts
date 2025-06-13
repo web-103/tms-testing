@@ -1,10 +1,5 @@
 import { Request, Response } from "express";
-import {
-  CreateTestRunnerResultRequest,
-  createTestRunnerTestCase,
-  TestRunnerRequest,
-  UpdateTestCaseStatusRequest,
-} from "./../interfaces/testRunner";
+import { CreateTestRunnerResultRequest, CreateTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
 import { Op, Sequelize } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
 import {
@@ -88,14 +83,10 @@ export const createTestRunner = async (
       updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
     });
 
-    const clientIdentify = await createUniqueIdentifier(
-      "test_runner",
-      newCollection.id
-    );
+    const clientIdentify = await createUniqueIdentifier("test_runner", newCollection.id);
     newCollection.uniqueIdentifier = clientIdentify;
     newCollection.save();
-    for (let i = 0; i < testCaseIds.length; i++) {
-      const testCaseId = testCaseIds[i];
+    for (const testCaseId of testCaseIds) {
       await models.TestRunnerTestCase.create({
         testCaseId,
         testRunnerId: newCollection.id,
@@ -104,6 +95,7 @@ export const createTestRunner = async (
         updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
       });
     }
+
     return handleSuccess(
       res,
       "Test Runner created successfully",
@@ -461,7 +453,7 @@ export const getTestRunnerDetails = async (
 };
 
 export const assignTestRunnerTestCases = async (
-  req: Request<{}, {}, createTestRunnerTestCase>,
+  req: Request<{}, {}, CreateTestRunnerTestCase>,
   res: Response
 ) => {
   try {
@@ -721,16 +713,16 @@ export const updateTestCaseStatus = async (
 };
 
 export const createTestRunnerResult = async (req: Request, res: Response) => {
-    try {
-        const { testRunnerId , timeZone } = req.body;
-        const userId = req.user.id;
-        // Validate input
-        const testRunner = await models.TestRunner.findOne({
-            where: {
-                id: testRunnerId,
-                deletedAt: null,
-            },
-        });
+  try {
+    const { testRunnerId, timeZone } = req.body;
+    const userId = req.user.id;
+    // Validate input
+    const testRunner = await models.TestRunner.findOne({
+      where: {
+        id: testRunnerId,
+        deletedAt: null,
+      },
+    });
 
     if (!testRunner) {
       return handleError(
@@ -896,8 +888,8 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
     await result.save();
 
     const linkedTickets = testRunner.jiraTickets || [];
-    
-    const pdfBuffer = await generateTestRunnerPdf(projectDetails.name, result, testRunner.name, req.user.email,timeZone || 'UTC');
+
+    const pdfBuffer = await generateTestRunnerPdf(projectDetails.name, result, testRunner.name, req.user.email, timeZone || 'UTC');
 
     for (const ticket of linkedTickets) {
       try {

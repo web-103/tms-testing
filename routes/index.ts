@@ -6,7 +6,6 @@ import permissionRoutes from "./permissionRoutes";
 import rolePermissionRoutes from "./rolePermissionRoutes";
 import moduleRoutes from "./moduleRoutes";
 import projectRoutes from "./projectRoutes";
-import testsuitsRoutes from "./testSuitsRoutes";
 import planRoutes from "./planRoutes";
 import dashboardRoutes from "./dashboardRoutes";
 import testCaseRoutes from "./testCaseRoutes";
