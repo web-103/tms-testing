@@ -52,6 +52,22 @@ const createTestRunnerTestCasesSchema = Joi.object({
     testCaseId: globalValidationSchema.testCaseId
 });
 
+const createTestRunnerTestCasesHistorySchema = Joi.object({
+  testRunnerId: globalValidationSchema.testRunnerId,
+  testRunnerTestCaseId: globalValidationSchema.testRunnerId,
+  testCaseId: globalValidationSchema.testCaseId,
+  comment: Joi.string().trim().max(1000).allow(null, "").optional().messages({
+    "string.base": "Comment must be a text",
+    "string.max": "Comment should be at most 1000 characters",
+  }),
+      attachments: Joi.optional(),
+    isSave: Joi.boolean()
+        .optional()
+        .messages({
+            "any.required": "isSave is required",
+        }),
+});
+
 const createTestRunnerResultSchema = Joi.object({
     testRunnerId: globalValidationSchema.testRunnerId,
     timeZone: Joi.string().optional()
@@ -145,4 +161,4 @@ const updateApiRequestSchema = Joi.object({
     }),
 });
 
-export { createTestRunnerSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema, createTestRunnerTestCasesSchema, createTestRunnerResultSchema };
+export { createTestRunnerSchema, updateCollectionSchema, createApiRequestSchema, updateApiRequestSchema, createTestRunnerTestCasesSchema, createTestRunnerResultSchema, createTestRunnerTestCasesHistorySchema };
