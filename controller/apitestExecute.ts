@@ -721,16 +721,16 @@ export const updateTestCaseStatus = async (
 };
 
 export const createTestRunnerResult = async (req: Request, res: Response) => {
-    try {
-        const { testRunnerId , timeZone } = req.body;
-        const userId = req.user.id;
-        // Validate input
-        const testRunner = await models.TestRunner.findOne({
-            where: {
-                id: testRunnerId,
-                deletedAt: null,
-            },
-        });
+  try {
+    const { testRunnerId, timeZone } = req.body;
+    const userId = req.user.id;
+    // Validate input
+    const testRunner = await models.TestRunner.findOne({
+      where: {
+        id: testRunnerId,
+        deletedAt: null,
+      },
+    });
 
     if (!testRunner) {
       return handleError(
@@ -896,8 +896,14 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
     await result.save();
 
     const linkedTickets = testRunner.jiraTickets || [];
-    
-    const pdfBuffer = await generateTestRunnerPdf(projectDetails.name, result, testRunner.name, req.user.email,timeZone || 'UTC');
+
+    const pdfBuffer = await generateTestRunnerPdf(
+      projectDetails.name,
+      result,
+      testRunner.name,
+      req.user.email,
+      timeZone || "UTC"
+    );
 
     for (const ticket of linkedTickets) {
       try {
@@ -1031,6 +1037,116 @@ export const getTestRunnerResult = async (
       {},
       _statuscode.ERROR,
       "Create TestRunnerResult"
+    );
+  }
+};
+
+export const getTestRunnerResultById = async (
+  req: Request<{ id: string }, {}, {}>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    // Validate input
+    if (!id || isNaN(Number(id))) {
+      return handleError(
+        res,
+        "Invalid test runner result ID",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Get TestRunnerResult By ID"
+      );
+    }
+
+    const testRunnerResult = await models.TestRunnerResult.findOne({
+      where: {
+        id: +id,
+        deletedAt: null,
+      },
+      include: [
+        {
+          model: models.TestRunner,
+          attributes: ["id", "name", "uniqueIdentifier"],
+        },
+        {
+          model: models.Projects,
+          as: "project",
+          attributes: ["id", "name", "description"],
+        },
+      ],
+    });
+
+    if (!testRunnerResult) {
+      return handleError(
+        res,
+        "Test runner result not found",
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Get TestRunnerResult By ID"
+      );
+    }
+
+    const testRunnerTestCases = await models.TestRunnerTestCase.findAndCountAll(
+      {
+        where: {
+          testRunnerId: +testRunnerResult.testRunnerId,
+          deletedAt: null,
+        },
+        include: [
+          {
+            model: models.TestCase,
+            attributes: ["id", "title", "description"],
+          },
+        ],
+        order: [["createdAt", "DESC"]],
+      }
+    );
+
+    const result = testRunnerResult.toJSON();
+    result.notRunTestcase =
+      (result.totalTestCase || 0) -
+      ((result.passTestCase || 0) +
+        (result.failedTestCase || 0) +
+        (result.skippedTestCase || 0) +
+        (result.blockedTestCase || 0));
+
+    result.testCases = testRunnerTestCases.rows.map((tc) => {
+      const testCase = tc.toJSON();
+      return {
+        id: testCase.id,
+        testCaseId: testCase.testCaseId,
+        testCaseStatus: testCase.testCaseStatus,
+        testCase: {
+          id: testCase.TestCaseModel.id,
+          title: testCase.TestCaseModel.title,
+          description: testCase.TestCaseModel.description,
+        },
+        createdAt: testCase.createdAt,
+        updatedAt: testCase.updatedAt,
+      };
+    });
+
+    result.totalTestCases = testRunnerTestCases.count;
+    return handleSuccess(
+      res,
+      "Test runner result retrieved successfully",
+      result,
+      {},
+      _statuscode.OK,
+      "Get TestRunnerResult By ID"
+    );
+  } catch (err: any) {
+    console.error("Error retrieving test runner result:", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Get TestRunnerResult By ID`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get TestRunnerResult By ID"
     );
   }
 };

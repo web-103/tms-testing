@@ -249,4 +249,14 @@ DB.Users.hasMany(DB.AuditTrail, {
   as: "receivedActions",
 });
 
+DB.TestRunnerResult.belongsTo(DB.Projects, {
+  foreignKey: "projectId",
+  as: "project",
+});
+
+DB.Projects.hasMany(DB.TestRunnerResult, {
+  foreignKey: "projectId",
+  as: "testRunnerResults",
+});
+
 export default DB;

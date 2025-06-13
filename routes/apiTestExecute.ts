@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate } from "./../middlewares/authMiddleware";
 import { validateRequest } from "./../middlewares/validationMiddleware";
 import { createTestRunnerResultSchema, createTestRunnerSchema, createTestRunnerTestCasesSchema, createTestRunnerTestCasesHistorySchema } from "./../validators/testRunnerValidations";
-import { assignTestRunnerTestCases, createTestRunner, createTestRunnerResult, createTestRunnerTestCaseHistory, deleteTestRunner, deleteTestRunnerResult, getTestRunnerDetails, getTestRunnerResult, getTestRunners, getTestRunnerWithTestCases, updateTestCaseStatus, updateTestRunner } from "./../controller/apitestExecute";
+import { assignTestRunnerTestCases, createTestRunner, createTestRunnerResult, createTestRunnerTestCaseHistory, deleteTestRunner, deleteTestRunnerResult, getTestRunnerDetails, getTestRunnerResult, getTestRunnerResultById, getTestRunners, getTestRunnerWithTestCases, updateTestCaseStatus, updateTestRunner } from "./../controller/apitestExecute";
 const router = Router();
 
 router.post(
@@ -69,6 +69,13 @@ router.post(
     validateRequest(createTestRunnerResultSchema),
     createTestRunnerResult
 );
+
+router.get(
+    "/test-runner-result-by-id/:id",
+    authenticate(),
+    getTestRunnerResultById
+);
+
 
 router.get(
     "/test-runner-result/:projectId",
