@@ -145,6 +145,10 @@ export const listProjects = async (
         orderby = [
           [Sequelize.literal(`"user"."unique_identifier"`), sortOrderString],
         ];
+      }else if (sortByString === "companyName") {
+        orderby = [
+          [Sequelize.literal(`"user"."company_name"`), sortOrderString],
+        ];
       } else {
         orderby = [[sortByString, sortOrderString]];
       }
