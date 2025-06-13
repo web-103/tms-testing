@@ -85,11 +85,7 @@ export const listProjects = async (
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition: {
-      deletedAt: null;
-      createdBy?: string;
-      clientId?: string;
-      assignUser?: string | { [key: symbol]: string[] };
-      organizationId?: string;
+      [key: string]: any;
     } = { deletedAt: null };
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
@@ -110,16 +106,20 @@ export const listProjects = async (
     }
 
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(
-        search.trim(),
-        ["name", "description", "tags"],
-        req.user.userType === USERTYPES.SUPER_ADMIN
-      );
+      const trimmedSearch = search.trim();
+
       whereCondition = {
         ...whereCondition,
-        ...searchValue,
+        [Op.or]: [
+          { name: { [Op.iLike]: `%${trimmedSearch}%` } },
+          { description: { [Op.iLike]: `%${trimmedSearch}%` } },
+          { tags: { [Op.iLike]: `%${trimmedSearch}%` } },
+          { "$user.company_name$": { [Op.iLike]: `%${trimmedSearch}%` } },
+          { "$user.organization_id$": { [Op.iLike]: `%${trimmedSearch}%` } },
+        ],
       };
     }
+
 
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;

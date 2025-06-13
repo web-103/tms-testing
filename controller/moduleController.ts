@@ -557,7 +557,6 @@ export const getModule = async (
           model: models.TestCase,
           as: "testCases",
           required: false,
-          where: whereCondition,
         },
       ],
     });
