@@ -12,19 +12,22 @@ import {
   SortOrder,
 } from "../utils/helper";
 import { Op, where, fn, col } from "sequelize";
+
 export const createTag = async (
   req: Request<{}, {}, { value: string; isActive?: boolean }>,
   res: Response
 ) => {
   try {
-    const body = req.body;
+    const { value, isActive } = req.body;
+    const createdBy = +req.user.id;
+    const tagValue = value.trim().toLowerCase();
 
     const existing = await models.Tags.findOne({
       where: {
         [Op.and]: [
-          where(fn("lower", col("value")), body.value.toLowerCase()),
+          where(fn("lower", col("value")), tagValue),
           { deletedAt: null },
-          { createdBy: req.user.id },
+          { createdBy },
         ],
       },
     });
@@ -33,7 +36,7 @@ export const createTag = async (
       return handleError(
         res,
         CONSTANT.TAGS.TAG_ALREADY_EXISTS,
-        body,
+        req.body,
         {},
         _statuscode.BAD_REQUEST,
         "Create Tag"
@@ -41,13 +44,13 @@ export const createTag = async (
     }
 
     const newTag = await models.Tags.create({
-      value: body.value,
-      isActive: typeof body.isActive === "boolean" ? body.isActive : true,
-      createdBy: +req.user.id,
+      value,
+      isActive: typeof isActive === "boolean" ? isActive : true,
+      createdBy,
     });
 
     assignOrganizationId(req.user, newTag);
-    newTag.save();
+    await newTag.save();
 
     return handleSuccess(
       res,
@@ -185,33 +188,34 @@ export const updateTag = async (
 ) => {
   try {
     const { id } = req.params;
-    const body = req.body;
+    const userId = +req.user.id;
+    const updateData = req.body;
 
-    const tags = await models.Tags.findOne({
-      where: { id, deletedAt: null, createdBy: +req.user.id },
+    const existingTag = await models.Tags.findOne({
+      where: { id, deletedAt: null, createdBy: userId },
     });
 
-    if (!tags) {
+    if (!existingTag) {
       return handleError(
         res,
         CONSTANT.TAGS.TAG_NOT_FOUND,
-        req.body,
+        updateData,
         {},
-        _statuscode.SUCCESS,
+        _statuscode.NOT_FOUND,
         "Update Tag"
       );
     }
 
-    const [affectedCount, [updatedTag]] = await models.Tags.update(body, {
-      where: { id: +id, deletedAt: null, createdBy: +req.user.id },
+    const [affectedCount, [updatedTag]] = await models.Tags.update(updateData, {
+      where: { id, deletedAt: null, createdBy: userId },
       returning: true,
     });
 
-    if (affectedCount === 0) {
+    if (affectedCount === 0 || !updatedTag) {
       return handleError(
         res,
         CONSTANT.TAGS.TAG_NOT_FOUND,
-        body,
+        updateData,
         {},
         _statuscode.NOT_FOUND,
         "Update Tag"
@@ -244,44 +248,48 @@ export const deleteTag = async (
   res: Response
 ) => {
   try {
-    const { id } = req.params;
+    const tagId = +req.params.id;
+    const userId = +req.user.id;
+
     const isTagAssigned = await models.TestCase.findOne({
-      where: { tagsId: +id },
+      where: { tagsId: tagId },
     });
+
     if (isTagAssigned) {
       return handleError(
         res,
         CONSTANT.TAGS.TAG_CANNOT_BE_DELETED,
-        req.body,
+        {},
         {},
         _statuscode.BAD_REQUEST,
-        "Tag cannot be deleted. already assigned to test cases."
+        "Tag cannot be deleted. Already assigned to test cases."
       );
     }
-    const tags = await models.Tags.findOne({
-      where: { id, deletedAt: null, createdBy: +req.user.id },
+
+    const tag = await models.Tags.findOne({
+      where: { id: tagId, deletedAt: null, createdBy: userId },
     });
 
-    if (!tags) {
+    if (!tag) {
       return handleError(
         res,
         CONSTANT.TAGS.TAG_NOT_FOUND,
-        req.body,
         {},
-        _statuscode.SUCCESS,
-        "Update Tag"
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Tag"
       );
     }
 
     const [affectedCount, [deletedTag]] = await models.Tags.update(
       { deletedAt: new Date() },
       {
-        where: { id: +id, deletedAt: null, createdBy: +req.user.id },
+        where: { id: tagId, deletedAt: null, createdBy: userId },
         returning: true,
       }
     );
 
-    if (affectedCount === 0) {
+    if (affectedCount === 0 || !deletedTag) {
       return handleError(
         res,
         CONSTANT.TAGS.TAG_NOT_FOUND,

@@ -8,10 +8,6 @@ import { commonProjectQuery } from "./../services/commonQueryServices";
 
 export const getDashboardCounts = async (req: Request, res: Response) => {
   try {
-    let whereCondition = { deletedAt: null };
-
-    let dashboardData = {};
-
     if (!req.user.userType) {
       return handleError(
         res,
@@ -23,21 +19,18 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
       );
     }
 
-    // Extract IDs for client_admin roles
+    let dashboardData = {};
 
     switch (req.user.userType) {
       case "super_admin":
-        dashboardData = await getSuperAdminDashboard(whereCondition);
+        dashboardData = await getSuperAdminDashboard({ deletedAt: null });
         break;
 
       case "client_admin":
         dashboardData = await getClientAdminDashboard(req.user.id);
         break;
-
-      // case "qa":
-      //   dashboardData = await getQaDashboard(qaRole.id, req.user.id);
-      //   break;
     }
+
     return handleSuccess(
       res,
       "Dashboard fetched successfully",
@@ -58,6 +51,41 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
     );
   }
 };
+
+async function getSuperAdminDashboard(whereCondition) {
+  const [
+    totalQAUsersCount,
+    totalProjectsCount,
+    totalClientAdminsCount,
+    totalActivePlanCount,
+  ] = await Promise.all([
+    models.Users.count({ where: { ...whereCondition, userType: USERTYPES.QA } }),
+    models.Projects.count({ where: whereCondition }),
+    models.Users.count({ where: { ...whereCondition, userType: USERTYPES.CLIENT_ADMIN } }),
+    models.Plan.count({
+      where: { isActive: true, deletedAt: null },
+    }),
+  ]);
+
+  return {
+    totalClientAdminsCount,
+    totalQAUsersCount,
+    totalProjectsCount,
+    totalActivePlanCount,
+  };
+}
+
+async function getClientAdminDashboard(userId) {
+  const [totalProjectsCount, totalQAUsersCount] = await Promise.all([
+    models.Projects.count({ where: { createdBy: userId, deletedAt: null } }),
+    models.Users.count({ where: { client_id: userId, deletedAt: null } }),
+  ]);
+
+  return {
+    totalProjectsCount: Number(totalProjectsCount || 0),
+    totalQAUsersCount: Number(totalQAUsersCount || 0),
+  };
+}
 
 export const getDashboardProjectCounts = async (
   req: Request,
@@ -86,6 +114,33 @@ export const getDashboardProjectCounts = async (
         ],
       }),
     ]);
+
+    // const testSuiteCount = await models.TestSuites.count({
+    //   where: {
+    //     deletedAt: null,
+    //   },
+    //   include: [
+    //     {
+    //       model: models.Modules,
+    //       as: "modules",
+    //       attributes: ["id", "name"],
+    //       required: true,
+    //       include: [
+    //         {
+    //           model: models.Projects,
+    //           as: "project",
+    //           where: {
+    //             id: projectId,
+    //             deletedAt: null,
+    //             ...commonProjectQuery(req.user.id)
+    //           },
+    //           required: true,
+    //           attributes: [],
+    //         },
+    //       ],
+    //     },
+    //   ],
+    // });
 
     let totalQAUsersCount = 0;
 
@@ -236,10 +291,10 @@ export const getDashboardProjectCounts = async (
         testCaseAiCount: Number(testcaseaicount || 0),
         totalApiCount: Number(totalApiCount || 0),
         testcaseimportedcount: Number(testcaseimportedcount || 0),
-        passTestCase: totalPassTestCase,
-        blockedTestCase: totalBlockedTestCase,
-        failTestCase: totalFailTestCase,
-        skipTestCase: totalSkippedTestCase,
+        passTestCase: Number(testRunnerResults?.passTestCase || 0),
+        blockedTestCase: Number(testRunnerResults?.blockedTestCase || 0),
+        failTestCase: Number(testRunnerResults?.failedTestCase || 0),
+        skipTestCase: Number(testRunnerResults?.skippedTestCase || 0),
         notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase
       },
       {},
@@ -254,102 +309,6 @@ export const getDashboardProjectCounts = async (
       {},
       _statuscode.SERVER_ERROR,
       "Get Dashboard Counts By project id"
-    );
-  }
-};
-
-async function getSuperAdminDashboard(whereCondition) {
-  const totalQAUsersCount = await models.Users.count({
-    where: { ...whereCondition, userType: USERTYPES.QA },
-  });
-
-  const totalProjectsCount = await models.Projects.count({
-    where: whereCondition,
-  });
-
-  // New: count actual clients
-  const totalClientAdminsCount = await models.Users.count({
-    where: {
-      ...whereCondition,
-      userType: USERTYPES.CLIENT_ADMIN,
-    },
-  });
-
-  const totalActivePlanCount = await models.Plan.count({
-    where: {
-      isActive: true,
-      deletedAt: null,
-    }
-  })
-  return {
-    totalClientAdminsCount,
-    totalQAUsersCount,
-    totalProjectsCount,
-    totalActivePlanCount,
-  };
-}
-
-async function getClientAdminDashboard(userId) {
-  const [totalProjectsCount] = await Promise.all([
-    await models.Projects.count({
-      where: {
-        createdBy: userId,
-        deletedAt: null,
-      },
-    }),
-  ]);
-
-  const [totalQAUsersCount] = await Promise.all([
-    await models.Users.count({
-      where: {
-        client_id: userId,
-        deletedAt: null,
-      },
-    }),
-  ]);
-
-  return {
-    totalProjectsCount: Number(totalProjectsCount || 0),
-    totalQAUsersCount: Number(totalQAUsersCount || 0),
-  };
-}
-
-export const getSuperAdminDashboardCounts = async (
-  req: Request,
-  res: Response
-) => {
-  try {
-    const [usersCount, projectCounts, subscriptionCounts] = await Promise.all([
-      models.Users.count({ where: { deletedAt: null } }),
-      models.Projects.count({
-        where: {
-          deletedAt: null,
-        },
-      }),
-      models.Plan.count({ where: { deletedAt: null } }),
-    ]);
-
-    return handleSuccess(
-      res,
-      "Dashboard fetched successfully",
-      {
-        usersCount,
-        projectCounts,
-        subscriptionCounts,
-      },
-      {},
-      _statuscode.SUCCESS,
-      "Get Super Admin Dashboard Counts"
-    );
-  } catch (error) {
-    console.error("Error in Dashboard Counts:", error);
-    return handleError(
-      res,
-      _getError(error),
-      req.body,
-      {},
-      _statuscode.SERVER_ERROR,
-      "Get Super Admin Dashboard Counts"
     );
   }
 };

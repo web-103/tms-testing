@@ -584,6 +584,7 @@ export const getUser = async (req: Request, res: Response) => {
       isVerified: user.isVerified,
       isActive: user.isActive,
       roleId: user.roleId,
+      clientId: user.clientId || null,
       organizationId: user.organizationId,
       phoneNumber: user.phoneNumber,
       clientIdentifier: clientDetails?.uniqueIdentifier || null,
