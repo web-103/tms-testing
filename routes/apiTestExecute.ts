@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { authenticate } from "./../middlewares/authMiddleware";
 import { validateRequest } from "./../middlewares/validationMiddleware";
-import { createTestRunnerResultSchema, createTestRunnerSchema, createTestRunnerTestCasesSchema } from "./../validators/testRunnerValidations";
-import { assignTestRunnerTestCases, createTestRunner, createTestRunnerResult, deleteTestRunner, deleteTestRunnerResult, getTestRunnerDetails, getTestRunnerResult, getTestRunners, getTestRunnerWithTestCases, updateTestCaseStatus, updateTestRunner } from "./../controller/apitestExecute";
+import { createTestRunnerResultSchema, createTestRunnerSchema, createTestRunnerTestCasesSchema, createTestRunnerTestCasesHistorySchema } from "./../validators/testRunnerValidations";
+import { assignTestRunnerTestCases, createTestRunner, createTestRunnerResult, createTestRunnerTestCaseHistory, deleteTestRunner, deleteTestRunnerResult, getTestRunnerDetails, getTestRunnerResult, getTestRunners, getTestRunnerWithTestCases, updateTestCaseStatus, updateTestRunner } from "./../controller/apitestExecute";
 const router = Router();
 
 router.post(
@@ -30,6 +30,13 @@ router.post(
     authenticate(),
     validateRequest(createTestRunnerTestCasesSchema),
     assignTestRunnerTestCases
+);
+
+router.post(
+    "/test-runner-test-case-history",
+    authenticate(),
+    validateRequest(createTestRunnerTestCasesHistorySchema),
+    createTestRunnerTestCaseHistory
 );
 
 router.get(

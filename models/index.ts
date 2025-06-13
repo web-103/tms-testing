@@ -25,6 +25,7 @@ import AuditTrailModel from "./auditTrail";
 import SettingsModel from "./settings";
 import collectionEnvironment from "./collectionEnvironment";
 import jiraIntegration from "./jiraIntegration";
+import TestRunnerTestCaseHistory from "./testRunnerTestCaseHistory";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -81,6 +82,7 @@ const DB: any = {
   ApiRequest: ApiRequestModel(sequelize),
   TestRunner: testRunner(sequelize),
   TestRunnerTestCase: testRunnerTestCase(sequelize),
+  TestRunnerTestCaseHistory: TestRunnerTestCaseHistory(sequelize),
   TestRunnerResult: TestRunnerResultModel(sequelize),
   AuditTrail: AuditTrailModel(sequelize),
   Settings: SettingsModel(sequelize),
@@ -95,6 +97,11 @@ DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
 
 DB.Roles.hasMany(DB.RolePermissions, {
   foreignKey: "roleId",
+});
+
+DB.TestRunnerTestCase.hasMany(DB.TestRunnerTestCaseHistory, {
+  foreignKey: "testRunnerTestCaseId",
+  as: "TestRunnerTestCaseHistory",
 });
 
 DB.TestCase.belongsTo(DB.Projects, {
