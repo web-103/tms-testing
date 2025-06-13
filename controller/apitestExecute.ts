@@ -1,5 +1,10 @@
 import { Request, Response } from "express";
-import { CreateTestRunnerResultRequest, CreateTestRunnerTestCase, TestRunnerRequest, UpdateTestCaseStatusRequest } from "./../interfaces/testRunner";
+import {
+  CreateTestRunnerResultRequest,
+  CreateTestRunnerTestCase,
+  TestRunnerRequest,
+  UpdateTestCaseStatusRequest,
+} from "./../interfaces/testRunner";
 import { Op, Sequelize } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
 import {
@@ -83,7 +88,10 @@ export const createTestRunner = async (
       updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
     });
 
-    const clientIdentify = await createUniqueIdentifier("test_runner", newCollection.id);
+    const clientIdentify = await createUniqueIdentifier(
+      "test_runner",
+      newCollection.id
+    );
     newCollection.uniqueIdentifier = clientIdentify;
     newCollection.save();
     for (const testCaseId of testCaseIds) {
@@ -889,7 +897,13 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
 
     const linkedTickets = testRunner.jiraTickets || [];
 
-    const pdfBuffer = await generateTestRunnerPdf(projectDetails.name, result, testRunner.name, req.user.email, timeZone || 'UTC');
+    const pdfBuffer = await generateTestRunnerPdf(
+      projectDetails.name,
+      result,
+      testRunner.name,
+      req.user.email,
+      timeZone || "UTC"
+    );
 
     for (const ticket of linkedTickets) {
       try {
@@ -1023,6 +1037,133 @@ export const getTestRunnerResult = async (
       {},
       _statuscode.ERROR,
       "Create TestRunnerResult"
+    );
+  }
+};
+
+export const getTestRunnerResultById = async (
+  req: Request<{ id: string }, {}, {}>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+
+    // Validate input
+    if (!id || isNaN(Number(id))) {
+      return handleError(
+        res,
+        "Invalid test runner result ID",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Get TestRunnerResult By ID"
+      );
+    }
+
+    const testRunnerResult = await models.TestRunnerResult.findOne({
+      where: {
+        id: +id,
+        deletedAt: null,
+      },
+      include: [
+        {
+          model: models.TestRunner,
+          attributes: ["id", "name", "uniqueIdentifier"],
+        },
+        {
+          model: models.Projects,
+          as: "project",
+          attributes: ["id", "name", "description"],
+        },
+        {
+          model: models.Users,
+          as: "user",
+          attributes: ["id", "firstName", "lastName"],
+        },
+      ],
+    });
+
+    if (!testRunnerResult) {
+      return handleError(
+        res,
+        "Test runner result not found",
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Get TestRunnerResult By ID"
+      );
+    }
+
+    const testRunnerTestCases = await models.TestRunnerTestCase.findAndCountAll(
+      {
+        where: {
+          testRunnerId: +testRunnerResult.testRunnerId,
+          deletedAt: null,
+        },
+        include: [
+          {
+            model: models.TestCase,
+            attributes: ["id", "title", "description"],
+          },
+        ],
+        order: [["createdAt", "DESC"]],
+      }
+    );
+
+    const result = testRunnerResult.toJSON();
+    result.notRunTestcase =
+      (result.totalTestCase || 0) -
+      ((result.passTestCase || 0) +
+        (result.failedTestCase || 0) +
+        (result.skippedTestCase || 0) +
+        (result.blockedTestCase || 0));
+
+    const mappedTestCases = await Promise.all(
+      testRunnerTestCases.rows.map(async (tc) => {
+        const testCase = tc.toJSON();
+        const testrunnerTestCaseHistory =
+          await models.TestRunnerTestCaseHistory.findAll({
+            where: {
+              testRunnerTestCaseId: tc.id,
+              testRunnerId: +testCase.testRunnerId,
+              testCaseId: testCase.testCaseId,
+              deletedAt: null,
+            },
+          });
+        return {
+          id: testCase.id,
+          testCaseId: testCase.testCaseId,
+          testCaseStatus: testCase.testCaseStatus,
+          testCase: {
+            id: testCase.TestCaseModel.id,
+            title: testCase.TestCaseModel.title,
+            description: testCase.TestCaseModel.description,
+          },
+          createdAt: testCase.createdAt,
+          updatedAt: testCase.updatedAt,
+          testrunnerTestCaseHistory,
+        };
+      })
+    );
+    result.testCases = mappedTestCases;
+    result.totalTestCases = testRunnerTestCases.count;
+    return handleSuccess(
+      res,
+      "Test runner result retrieved successfully",
+      result,
+      {},
+      _statuscode.OK,
+      "Get TestRunnerResult By ID"
+    );
+  } catch (err: any) {
+    console.error("Error retrieving test runner result:", err);
+    return handleError(
+      res,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - Get TestRunnerResult By ID`,
+      req.body,
+      {},
+      _statuscode.ERROR,
+      "Get TestRunnerResult By ID"
     );
   }
 };

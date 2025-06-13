@@ -99,6 +99,11 @@ DB.Roles.hasMany(DB.RolePermissions, {
   foreignKey: "roleId",
 });
 
+DB.TestRunnerResult.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "user",
+});
+
 DB.TestRunnerTestCase.hasMany(DB.TestRunnerTestCaseHistory, {
   foreignKey: "testRunnerTestCaseId",
   as: "TestRunnerTestCaseHistory",
@@ -247,6 +252,16 @@ DB.Users.hasMany(DB.AuditTrail, {
 DB.Users.hasMany(DB.AuditTrail, {
   foreignKey: "actionTakenFor",
   as: "receivedActions",
+});
+
+DB.TestRunnerResult.belongsTo(DB.Projects, {
+  foreignKey: "projectId",
+  as: "project",
+});
+
+DB.Projects.hasMany(DB.TestRunnerResult, {
+  foreignKey: "projectId",
+  as: "testRunnerResults",
 });
 
 export default DB;
