@@ -34,10 +34,6 @@ export const rateLimiterMiddleware = () => {
         await rateLimiter.consume(key);
         next();
       } catch (rejRes: any) {
-        // res.status(429).json({
-        //   message: "Too many requests, please try again later.",
-        //   retryAfterSeconds: Math.round(rejRes.msBeforeNext / 1000),
-        // });
         console.error("Error while consuming the key:", rejRes);
         return handleError(
           res,

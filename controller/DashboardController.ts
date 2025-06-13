@@ -91,6 +91,8 @@ export const getDashboardProjectCounts = async (
   res: Response
 ) => {
   const projectId = req.params.id;
+  const projectAccessCondition = await commonProjectQuery(req.user.id);
+
   try {
     const [moduleQaCount] = await Promise.all([
       await models.Modules.count({
@@ -104,7 +106,7 @@ export const getDashboardProjectCounts = async (
             where: {
               id: projectId,
               deletedAt: null,
-              ...commonProjectQuery(req.user.id)
+              ...projectAccessCondition
             },
             required: true,
             attributes: [],
@@ -173,7 +175,7 @@ export const getDashboardProjectCounts = async (
           where: {
             id: projectId,
             deletedAt: null,
-            ...commonProjectQuery(req.user.id)
+            ...projectAccessCondition
           },
           required: true,
           attributes: [],
@@ -199,7 +201,7 @@ export const getDashboardProjectCounts = async (
               where: {
                 id: projectId,
                 deletedAt: null,
-                ...commonProjectQuery(req.user.id)
+                ...projectAccessCondition
               },
               required: true,
               attributes: [],
@@ -221,48 +223,70 @@ export const getDashboardProjectCounts = async (
         tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED
     ).length;
 
-    const testRunnerResults = await models.TestRunnerResult.findOne({
+    const testRunnerResults = await models.TestRunnerResult.findAll({
       where: {
         projectId: projectId,
         deletedAt: null,
       },
-      order: [["id", "desc"]], 
+      order: [["id", "desc"]],
+      limit: 5,
     });
 
-    
     let notRunTestcase = 0;
-    
-    if (testRunnerResults) {     
-      notRunTestcase = testRunnerResults.totalTestCase - (
-        (testRunnerResults.passTestCase || 0) +
-        (testRunnerResults.failedTestCase || 0) +
-        (testRunnerResults.blockedTestCase || 0) +
-        (testRunnerResults.skippedTestCase || 0)
+    let latestRun = testRunnerResults[0]; 
+
+    if (latestRun) {
+      notRunTestcase = latestRun.totalTestCase - (
+        (latestRun.passTestCase || 0) +
+        (latestRun.failedTestCase || 0) +
+        (latestRun.blockedTestCase || 0) +
+        (latestRun.skippedTestCase || 0)
       );
     }
+  return handleSuccess(
+    res,
+    "Dashboard fetched successfully",
+    {
+      totalModuleCount: Number(moduleQaCount || 0),
+      totalAssignedQacount: Number(totalQAUsersCount || 0),
+      testCaseManualCount: Number(testcasemanualcount || 0),
+      testCaseAiCount: Number(testcaseaicount || 0),
+      totalApiCount: Number(totalApiCount || 0),
+      testcaseimportedcount: Number(testcaseimportedcount || 0),
 
+      // Most recent test run stats (latest run)
+      passTestCase: Number(latestRun?.passTestCase || 0),
+      blockedTestCase: Number(latestRun?.blockedTestCase || 0),
+      failTestCase: Number(latestRun?.failedTestCase || 0),
+      skipTestCase: Number(latestRun?.skippedTestCase || 0),
+      notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase,
 
-    return handleSuccess(
-      res,
-      "Dashboard fetched successfully",
-      {
-        totalModuleCount: Number(moduleQaCount || 0),
-        // totalTestSuiteCount: Number(testSuiteCount || 0),
-        totalAssignedQacount: Number(totalQAUsersCount || 0),
-        testCaseManualCount: Number(testcasemanualcount || 0),
-        testCaseAiCount: Number(testcaseaicount || 0),
-        totalApiCount: Number(totalApiCount || 0),
-        testcaseimportedcount: Number(testcaseimportedcount || 0),
-        passTestCase:  Number(testRunnerResults?.passTestCase || 0),
-        blockedTestCase: Number(testRunnerResults?.blockedTestCase || 0),
-        failTestCase: Number(testRunnerResults?.failedTestCase || 0),
-        skipTestCase: Number(testRunnerResults?.skippedTestCase || 0),
-        notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase
-      },
-      {},
-      _statuscode.SUCCESS,
-      "Get Dashboard Counts"
-    );
+      // Send latest 5 test runs with notRunTestcase
+      recentTestRuns: testRunnerResults.map(run => {
+        const notRun = (run.totalTestCase || 0) - (
+          (run.passTestCase || 0) +
+          (run.failedTestCase || 0) +
+          (run.blockedTestCase || 0) +
+          (run.skippedTestCase || 0)
+        );
+
+        return {
+          id: run.id,
+          createdAt: run.createdAt,
+          totalTestCase: run.totalTestCase,
+          passTestCase: run.passTestCase,
+          failedTestCase: run.failedTestCase,
+          blockedTestCase: run.blockedTestCase,
+          skippedTestCase: run.skippedTestCase,
+          notRunTestcase: notRun < 0 ? 0 : notRun,
+        };
+      })
+    },
+    {},
+    _statuscode.SUCCESS,
+    "Get Dashboard Counts"
+  );
+
   } catch (error) {
     return handleError(
       res,

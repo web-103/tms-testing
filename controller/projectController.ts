@@ -85,11 +85,7 @@ export const listProjects = async (
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition: {
-      deletedAt: null;
-      createdBy?: string;
-      clientId?: string;
-      assignUser?: string | { [key: symbol]: string[] };
-      organizationId?: string;
+      [key: string]: any;
     } = { deletedAt: null };
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
@@ -110,22 +106,26 @@ export const listProjects = async (
     }
 
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(
-        search.trim(),
-        ["name", "description", "tags"],
-        req.user.userType === USERTYPES.SUPER_ADMIN ? true : false
-      );
+      const trimmedSearch = search.trim();
+
       whereCondition = {
         ...whereCondition,
-        ...searchValue,
+        [Op.or]: [
+          { name: { [Op.iLike]: `%${trimmedSearch}%` } },
+          { description: { [Op.iLike]: `%${trimmedSearch}%` } },
+          { tags: { [Op.iLike]: `%${trimmedSearch}%` } },
+          { "$user.company_name$": { [Op.iLike]: `%${trimmedSearch}%` } },
+          { "$user.organization_id$": { [Op.iLike]: `%${trimmedSearch}%` } },
+        ],
       };
     }
+
 
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -153,17 +153,6 @@ export const listProjects = async (
         orderby = [[sortByString, sortOrderString]];
       }
     }
-    const includes: any[] = [
-      [
-        Sequelize.literal(`(
-      SELECT COUNT(*)
-      FROM "modules" AS md
-      WHERE md."project_id" = "ProjectModel"."id"
-      AND md."deleted_at" IS NULL
-    )`),
-        "modulesCount",
-      ],
-    ];
 
     const modelIncludes: any[] = [
       {
@@ -172,7 +161,7 @@ export const listProjects = async (
         attributes: ["status", "jiraBaseUrl", "jiraEmail", "jiraApiToken"],
         required: false,
         where: {
-          deletedAt: null, 
+          deletedAt: null,
         },
       },
       {
@@ -271,23 +260,23 @@ export const viewProject = async (
     const project = await models.Projects.findOne({
       where: {
         deletedAt: null,
-        id, 
+        id,
       },
       include: [
         {
           model: models.JiraIntegration,
-          as: "jiraIntegration", 
+          as: "jiraIntegration",
           attributes: ["jiraProjectId"],
-          required: false, 
+          required: false,
           where: {
-            projectId: id, 
+            projectId: id,
             deletedAt: null
           },
         },
       ],
     });
 
-    
+
     handleSuccess(
       res,
       PROJECT.PROJECT_FETCH_BY_ID_SUCCESS,

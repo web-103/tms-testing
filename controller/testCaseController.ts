@@ -1,4 +1,4 @@
-import e, { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import {
   _getError,
@@ -15,7 +15,7 @@ import {
 } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
+import { CONSTANT, PROJECT } from "../utils/constant";
 import fs from "fs";
 import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
@@ -104,13 +104,6 @@ export const createTestCase = async (req: Request, res: Response) => {
         "Create Test Case"
       );
     }
-
-    // const modulesCount = await models.TestCase.findAndCountAll({
-    //   where: {
-    //     moduleId: +body.moduleId,
-    //     deletedAt: null,
-    //   },
-    // });
 
     if (!existingModule) {
       return handleError(
@@ -226,10 +219,11 @@ export const listTestCases = async (
       status
     } = req.query;
 
+    const commonQuery = await commonProjectQuery(req.user.id);
     const projectWhereCondition = {
       id: projectId,
       deletedAt: null,
-      ...commonProjectQuery(req.user.id),
+      ...commonQuery,
     };
 
     const projectExists = await models.Projects.findOne({
@@ -254,7 +248,7 @@ export const listTestCases = async (
       "$projects.deleted_at$": null,
     };
 
-    if(status != undefined){
+    if (status != undefined) {
       whereCondition.status = status;
     }
     if (projectId) {
@@ -448,9 +442,10 @@ export const viewTestCase = async (
   try {
     const { id } = req.params;
 
+    const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       deletedAt: null,
-      ...commonProjectQuery(req.user.id),
+      ...commonQuery,
     };
 
     const testCase = await models.TestCase.findOne({
@@ -541,10 +536,11 @@ export const updateTestCase = async (req: Request, res: Response) => {
       },
     });
 
+    const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       id: testCaseToUpdate.projectId,
       deletedAt: null,
-      ...commonProjectQuery(req.user.id),
+      ...commonQuery,
     };
 
     const project = await models.Projects.findOne({
@@ -715,10 +711,11 @@ export const deleteTestCase = async (req: Request, res: Response) => {
       );
     }
 
+    const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       id: testCase.projectId,
       deletedAt: null,
-      ...commonProjectQuery(req.user.id),
+      ...commonQuery,
     };
 
     const project = await models.Projects.findOne({
@@ -945,7 +942,7 @@ export const checkImportStatus = async (req: Request, res: Response) => {
 
 export const cleanupOldJobs = async (req: Request, res: Response) => {
   try {
-    return handleSuccess(
+    return await handleSuccess(
       res,
       "Cleanup operation completed",
       {},
@@ -1030,12 +1027,15 @@ export const generateTestCase = async (req: Request, res: Response) => {
       );
     } catch (err: any) {
       const detail = err?.response?.data?.detail;
-      const errorMessage =
-        typeof detail === "string"
-          ? detail
-          : typeof detail?.message === "string"
-          ? detail.message
-          : "Unexpected FastAPI error";
+      let errorMessage;
+
+      if (typeof detail === "string") {
+        errorMessage = detail;
+      } else if (typeof detail?.message === "string") {
+        errorMessage = detail.message;
+      } else {
+        errorMessage = "Unexpected FastAPI error";
+      }
 
       await models.AuditTrail.create({
         actionType: "AITestCaseError",

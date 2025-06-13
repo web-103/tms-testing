@@ -2,9 +2,9 @@ import { Request, Response } from "express";
 import { Op, Sequelize } from "sequelize";
 import models from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, USERTYPES, _statuscode } from "../utils/constant";
+import { CONSTANT, USERTYPES, _statuscode } from "../utils/constant";
 import { CollectionRequest } from "./../interfaces/collection";
-import { checkEnvironmentDuplicate, checkProjectPermission, findCollection, findCollectionEnvironment, findProject } from "./../services/commonQueryServices";
+import { checkEnvironmentDuplicate, checkProjectPermission, findCollection, findProject } from "./../services/commonQueryServices";
 import { CollectionEnvironmentAttributes, CollectionEnvironmentRequest } from "./../interfaces/collectionEnvironment";
 import { createSearchCondition } from "../utils/helper";
 
@@ -293,7 +293,7 @@ export const getCollectionsByProjectId = async (
         ...searchValue,
       };
     }
-    
+
     const collections = await models.Collections.findAll({
       where: whereCondition,
       include: [
@@ -302,7 +302,7 @@ export const getCollectionsByProjectId = async (
           where: { deletedAt: null, isSave: true }, // Optional: filter related records
           required: false,            // LEFT JOIN (true for INNER JOIN)
         },
-      ],   
+      ],
       order: [["name", "ASC"]],
     });
 

@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import {
   CreateTestRunnerResultRequest,
-  createTestRunnerTestCase,
+  CreateTestRunnerTestCase,
   TestRunnerRequest,
   UpdateTestCaseStatusRequest,
 } from "./../interfaces/testRunner";
@@ -94,8 +94,7 @@ export const createTestRunner = async (
     );
     newCollection.uniqueIdentifier = clientIdentify;
     newCollection.save();
-    for (let i = 0; i < testCaseIds.length; i++) {
-      const testCaseId = testCaseIds[i];
+    for (const testCaseId of testCaseIds) {
       await models.TestRunnerTestCase.create({
         testCaseId,
         testRunnerId: newCollection.id,
@@ -104,6 +103,7 @@ export const createTestRunner = async (
         updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
       });
     }
+
     return handleSuccess(
       res,
       "Test Runner created successfully",
@@ -461,7 +461,7 @@ export const getTestRunnerDetails = async (
 };
 
 export const assignTestRunnerTestCases = async (
-  req: Request<{}, {}, createTestRunnerTestCase>,
+  req: Request<{}, {}, CreateTestRunnerTestCase>,
   res: Response
 ) => {
   try {
@@ -1121,14 +1121,15 @@ export const getTestRunnerResultById = async (
     const mappedTestCases = await Promise.all(
       testRunnerTestCases.rows.map(async (tc) => {
         const testCase = tc.toJSON();
-        const testrunnerTestCaseHistory = await models.TestRunnerTestCaseHistory.findAll({
-          where: {
-            testRunnerTestCaseId: tc.id,
-            testRunnerId: +testCase.testRunnerId,
-            testCaseId: testCase.testCaseId,
-            deletedAt: null,
-          },
-        });
+        const testrunnerTestCaseHistory =
+          await models.TestRunnerTestCaseHistory.findAll({
+            where: {
+              testRunnerTestCaseId: tc.id,
+              testRunnerId: +testCase.testRunnerId,
+              testCaseId: testCase.testCaseId,
+              deletedAt: null,
+            },
+          });
         return {
           id: testCase.id,
           testCaseId: testCase.testCaseId,
@@ -1140,7 +1141,7 @@ export const getTestRunnerResultById = async (
           },
           createdAt: testCase.createdAt,
           updatedAt: testCase.updatedAt,
-          testrunnerTestCaseHistory
+          testrunnerTestCaseHistory,
         };
       })
     );

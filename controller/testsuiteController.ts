@@ -6,7 +6,6 @@ import { getPagination, getPaginationData } from "../utils/pagination";
 import {
   createSearchCondition,
   generateOrderBy,
-  sortByUser,
   SortOrder,
 } from "../utils/helper";
 import { _statuscode, CONSTANT, USERTYPES } from "../utils/constant";
@@ -158,7 +157,7 @@ export const listTestSuite = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -329,7 +328,7 @@ export const listTestSuiteDropdown = async (req: Request, res: Response) => {
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
