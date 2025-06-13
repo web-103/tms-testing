@@ -3,11 +3,21 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models";
 import { Sequelize, Op } from "sequelize";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 
 export const getAllAuditTrails = async (req: Request, res: Response) => {
   try {
     const { actionType, search } = req.query;
-
+    if(req.user.userType !== USERTYPES.SUPER_ADMIN){
+      return handleError(
+        res,
+        "Not found",
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Get All Audit Trails"
+      );
+    }
     const actionTypeFilter = Array.isArray(actionType)
       ? actionType
       : actionType
