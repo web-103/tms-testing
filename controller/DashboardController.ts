@@ -59,11 +59,14 @@ async function getSuperAdminDashboard(whereCondition) {
     totalClientAdminsCount,
     totalActivePlanCount,
   ] = await Promise.all([
-    models.Users.count({where: { ...whereCondition, userType: USERTYPES.QA }}),
-    models.Projects.count({where: whereCondition}),
-    models.Users.count({where: { ...whereCondition, userType: USERTYPES.CLIENT_ADMIN }}),
-    models.Plan.count({where: { isActive: true, deletedAt: null },
+    models.Users.count({
+      where: { ...whereCondition, userType: USERTYPES.QA },
     }),
+    models.Projects.count({ where: whereCondition }),
+    models.Users.count({
+      where: { ...whereCondition, userType: USERTYPES.CLIENT_ADMIN },
+    }),
+    models.Plan.count({ where: { isActive: true, deletedAt: null } }),
   ]);
 
   return {
@@ -76,8 +79,8 @@ async function getSuperAdminDashboard(whereCondition) {
 
 async function getClientAdminDashboard(userId) {
   const [totalProjectsCount, totalQAUsersCount] = await Promise.all([
-    models.Projects.count({where: { createdBy: userId, deletedAt: null }}),
-    models.Users.count({where: { client_id: userId, deletedAt: null }}),
+    models.Projects.count({ where: { createdBy: userId, deletedAt: null } }),
+    models.Users.count({ where: { client_id: userId, deletedAt: null } }),
   ]);
 
   return {
@@ -97,7 +100,8 @@ export const getDashboardProjectCounts = async (
     const [moduleQaCount] = await Promise.all([
       await models.Modules.count({
         where: {
-          deletedAt: null, projectId: projectId
+          deletedAt: null,
+          projectId: projectId,
         },
         include: [
           {
@@ -106,7 +110,7 @@ export const getDashboardProjectCounts = async (
             where: {
               id: projectId,
               deletedAt: null,
-              ...projectAccessCondition
+              ...projectAccessCondition,
             },
             required: true,
             attributes: [],
@@ -114,7 +118,6 @@ export const getDashboardProjectCounts = async (
         ],
       }),
     ]);
-
 
     let totalQAUsersCount = 0;
 
@@ -175,7 +178,7 @@ export const getDashboardProjectCounts = async (
           where: {
             id: projectId,
             deletedAt: null,
-            ...projectAccessCondition
+            ...projectAccessCondition,
           },
           required: true,
           attributes: [],
@@ -201,7 +204,7 @@ export const getDashboardProjectCounts = async (
               where: {
                 id: projectId,
                 deletedAt: null,
-                ...projectAccessCondition
+                ...projectAccessCondition,
               },
               required: true,
               attributes: [],
@@ -233,60 +236,59 @@ export const getDashboardProjectCounts = async (
     });
 
     let notRunTestcase = 0;
-    let latestRun = testRunnerResults[0]; 
+    let latestRun = testRunnerResults[0];
 
     if (latestRun) {
-      notRunTestcase = latestRun.totalTestCase - (
-        (latestRun.passTestCase || 0) +
-        (latestRun.failedTestCase || 0) +
-        (latestRun.blockedTestCase || 0) +
-        (latestRun.skippedTestCase || 0)
-      );
+      notRunTestcase =
+        latestRun.totalTestCase -
+        ((latestRun.passTestCase || 0) +
+          (latestRun.failedTestCase || 0) +
+          (latestRun.blockedTestCase || 0) +
+          (latestRun.skippedTestCase || 0));
     }
-  return handleSuccess(
-    res,
-    "Dashboard fetched successfully",
-    {
-      totalModuleCount: Number(moduleQaCount || 0),
-      totalAssignedQacount: Number(totalQAUsersCount || 0),
-      testCaseManualCount: Number(testcasemanualcount || 0),
-      testCaseAiCount: Number(testcaseaicount || 0),
-      totalApiCount: Number(totalApiCount || 0),
-      testcaseimportedcount: Number(testcaseimportedcount || 0),
+    return handleSuccess(
+      res,
+      "Dashboard fetched successfully",
+      {
+        totalModuleCount: Number(moduleQaCount || 0),
+        totalAssignedQacount: Number(totalQAUsersCount || 0),
+        testCaseManualCount: Number(testcasemanualcount || 0),
+        testCaseAiCount: Number(testcaseaicount || 0),
+        totalApiCount: Number(totalApiCount || 0),
+        testcaseimportedcount: Number(testcaseimportedcount || 0),
 
-      // Most recent test run stats (latest run)
-      passTestCase: Number(latestRun?.passTestCase || 0),
-      blockedTestCase: Number(latestRun?.blockedTestCase || 0),
-      failTestCase: Number(latestRun?.failedTestCase || 0),
-      skipTestCase: Number(latestRun?.skippedTestCase || 0),
-      notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase,
+        // Most recent test run stats (latest run)
+        passTestCase: Number(latestRun?.passTestCase || 0),
+        blockedTestCase: Number(latestRun?.blockedTestCase || 0),
+        failTestCase: Number(latestRun?.failedTestCase || 0),
+        skipTestCase: Number(latestRun?.skippedTestCase || 0),
+        notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase,
 
-      // Send latest 5 test runs with notRunTestcase
-      recentTestRuns: testRunnerResults.map(run => {
-        const notRun = (run.totalTestCase || 0) - (
-          (run.passTestCase || 0) +
-          (run.failedTestCase || 0) +
-          (run.blockedTestCase || 0) +
-          (run.skippedTestCase || 0)
-        );
+        // Send latest 5 test runs with notRunTestcase
+        recentTestRuns: testRunnerResults.map((run) => {
+          const notRun =
+            (run.totalTestCase || 0) -
+            ((run.passTestCase || 0) +
+              (run.failedTestCase || 0) +
+              (run.blockedTestCase || 0) +
+              (run.skippedTestCase || 0));
 
-        return {
-          id: run.id,
-          createdAt: run.createdAt,
-          totalTestCase: run.totalTestCase,
-          passTestCase: run.passTestCase,
-          failedTestCase: run.failedTestCase,
-          blockedTestCase: run.blockedTestCase,
-          skippedTestCase: run.skippedTestCase,
-          notRunTestcase: notRun < 0 ? 0 : notRun,
-        };
-      })
-    },
-    {},
-    _statuscode.SUCCESS,
-    "Get Dashboard Counts"
-  );
-
+          return {
+            id: run.uniqueIdentifier,
+            createdAt: run.createdAt,
+            totalTestCase: run.totalTestCase,
+            passTestCase: run.passTestCase,
+            failedTestCase: run.failedTestCase,
+            blockedTestCase: run.blockedTestCase,
+            skippedTestCase: run.skippedTestCase,
+            notRunTestcase: notRun < 0 ? 0 : notRun,
+          };
+        }),
+      },
+      {},
+      _statuscode.SUCCESS,
+      "Get Dashboard Counts"
+    );
   } catch (error) {
     return handleError(
       res,
