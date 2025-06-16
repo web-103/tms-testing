@@ -274,7 +274,7 @@ export const getDashboardProjectCounts = async (
               (run.skippedTestCase || 0));
 
           return {
-            id: run.id,
+            id: run.uniqueIdentifier,
             createdAt: run.createdAt,
             totalTestCase: run.totalTestCase,
             passTestCase: run.passTestCase,
