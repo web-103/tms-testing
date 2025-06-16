@@ -1103,7 +1103,7 @@ export const getTestRunnerResultById = async (
         include: [
           {
             model: models.TestCase,
-            attributes: ["id", "title", "description"],
+            attributes: ["id", "title", "description", "testCaseIdentifier"],
           },
         ],
         order: [["createdAt", "DESC"]],
@@ -1138,6 +1138,7 @@ export const getTestRunnerResultById = async (
             id: testCase.TestCaseModel.id,
             title: testCase.TestCaseModel.title,
             description: testCase.TestCaseModel.description,
+            testCaseIdentifier: testCase.TestCaseModel.testCaseIdentifier,
           },
           createdAt: testCase.createdAt,
           updatedAt: testCase.updatedAt,
