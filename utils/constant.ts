@@ -191,6 +191,7 @@ export const CONSTANT = {
     FILE_PROCESS_FAILED: "File processing failed",
     ONLY_CSV_FILE: "Only CSV files are allowed.",
     ALLOWED_FILE_TYPES: ["image/jpeg", "image/png", "video/mp4", "video/webm"],
+    FILE_SIZE_LIMIT: 100 * 1024 * 1024, // 100 MB
   },
   TAGS: {
     TAG_ALREADY_EXISTS: "Tag already exists.",

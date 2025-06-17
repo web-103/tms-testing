@@ -25,11 +25,11 @@ import { UploadedFile } from "express-fileupload";
 import axios from "axios";
 import { commonProjectQuery } from "./../services/commonQueryServices";
 import { _upload, s3Instance } from "../utils/fileUpload";
+import { TestCaseWhereCondition } from "../interfaces/testCase";
 
 declare global {
   namespace Express {
     interface Request {
-      file?: Multer.File;
       files?: { [fieldname: string]: Multer.File[] };
     }
   }
@@ -37,7 +37,7 @@ declare global {
 
 export const handleTestCaseAttachments = async (
   files: UploadedFile | UploadedFile[] | undefined,
-  testCaseId: number,
+  testCaseId: number
 ) => {
   if (!files) return;
 
@@ -49,7 +49,7 @@ export const handleTestCaseAttachments = async (
   }
 
   const allowedTypes = CONSTANT.TEST_CASE.ALLOWED_FILE_TYPES;
-  const maxSize = 100 * 1024 * 1024;
+  const maxSize = CONSTANT.TEST_CASE.FILE_SIZE_LIMIT;
 
   for (const file of fileArray) {
     if (!allowedTypes.includes(file.mimetype)) continue;
@@ -71,7 +71,12 @@ export const handleTestCaseAttachments = async (
 export const createTestCase = async (req: Request, res: Response) => {
   try {
     const body: TestCaseRequest = req.body;
-    const files = req.files?.attachments;
+    let files: UploadedFile | UploadedFile[] | undefined;
+    if (req.files && "attachments" in req.files) {
+      files = (req.files as any).attachments;
+    } else {
+      files = undefined;
+    }
 
     const normalizedName = body.title.toLowerCase();
 
@@ -82,6 +87,17 @@ export const createTestCase = async (req: Request, res: Response) => {
       },
       include: [{ model: models.Projects, as: "project" }],
     });
+
+    if (!existingModule) {
+      return handleError(
+        res,
+        CONSTANT.MODULE.MODULE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Create Test Case"
+      );
+    }
 
     const isTestcaseExist = await models.TestCase.findOne({
       where: {
@@ -101,17 +117,6 @@ export const createTestCase = async (req: Request, res: Response) => {
         req.body,
         {},
         _statuscode.BAD_REQUEST,
-        "Create Test Case"
-      );
-    }
-
-    if (!existingModule) {
-      return handleError(
-        res,
-        CONSTANT.MODULE.MODULE_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.NOT_FOUND,
         "Create Test Case"
       );
     }
@@ -216,7 +221,8 @@ export const listTestCases = async (
       sortorder,
       projectId,
       module,
-      status
+      status,
+      type,
     } = req.query;
 
     const commonQuery = await commonProjectQuery(req.user.id);
@@ -243,7 +249,7 @@ export const listTestCases = async (
 
     const { limit, offset } = getPagination(page, size);
 
-    const whereCondition: any = {
+    const whereCondition: TestCaseWhereCondition = {
       deletedAt: null,
       "$projects.deleted_at$": null,
     };
@@ -251,12 +257,17 @@ export const listTestCases = async (
     if (status != undefined) {
       whereCondition.status = status;
     }
+
     if (projectId) {
       whereCondition.projectId = projectId;
     }
 
     if (module) {
       whereCondition.moduleId = +module;
+    }
+
+    if (type) {
+      whereCondition.testCaseType = type;
     }
 
     if (typeof search === "string" && search !== "") {
@@ -336,7 +347,7 @@ export const listTestCasesWithProjectId = async (
   try {
     const { page, size } = req.query;
     const { limit, offset } = getPagination(page, size);
-    const whereCondition: any = {
+    const whereCondition: TestCaseWhereCondition = {
       deletedAt: null,
       projectId: +req.params.projectId,
     };
@@ -388,13 +399,13 @@ export const listTestCasesManage = async (
 
     const { limit, offset } = getPagination(page, size);
 
-    const whereCondition: any = {
+    const whereCondition: TestCaseWhereCondition = {
       deletedAt: null,
-      projectId: projectId,
+      projectId,
     };
 
     if (module) {
-      whereCondition.moduleId = module;
+      whereCondition.moduleId = +module;
     }
 
     whereCondition.testCaseType = isAi === "true" ? "AI" : "MANUAL";
@@ -432,6 +443,14 @@ export const listTestCasesManage = async (
     );
   } catch (error) {
     console.error("Error fetching test cases:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Test Cases"
+    );
   }
 };
 
@@ -536,6 +555,17 @@ export const updateTestCase = async (req: Request, res: Response) => {
       },
     });
 
+    if (!testCaseToUpdate) {
+      return handleError(
+        res,
+        CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Test Case"
+      );
+    }
+
     const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       id: testCaseToUpdate.projectId,
@@ -546,13 +576,14 @@ export const updateTestCase = async (req: Request, res: Response) => {
     const project = await models.Projects.findOne({
       where: whereCondition,
     });
-    if (!testCaseToUpdate || !project) {
+
+    if (!project) {
       return handleError(
         res,
-        CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
-        _statuscode.NOT_FOUND,
+        _statuscode.FORBIDDEN,
         "Update Test Case"
       );
     }
@@ -592,15 +623,17 @@ export const updateTestCase = async (req: Request, res: Response) => {
       }
     }
 
-    const [affectedCount, [updatedTestCase]] = await models.TestCase.update(
+    const [affectedCount, updatedRows] = await models.TestCase.update(
       { ...body, updatedAt: new Date() },
       {
         where: { id: +id, deletedAt: null },
         returning: true,
       }
     );
+    const updatedTestCase =
+      updatedRows && updatedRows.length > 0 ? updatedRows[0] : undefined;
 
-    if (affectedCount === 0) {
+    if (affectedCount === 0 || !updatedTestCase) {
       return handleError(
         res,
         CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
@@ -610,7 +643,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
         "Update Test Case"
       );
     }
-    
+
     await handleTestCaseAttachments(files, updatedTestCase.id);
 
     return handleSuccess(
@@ -640,20 +673,11 @@ export const deleteTestCaseAttachment = async (req: Request, res: Response) => {
 
     const image = await models.TestCaseImage.findOne({
       where: {
-        id: imageId,
-        testCaseId,
+        id: +imageId,
+        testCaseId: +testCaseId,
         deletedAt: null,
       },
     });
-
-    const s3Key = `${process.env.AWS_STORAGE_KEY}/${image.name}`;
-
-    await s3Instance
-      .deleteObject({
-        Bucket: process.env.BUCKET_NAME as string,
-        Key: s3Key,
-      })
-      .promise();
 
     if (!image) {
       return handleError(
@@ -666,16 +690,37 @@ export const deleteTestCaseAttachment = async (req: Request, res: Response) => {
       );
     }
 
-    await image.update({ deletedAt: new Date() });
+    const s3Key = `${process.env.AWS_STORAGE_KEY}/${image.name}`;
 
-    return handleSuccess(
-      res,
-      "Attachment deleted successfully.",
-      {},
-      {},
-      _statuscode.SUCCESS,
-      "Delete Test Case Attachment"
-    );
+    try {
+      await s3Instance
+        .deleteObject({
+          Bucket: process.env.BUCKET_NAME,
+          Key: s3Key,
+        })
+        .promise();
+
+      await image.update({ deletedAt: new Date() });
+
+      return handleSuccess(
+        res,
+        "Attachment deleted successfully.",
+        {},
+        {},
+        _statuscode.SUCCESS,
+        "Delete Test Case Attachment"
+      );
+    } catch (s3Error) {
+      console.error("S3 deletion failed:", s3Error);
+      return handleError(
+        res,
+        "Failed to delete attachment from storage. Please try again.",
+        {},
+        {},
+        _statuscode.SERVER_ERROR,
+        "Delete Test Case Attachment"
+      );
+    }
   } catch (error) {
     console.error("Error in Delete Test Case Attachment:", error);
     return handleError(
@@ -804,7 +849,7 @@ export const importTestCasesFromCSV = [
       return;
     }
 
-    (req as any).uploadedFile = file;
+    (req as Request & { uploadedFile?: UploadedFile }).uploadedFile = file;
     next();
   },
 
@@ -963,10 +1008,6 @@ export const cleanupOldJobs = async (req: Request, res: Response) => {
     );
   }
 };
-
-function simpleUniqueId() {
-  return `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
-}
 
 export const generateTestCase = async (req: Request, res: Response) => {
   try {

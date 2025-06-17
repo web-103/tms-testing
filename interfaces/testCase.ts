@@ -51,3 +51,8 @@ export class TestCaseModel
   updatedAt: Date | null;
   status: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked" | "Skipped";
 }
+
+export interface TestCaseWhereCondition {
+  deletedAt?: null;
+  [key: string]: any;
+}
