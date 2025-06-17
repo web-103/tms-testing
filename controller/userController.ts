@@ -739,11 +739,15 @@ export const getAllUsers = async (
     const whereCondition: any = { deletedAt: null };
 
     // Handle userType filtering
-    const types = Array.isArray(userType)
-      ? userType
-      : typeof userType === "string"
-      ? userType.split(",")
-      : [];
+    let types: string[] = [];
+
+    if (Array.isArray(userType)) {
+      types = userType;
+    } else if (typeof userType === "string") {
+      types = userType.split(",");
+    }
+
+      
     whereCondition.userType = types.length
       ? { [Op.in]: types }
       : USERTYPES.CLIENT_ADMIN;

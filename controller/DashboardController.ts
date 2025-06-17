@@ -94,7 +94,18 @@ export const getDashboardProjectCounts = async (
   res: Response
 ) => {
   const projectId = req.params.id;
-  // const projectAccessCondition = await commonProjectQuery(req.user.id);
+   const baseProjectCondition: any = {
+      id: projectId,
+      deletedAt: null,
+    };
+
+  const projectWhereCondition = { ...baseProjectCondition };
+  const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
+
+  if (!isSuperAdmin) {
+    const projectAccessCondition = await commonProjectQuery(req.user.id);
+    Object.assign(projectWhereCondition, projectAccessCondition);
+  }
 
   try {
     const [moduleQaCount] = await Promise.all([
@@ -107,11 +118,7 @@ export const getDashboardProjectCounts = async (
           {
             model: models.Projects,
             as: "project",
-            where: {
-              id: projectId,
-              deletedAt: null,
-              // ...projectAccessCondition,
-            },
+            where: projectWhereCondition,
             required: true,
             attributes: [],
           },
@@ -175,11 +182,7 @@ export const getDashboardProjectCounts = async (
         {
           model: models.Projects,
           as: "projects",
-          where: {
-            id: projectId,
-            deletedAt: null,
-            // ...projectAccessCondition,
-          },
+          where: projectWhereCondition,
           required: true,
           attributes: [],
         },
@@ -201,11 +204,7 @@ export const getDashboardProjectCounts = async (
           include: [
             {
               model: models.Projects,
-              where: {
-                id: projectId,
-                deletedAt: null,
-                // ...projectAccessCondition,
-              },
+              where: projectWhereCondition,
               required: true,
               attributes: [],
             },
