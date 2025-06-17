@@ -17,6 +17,7 @@ export const createApiRequest = async (
   req: Request<{}, {}, ApiRequestAttributes>,
   res: Response
 ) => {
+  let insertedId;
   try {
     const {
       name,
@@ -59,7 +60,7 @@ export const createApiRequest = async (
       script
     });
 
-    const insertedId = newApiRequest.id;
+    insertedId = newApiRequest.id;
     let filePath = "";
     let startTime;
     let endTime;
@@ -109,7 +110,7 @@ export const createApiRequest = async (
               : req.body.body;
 
           for (const key in parsedBody) {
-            if (Object.prototype.hasOwnProperty.call(parsedBody, key)) {
+            if (Object.hasOwn(parsedBody, key)) {
               form.append(key, parsedBody[key]);
             }
           }
@@ -163,13 +164,15 @@ export const createApiRequest = async (
         ""
       );
     } catch (err: any) {
-      fs.unlink(filePath, (err) => {
-        if (err) {
-          console.error("Failed to delete file:", filePath, err);
-        } else {
-          console.log("Deleted temp file:", filePath);
-        }
-      });
+      if (filePath) {
+        fs.unlink(filePath, (err) => {
+          if (err) {
+            console.error("Failed to delete file:", filePath, err);
+          } else {
+            console.log("Deleted temp file:", filePath);
+          }
+        });
+      }
       const responseTimeMs = endTime - startTime;
       const responseDataSize = Buffer.byteLength(
         JSON.stringify(err.response.data.response || err.response.data),
@@ -202,7 +205,13 @@ export const createApiRequest = async (
   } catch (err: any) {
     return handleErrorAPIRunner(
       res,
-      `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
+      {
+        status: _statuscode.ERROR,
+        message: `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
+        data:{
+          api_send_requestId: insertedId ?? null,
+        }
+      },
       req.body,
       {},
       _statuscode.ERROR,

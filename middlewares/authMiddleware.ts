@@ -4,7 +4,6 @@ import { _error, handleError } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
 import { CONSTANT, MIDDLEWARE, USERTYPES } from "../utils/constant";
 import models from "../models/index";
-import { Op } from "sequelize";
 import { UserTypes } from "../interfaces/users";
 
 // Extend Express Request interface to include `user`
@@ -29,10 +28,7 @@ export const authenticate = () => {
     try {
       // Extract bearer token
       const authHeader = req.headers.authorization;
-      const token =
-        authHeader && authHeader.startsWith("Bearer ")
-          ? authHeader.split(" ")[1]
-          : null;
+      const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
 
       if (!token) {
         return handleError(

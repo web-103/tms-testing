@@ -94,7 +94,7 @@ export const getDashboardProjectCounts = async (
   res: Response
 ) => {
   const projectId = req.params.id;
-  const projectAccessCondition = await commonProjectQuery(req.user.id);
+  // const projectAccessCondition = await commonProjectQuery(req.user.id);
 
   try {
     const [moduleQaCount] = await Promise.all([
@@ -110,7 +110,7 @@ export const getDashboardProjectCounts = async (
             where: {
               id: projectId,
               deletedAt: null,
-              ...projectAccessCondition,
+              // ...projectAccessCondition,
             },
             required: true,
             attributes: [],
@@ -178,7 +178,7 @@ export const getDashboardProjectCounts = async (
           where: {
             id: projectId,
             deletedAt: null,
-            ...projectAccessCondition,
+            // ...projectAccessCondition,
           },
           required: true,
           attributes: [],
@@ -204,7 +204,7 @@ export const getDashboardProjectCounts = async (
               where: {
                 id: projectId,
                 deletedAt: null,
-                ...projectAccessCondition,
+                // ...projectAccessCondition,
               },
               required: true,
               attributes: [],
