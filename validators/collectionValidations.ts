@@ -144,9 +144,17 @@ const updateApiRequestSchema = Joi.object({
             "string.uri": "Must be a valid absolute URL",
             "any.required": "URL is required",
         }),
-    headers: Joi.object().unknown(true).optional().messages({
-        "object.base": "Headers must be an object",
-    }),
+    headers: Joi.alternatives()
+        .try(
+            Joi.object().unknown(true),
+            Joi.string()
+        )
+        .optional()
+        .messages({
+            "alternatives.match": "Headers must be either an object or a string",
+            "object.base": "Headers must be an object",
+            "string.base": "Headers must be a string"
+        }),
     body: Joi.alternatives()
         .try(Joi.object(), Joi.string().allow("").optional())
         .optional()
