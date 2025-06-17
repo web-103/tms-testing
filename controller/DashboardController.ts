@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
-import { Op } from "sequelize";
+import { Op, WhereOptions  } from "sequelize";
 import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
 import { commonProjectQuery } from "./../services/commonQueryServices";
 
@@ -94,7 +94,7 @@ export const getDashboardProjectCounts = async (
   res: Response
 ) => {
   const projectId = req.params.id;
-   const baseProjectCondition: any = {
+   const baseProjectCondition: WhereOptions  = {
       id: projectId,
       deletedAt: null,
     };
