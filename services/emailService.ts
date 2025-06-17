@@ -3,7 +3,6 @@ import * as ejs from "ejs";
 import * as path from "path";
 import { generateRandomToken } from "../utils/helper";
 import { mails, mailsSubject } from "./emailTemplate";
-import { USERTYPES } from "../utils/constant";
 
 interface EmailResponse {
   status: number;

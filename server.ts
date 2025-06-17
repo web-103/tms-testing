@@ -7,7 +7,6 @@ import path from "path";
 import nodemailer from "nodemailer";
 import http from "http";
 import fileUpload from "express-fileupload";
-import { Server as IOServer } from "socket.io";
 
 import apiRouter from "./routes";
 import { rateLimiterMiddleware } from "./middlewares/rateLimitMiddleware";

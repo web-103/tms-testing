@@ -1,5 +1,4 @@
 import Joi from "joi";
-import tags from "models/tags";
 
 export const globalTestCaseValidationSchema = {
   acceptance_criteria: Joi.string().required().messages({

@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { col, fn, Op, Sequelize, where } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode } from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode , USERTYPES} from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import { ModuleRequest, UpdateModuleRequest } from "../types/module";
@@ -160,10 +160,19 @@ export const listModule = async (
     }
 
     const commonQuery = await commonProjectQuery(req.user.id);
-    const projectWhereCondition = {
-      deletedAt: null,
-      ...commonQuery,
-    };
+
+    let projectWhereCondition;
+
+    if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+      projectWhereCondition = {
+        deletedAt: null,
+        ...commonQuery,
+      };
+    } else {
+      projectWhereCondition = {
+        deletedAt: null,
+      };
+    }
 
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
@@ -522,12 +531,22 @@ export const getModule = async (
   try {
     const { id } = req.params;
 
-    const commonQuery = await commonProjectQuery(req.user.id);
-    const whereCondition = {
-      deletedAt: null,
-      ...commonQuery,
-    };
+      const commonQuery = await commonProjectQuery(req.user.id);
 
+      let whereCondition;
+
+      if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+        whereCondition = {
+          deletedAt: null,
+          ...commonQuery,
+        };
+      } else {
+        whereCondition = {
+          deletedAt: null,
+        };
+      }
+
+    
     const module = await models.Modules.findOne({
       where: {
         id,
@@ -557,6 +576,9 @@ export const getModule = async (
           model: models.TestCase,
           as: "testCases",
           required: false,
+          where: {
+            deletedAt: null,
+          }
         },
       ],
     });
