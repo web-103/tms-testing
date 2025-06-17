@@ -1,11 +1,10 @@
 import { Request, Response } from "express";
 import {
-  CreateTestRunnerResultRequest,
   CreateTestRunnerTestCase,
   TestRunnerRequest,
   UpdateTestCaseStatusRequest,
 } from "./../interfaces/testRunner";
-import { Op, Sequelize } from "sequelize";
+import { Op, Sequelize, WhereOptions } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
 import {
   _statuscode,
@@ -407,6 +406,17 @@ export const getTestRunnerDetails = async (
         {
           model: models.TestRunnerTestCase,
           attributes: ["testCaseId"],
+          where: {
+            deletedAt:null
+          },
+          include: [
+        {
+          model: models.TestCase,
+          where: {
+            deletedAt: null,
+          },
+        },
+      ],
         },
         {
           model: models.Users,
@@ -573,6 +583,9 @@ export const getTestRunnerWithTestCases = async (
         {
           model: models.TestCase,
           attributes: ["id", "testCaseIdentifier"],
+          where:{
+            deletedAt: null
+          }
         },
         {
           model: models.TestRunnerTestCaseHistory,
@@ -749,7 +762,17 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
         testRunnerId,
         deletedAt: null,
       },
-    });
+      include: [
+        {
+          model: models.TestCase,
+          where: {
+            deletedAt: null,
+          },
+          required: true,
+        }
+      ]
+      })
+
 
     const pass = await models.TestRunnerTestCase.count({
       where: {
@@ -877,6 +900,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
       failedTestCase: fail,
       blockedTestCase: blocked,
       skippedTestCase: skipped,
+      notRunTestcase: notRunTestcase,
       createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
       updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
     });
@@ -914,6 +938,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
           authHeader
         );
 
+        result.notRunTestCase = notRunTestcase
         const body = buildJiraRichBody(
           projectDetails.name,
           result,
@@ -962,9 +987,12 @@ export const getTestRunnerResult = async (
     const { projectId } = req.params;
     const { page, size, search } = req.query;
     const { limit, offset } = getPagination(+page, +size);
-    // Validate input
 
-    let whereCondition = { projectId: +projectId, deletedAt: null };
+    let whereCondition: WhereOptions = {
+      projectId: +projectId,
+      deletedAt: null,
+    };
+
     let testRunnerInclude: any = {
       model: models.TestRunner,
       attributes: ["id", "name", "uniqueIdentifier"],
@@ -972,10 +1000,13 @@ export const getTestRunnerResult = async (
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchLower = `%${search.toLowerCase()}%`;
-      testRunnerInclude.where = {
+
+      whereCondition = {
+        ...whereCondition,
         [Op.or]: [
-          { name: { [Op.iLike]: searchLower } },
-          { uniqueIdentifier: { [Op.iLike]: searchLower } },
+          { uniqueIdentifier: { [Op.iLike]: searchLower } }, // on TestRunnerResult
+          { "$TestRunnerModel.name$": { [Op.iLike]: searchLower } }, // on TestRunner
+          { "$TestRunnerResultModel.unique_identifier$": { [Op.iLike]: searchLower } },
         ],
       };
     }

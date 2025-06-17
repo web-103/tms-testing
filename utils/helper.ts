@@ -1,13 +1,14 @@
 import { randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { Op, Sequelize } from "sequelize";
+import { col, fn, where, Op, Sequelize } from "sequelize";
 import { IUser as IUserNew } from "../interfaces/users";
 import { CONSTANT, USERTYPES } from "./constant";
 import axios from "axios";
 import PDFDocument from "pdfkit";
 import FormData from "form-data";
 import { TestResult } from "../types/jira";
+import models from "../models/index";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -315,6 +316,10 @@ export const buildJiraRichBody = (
       type: "paragraph",
       content: [{ text: `👤 Executed By: ${email}`, type: "text" }],
     },
+        {
+      type: "paragraph",
+      content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }],
+    },
     {
       type: "paragraph",
       content: [{ text: `✅ Passed: ${result.passTestCase}`, type: "text" }],
@@ -338,14 +343,10 @@ export const buildJiraRichBody = (
         { text: `🔄 Skipped: ${result.skippedTestCase  ?? 0}`, type: "text" },
       ],
     },
-    {
-      type: "paragraph",
-      content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }],
-    },
       {
         type: "paragraph",
-        content: [{ text: `⏸️ Not Run Test Case: ${result.notRunTestCase ?? 0}`, type: "text" }
-],
+        content: [{ text: `⏸️ Not Run: ${result.notRunTestCase ?? 0}`, type: "text" }
+      ],
       },
     {
       type: "paragraph",
@@ -426,7 +427,9 @@ export const generateTestRunnerPdf = async (
 
     doc.on("data", (chunk) => buffers.push(chunk));
     doc.on("end", () => resolve(Buffer.concat(buffers)));
-    doc.on("error", (err) => reject(err));
+    doc.on("error", (err) => {
+      reject(err instanceof Error ? err : new Error(String(err)));
+    });
 
     const addColoredRect = (x: number, y: number, width: number, height: number, color: string) => {
       doc.rect(x, y, width, height).fill(color);
@@ -590,4 +593,17 @@ export const uploadPdfToJira = async (
   );
 
   return res.data?.[0]?.content;
+};
+
+
+export const checkIfProjectExists = async (userId: string, name: string) => {
+  return models.Projects.findOne({
+    where: {
+      [Op.and]: [
+        where(fn("lower", col("name")), name.toLowerCase()),
+        { deletedAt: null },
+        { createdBy: userId },
+      ],
+    },
+  });
 };

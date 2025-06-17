@@ -22,7 +22,7 @@
     "noUnusedParameters": false,
     "strictNullChecks": false,
     "sourceMap": true,
-    "lib": ["es7", "dom", "esnext.asynciterable", "es2017.object", "es2020"],
+    "lib": ["es7", "dom", "esnext.asynciterable", "es2017.object", "es2020","es2022"],
     "skipLibCheck": true,
     // "types": ["node"],
     "typeRoots": ["./types"],

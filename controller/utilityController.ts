@@ -3,7 +3,7 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
 import models from "../models";
 import { Sequelize, Op } from "sequelize";
-import { CONSTANT, USERTYPES } from "../utils/constant";
+import {USERTYPES } from "../utils/constant";
 
 export const getAllAuditTrails = async (req: Request, res: Response) => {
   try {
@@ -18,12 +18,14 @@ export const getAllAuditTrails = async (req: Request, res: Response) => {
         "Get All Audit Trails"
       );
     }
-    const actionTypeFilter = Array.isArray(actionType)
-      ? actionType
-      : actionType
-        ? [actionType]
-        : null;
+    let actionTypeFilter = null;
 
+    if (Array.isArray(actionType)) {
+      actionTypeFilter = actionType;
+    } else if (actionType) {      
+      actionTypeFilter = [actionType];
+    }
+    
     const whereClause: any = {
       deletedAt: null,
       ...(actionTypeFilter && {
