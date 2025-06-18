@@ -13,17 +13,18 @@ import {
   deleteTestCaseAttachment,
   listTestCasesManage,
   listTestCasesWithProjectId,
-  acceptanceTestCase
+  acceptanceTestCase,
 } from "../controller/testCaseController";
 import {
   createTestCaseSchema,
   updateTestCaseSchema,
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
-  acceptanceTestCaseSchema
+  acceptanceTestCaseSchema,
 } from "../validators/index";
 const router = Router();
 
+// API 13.1
 router.post(
   "/create-test-case",
   authenticate(),
@@ -31,12 +32,16 @@ router.post(
   createTestCase
 );
 
+// API 13.2
 router.get("/list", authenticate(), listTestCases);
 
+// API 13.3
 router.get("/list/:projectId", authenticate(), listTestCasesWithProjectId);
 
+// API 13.4
 router.get("/list/manage", authenticate(), listTestCasesManage);
 
+// API 13.5
 router.put(
   "/update-test-case/:id",
   authenticate(),
@@ -44,12 +49,16 @@ router.put(
   updateTestCase
 );
 
+// API 13.6
 router.delete("/delete-test-case/:id", authenticate(), deleteTestCase);
 
+// API 13.7
 router.get("/:id", authenticate(), viewTestCase);
 
+// API 13.8
 router.post("/import", authenticate(), importTestCasesFromCSV);
 
+// API 13.9
 router.post(
   "/generate-test-case",
   authenticate(),
@@ -57,6 +66,7 @@ router.post(
   generateTestCase
 );
 
+// API 13.10
 router.post(
   "/refine-acceptance-criteria",
   authenticate(),
@@ -64,6 +74,7 @@ router.post(
   acceptanceTestCase
 );
 
+// API 13.11
 router.post(
   "/save-ai-generated-test-case",
   authenticate(),
@@ -71,6 +82,7 @@ router.post(
   saveGeneratedTestCase
 );
 
+// API 13.12
 router.delete(
   "/:testCaseId/delete-attachment/:imageId",
   authenticate(),
