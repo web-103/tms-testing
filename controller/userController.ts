@@ -31,6 +31,7 @@ import axios from "axios";
 import { Op, Sequelize } from "sequelize";
 import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
+import { UserModel } from "../interfaces/users";
 
 /**
  * Create a new user with:
@@ -736,7 +737,7 @@ export const getAllUsers = async (
     } = req.query;
 
     const { limit, offset } = getPagination(+page, +size);
-    const whereCondition: any = { deletedAt: null };
+    const whereCondition = { deletedAt: null };
 
     // Handle filters in one place
     handleFilters(req, whereCondition, { userType, search, clientId });
@@ -1990,7 +1991,7 @@ export const deleteJiraIntegration = async (req: Request, res: Response) => {
   }
 };
 
-function handleFilters(req: any, whereCondition: any, filters: { userType: any, search: any, clientId: any }) {
+function handleFilters(req, whereCondition, filters: { userType: string, search: string, clientId: string }) {
     let userTypeArray: string[] = [];
 
     if (Array.isArray(filters.userType)) {
@@ -2032,7 +2033,7 @@ function handleFilters(req: any, whereCondition: any, filters: { userType: any, 
   }
 }
 
-async function handleProjectFilter(projectId: any, whereCondition: any, res: Response, page: any, limit: any) {
+async function handleProjectFilter(projectId: string, whereCondition, res: Response, page: number, limit: number) {
   const project = await models.Projects.findOne({
     where: { id: projectId, deletedAt: null },
     attributes: ["assignUser"],
@@ -2065,7 +2066,7 @@ async function handleProjectFilter(projectId: any, whereCondition: any, res: Res
   return null;
 }
 
-async function enrichUsers(users: any[]) {
+async function enrichUsers(users: UserModel[]) {
   return Promise.all(
     users.map(async (user) => {
       const [qaUserCount, projectCount, projects] = await Promise.all([
