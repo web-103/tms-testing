@@ -162,11 +162,13 @@ export const authorize = () => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (!req.user) {
-        return _error(
-          res,
-          MIDDLEWARE.UNAUTHORIZED,
-          _statuscode.UNAUTHORIZED,
-          {}
+        return handleError(
+        res,
+        MIDDLEWARE.UNAUTHORIZED,
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        MIDDLEWARE.UNAUTHORIZED
         );
       }
 
@@ -182,11 +184,13 @@ export const authorize = () => {
       next();
     } catch (err) {
       console.error("Authorization error:", err);
-      return _error(
+      return handleError(
         res,
         MIDDLEWARE.AUTHORIZATION_ERROR,
-        _statuscode.INTERNAL_SERVER_ERROR,
-        {}
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        MIDDLEWARE.AUTHORIZATION_ERROR
       );
     }
   };

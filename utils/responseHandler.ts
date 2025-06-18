@@ -1,14 +1,9 @@
+import { ErrorData } from "../interfaces/common";
 import { _statuscode } from "./helper";
-
-interface ResponseObject {
-  status: any;
-  data: any;
-  message: string;
-  options?: any;
-}
+import { Response } from "express";
 
 export const _success = (
-  res: ResponseObject | any,
+  res: Response,
   message: any = "Data Fetched Successfully.",
   status: number = _statuscode.SUCCESS,
   data: any = {},
@@ -19,9 +14,6 @@ export const _success = (
     data,
     options,
   };
-
-  res.data = response;
-
   return res.status(status).json({
     status,
     success: true,
@@ -30,7 +22,7 @@ export const _success = (
 };
 
 export const _error = (
-  res: ResponseObject | any,
+  res: Response,
   message: string | object = "Internal Server Error",
   status: number = _statuscode.SERVER_ERROR,
   data: object = {}
@@ -39,7 +31,6 @@ export const _error = (
     ...(typeof message === "object" ? message : { message }),
     data: data,
   };
-  res.data = response;
   return res.status(status).json({ status: status, success: false, response });
 };
 
@@ -51,8 +42,8 @@ export const _error = (
  * @return {Object} - Error response with corresponding message
  */
 export const handleErrorAPIRunner = async (
-  res: Response | any,
-  errorKey: string | any,
+  res: Response,
+  error: string | { status?: number; message?: string; data?: any },
   reqBody: any,
   apiLogsObject: any,
   statusCode: number,
@@ -60,20 +51,31 @@ export const handleErrorAPIRunner = async (
 ) => {
   try {
     const isHtml =
-      typeof errorKey === "string" &&
-      errorKey.trim().startsWith("<!DOCTYPE html");
+      typeof error === "string" && error.trim().startsWith("<!DOCTYPE html");
 
     if (isHtml) {
-      return res.status(statusCode).send(errorKey); // return raw HTML
+      return res.status(statusCode).send(error); 
     }
 
-    return res.status(statusCode).json({
-      status: statusCode,
-      success: false,
-      response: errorKey,
-    });
-  } catch (error) {
-    console.error("error in handleError", error);
+    // Ensure object error structure
+    const errorResponse =
+      typeof error === "object"
+        ? {
+            status: error.status ?? statusCode,
+            success: false,
+            message: error.message ?? "An error occurred",
+            data: error.data ?? {},
+          }
+        : {
+            status: statusCode,
+            success: false,
+            message: error,
+            data: {},
+          };
+
+    return res.status(errorResponse.status).json(errorResponse);
+  } catch (err) {
+    console.error("error in handleErrorAPIRunner", err);
     return res.status(500).send("Internal Server Error");
   }
 };
@@ -86,8 +88,8 @@ export const handleErrorAPIRunner = async (
  * @return {Object} - Error response with corresponding message
  */
 export const handleError = async (
-  res: Response | any,
-  errorKey: string | any,
+  res: Response,
+  errorKey: string | ErrorData,
   reqBody: any,
   apiLogsObject: any,
   statusCode: number,
@@ -96,7 +98,6 @@ export const handleError = async (
 ) => {
   try {
     const errorMessage = errorKey;
-
     return _error(res, errorMessage, statusCode, data);
   } catch (error) {
     console.log("error  ", error);
@@ -113,14 +114,13 @@ export const handleError = async (
  */
 
 export const handleSuccess = async (
-  res: Response | any,
+  res: Response,
   successKey: string,
   data: any,
   apiLogsObject: any,
   statusCode,
   moduleName?: string
 ) => {
-  // const successMessage = (i18n.__(successKey) as any).message;
   const successMessage = successKey;
   apiLogsObject.responseType = "success";
   apiLogsObject.bodyData = JSON.stringify(data) as any;
