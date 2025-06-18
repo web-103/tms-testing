@@ -504,16 +504,16 @@ export const generateTestRunnerPdf = async (
     const total = result.totalTestCase || 0;
     const passed = result.passTestCase || 0;
     const failed = result.failedTestCase || 0;
-    const skipped = result.skippedTestCase || 0;
     const blocked = result.blockedTestCase || 0;
+    const skipped = result.skippedTestCase || 0;
     const notRun = total - (passed + failed + skipped + blocked);
 
     const summaryData = [
       { label: 'Total Tests', value: total, color: '#2196F3' },
       { label: 'Passed', value: passed, color: '#4CAF50' },
       { label: 'Failed', value: failed, color: '#F44336' },
-      { label: 'Skipped', value: skipped, color: '#FF9800' },
       { label: 'Blocked', value: blocked, color: '#9E9E9E' },
+      { label: 'Skipped', value: skipped, color: '#FF9800' },
       { label: 'Not Run', value: notRun, color: '#CCCCCC' }
     ];
 

@@ -948,7 +948,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
         );
 
         await axios.post(
-          `${jiraConfig.jiraBaseUrl}/rest/api/3/issue/${ticket}/comment`,
+          `${jiraConfig.jiraBaseUrl}/rest/api/${CONSTANT.JIRA.JIRA_REST_API_VERSION}/issue/${ticket}/comment`,
           { body },
           authHeader
         );
