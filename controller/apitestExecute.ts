@@ -407,16 +407,16 @@ export const getTestRunnerDetails = async (
           model: models.TestRunnerTestCase,
           attributes: ["testCaseId"],
           where: {
-            deletedAt:null
-          },
-          include: [
-        {
-          model: models.TestCase,
-          where: {
             deletedAt: null,
           },
-        },
-      ],
+          include: [
+            {
+              model: models.TestCase,
+              where: {
+                deletedAt: null,
+              },
+            },
+          ],
         },
         {
           model: models.Users,
@@ -583,9 +583,9 @@ export const getTestRunnerWithTestCases = async (
         {
           model: models.TestCase,
           attributes: ["id", "testCaseIdentifier"],
-          where:{
-            deletedAt: null
-          }
+          where: {
+            deletedAt: null,
+          },
         },
         {
           model: models.TestRunnerTestCaseHistory,
@@ -952,10 +952,16 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
           { body },
           authHeader
         );
-
-        console.log(`✅ Posted result with PDF to Jira ticket: ${ticket}`);
       } catch (err) {
-        console.error(`❌ Failed to post to Jira ticket: ${ticket}`, err);
+        console.error("Error uploading PDF to Jira or posting comment:", err);
+        return handleError(
+          res,
+          `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
+          req.body,
+          {},
+          _statuscode.ERROR,
+          "Create TestRunnerResult"
+        );
       }
     }
     return handleSuccess(
@@ -1320,6 +1326,13 @@ export const createTestRunnerTestCaseHistory = async (
     }
 
     const attachmentUrls = await handleHistoryAttachments(files);
+    if (req.body.existingUrls) {
+      if (Array.isArray(req.body.existingUrls)) {
+        attachmentUrls.push(...req.body.existingUrls);
+      } else if (typeof req.body.existingUrls === "string") {
+        attachmentUrls.push(req.body.existingUrls);
+      }
+    }
 
     let newHistoryRecord = {};
     const isExits = await models.TestRunnerTestCaseHistory.findOne({
@@ -1332,17 +1345,30 @@ export const createTestRunnerTestCaseHistory = async (
     });
 
     if (isExits) {
-      await models.TestRunnerTestCaseHistory.update(
-        {
-          attachments: attachmentUrls,
-          comment: body.comment || null,
-        },
-        {
-          where: {
-            id: isExits.id,
+      if (attachmentUrls.length > 0) {
+        await models.TestRunnerTestCaseHistory.update(
+          {
+            attachments: attachmentUrls,
+            comment: body.comment || null,
           },
-        }
-      );
+          {
+            where: {
+              id: isExits.id,
+            },
+          }
+        );
+      } else {
+        await models.TestRunnerTestCaseHistory.update(
+          {
+            comment: body.comment || null,
+          },
+          {
+            where: {
+              id: isExits.id,
+            },
+          }
+        );
+      }
     } else {
       newHistoryRecord = await models.TestRunnerTestCaseHistory.create({
         testRunnerTestCaseId: +body.testRunnerTestCaseId,
