@@ -12,3 +12,7 @@ export interface BaseModel
     BaseModelAttributes {
   associate?(models: any): void;
 }
+
+export interface ErrorData {
+  [key: string]: unknown;
+}

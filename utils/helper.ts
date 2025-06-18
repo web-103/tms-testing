@@ -9,6 +9,8 @@ import PDFDocument from "pdfkit";
 import FormData from "form-data";
 import { TestResult } from "../types/jira";
 import models from "../models/index";
+import { handleErrorAPIRunner, handleSuccess } from "./responseHandler";
+import { Response } from "express";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -607,3 +609,70 @@ export const checkIfProjectExists = async (userId: string, name: string) => {
     },
   });
 };
+
+export const createSuccessResponse = (
+  res: Response,
+  insertedId: string,
+  axiosResponse: any,
+  startTime: number,
+  endTime: number
+) => {
+  const responseTimeMs = endTime - startTime;
+  const responseDataSize = Buffer.byteLength(
+    JSON.stringify({ api_send_requestId: insertedId, ...axiosResponse.data }),
+    "utf8"
+  );
+
+  return handleSuccess(
+    res,
+    axiosResponse.data.message,
+    {
+      status: axiosResponse.status,
+      api_send_requestId: insertedId,
+      ...axiosResponse.data,
+      responseTimeMs,
+      responseDataSize,
+    },
+    {},
+    200,
+    ""
+  );
+}
+
+export const createErrorResponse = (
+  res: Response,
+  insertedId: string,
+  err: any,
+  startTime?: number,
+  endTime?: number
+) => {
+  const responseTimeMs = endTime && startTime ? endTime - startTime : 0;
+  const isHtml = typeof err.response?.data === "string" && 
+    err.response?.data.startsWith("<!DOCTYPE html");
+
+  const responsePayload = isHtml
+    ? err.response?.data
+    : err.response?.data?.response || err.response?.data || {};
+
+  const responseDataSize = Buffer.byteLength(
+    JSON.stringify(responsePayload),
+    "utf8"
+  );
+
+  return handleErrorAPIRunner(
+    res,
+    {
+      status: err.response?.data?.status || err.response?.status || 500,
+      responseTimeMs,
+      responseDataSize,
+      api_send_requestId: insertedId,
+      isHtml,
+      responsePayload,
+      ...(err.response?.data?.response || err.response?.data || {}),
+    },
+    responsePayload,
+    {},
+    200,
+    ""
+  );
+}

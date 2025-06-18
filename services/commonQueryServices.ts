@@ -3,6 +3,7 @@ import { _statuscode, USERTYPES } from "./../utils/constant";
 import models from "../models";
 import { handleError } from "./../utils/responseHandler";
 import { UserModel } from "./../interfaces/users";
+import { Response } from 'express';
 
 export const findCollection = async (projectId, name, userId) => {
   return await models.Collections.findOne({
@@ -117,7 +118,14 @@ export const checkProjectPermission = async (
 
   const project = await models.Projects.findOne({ where });
   if (!project) {
-    return handleError(res, 'Project not found or unauthorized', {}, {}, _statuscode.BAD_REQUEST, action);
+    return handleError(
+      res,
+      'Project not found or unauthorized',
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Delete Project"
+    );
   }
   return project;
 };

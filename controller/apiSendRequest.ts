@@ -113,7 +113,7 @@ export const createApiRequest = async (
               : req.body.body;
 
           for (const key in parsedBody) {
-            if (Object.prototype.hasOwnProperty.call(parsedBody, key)) {
+            if (Object.hasOwn(parsedBody, key)) {
               form.append(key, parsedBody[key]);
             }
           }
@@ -176,34 +176,37 @@ export const createApiRequest = async (
       }
       const responseTimeMs = endTime - startTime;
       const responseDataSize = Buffer.byteLength(
-        JSON.stringify(err.response.data.response || err.response.data),
+        JSON.stringify(err.response.data.response ?? err.response.data),
         "utf8"
       );
+
       const isHtml =
         typeof err.response?.data === "string" &&
         err.response?.data.startsWith("<!DOCTYPE html");
 
       const responsePayload = isHtml
         ? err.response?.data // send raw HTML
-        : err.response?.data?.response || err.response?.data || {};
+        : err.response?.data?.response ?? err.response?.data ?? {};
+
       return handleErrorAPIRunner(
         res,
         {
-          status: err.response.data.status || err.response.status,
+          status: err.response?.data?.status ?? err.response?.status,
           responseTimeMs,
           responseDataSize,
           api_send_requestId: insertedId,
           isHtml,
           responsePayload,
-          ...(err.response.data.response || err.response.data),
+          ...(err.response?.data?.response ?? err.response?.data),
         },
-        err.response.data.response || err.response.data,
+        err.response?.data?.response ?? err.response?.data,
         "",
         200,
         ""
       );
     }
-  } catch (err: any) {
+  } catch (err) {
+    console.error('something went Wrong While Making API send Request',err)
     return handleErrorAPIRunner(
       res,
       {

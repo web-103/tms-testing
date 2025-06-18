@@ -15,7 +15,14 @@ export const validateRequest = (schema: Schema) => {
           message: `${key} is required.`,
         }));
 
-        return _error(res, JOIVALIDATION.VALIDATION_ERROR, 422, { errors });
+        return handleError(
+          res,
+          JOIVALIDATION.VALIDATION_ERROR,
+          req.body,
+          { errors },
+          _statuscode.BAD_REQUEST,
+          "Validation Error"
+        ); 
       }
 
       const schemaError = schema.validate(req.body, {
@@ -33,9 +40,9 @@ export const validateRequest = (schema: Schema) => {
 
         return handleError(
           res,
-          errors,
+          {errors},
           req.body,
-          {},
+          {errors},
           _statuscode.VALIDATON_ERROR,
           "Validation Error"
         );
