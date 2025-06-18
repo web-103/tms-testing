@@ -27,6 +27,7 @@ app.use(
   })
 );
 app.use(express.static(__dirname + "/temp"));
+
 app.use(
   "/uploads/test-cases",
   express.static(path.join(__dirname, "uploads/test-cases"))

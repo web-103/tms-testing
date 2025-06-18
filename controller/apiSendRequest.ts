@@ -18,6 +18,7 @@ export const createApiRequest = async (
   res: Response
 ) => {
   let insertedId;
+
   try {
     const {
       name,
@@ -75,8 +76,10 @@ export const createApiRequest = async (
 
       let axiosResponse;
       let parsedBody: Record<string, any> = {};
+      const checkType = typeof headers === "string" ? JSON.parse(headers as any) : headers;
+      if (checkType["content-type"]?.startsWith("multipart/form-data")) {
 
-      if (req.headers["content-type"]?.startsWith("multipart/form-data")) {
+
         const form = new FormData();
         const files = (req as any).files;
         if (files) {
@@ -110,19 +113,17 @@ export const createApiRequest = async (
               : req.body.body;
 
           for (const key in parsedBody) {
-            if (Object.hasOwn(parsedBody, key)) {
+            if (Object.prototype.hasOwnProperty.call(parsedBody, key)) {
               form.append(key, parsedBody[key]);
             }
           }
         }
         axiosConfig.headers = {
           "Content-Type": "multipart/form-data",
-          ...JSON.parse(axiosConfig.headers),
-          ...form.getHeaders(),
+          ...axiosConfig.headers,
         };
         axiosConfig.data = form;
         startTime = Date.now();
-
         axiosResponse = await axios(axiosConfig);
         endTime = Date.now();
 
@@ -208,7 +209,7 @@ export const createApiRequest = async (
       {
         status: _statuscode.ERROR,
         message: `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
-        data:{
+        data: {
           api_send_requestId: insertedId ?? null,
         }
       },
