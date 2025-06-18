@@ -16,23 +16,32 @@ import { getRolePermissionByRoleId } from "../controller/rolePermissionControlle
 
 const router = Router();
 
+// API 7.1
 router.post(
   "/create-permission",
   authenticate(),
   validateRequest(createPermissionSchema),
   createPermission
 );
+
+// API 7.2
 router.get("/", authenticate(), getPermissions);
+
+// API 7.3
 router.put(
   "/update-permission/:id",
   authenticate(),
   validateRequest(updatePermissionSchema),
   updatePermission
 );
+
+// API 7.4
 router.delete("/delete-permission/:id", authenticate(), deletePermission);
 
+// API 7.5
 router.get("/getAllPermissions", authenticate(), getAllPermissions);
 
+// API 7.6
 router.get(
   "/getRolePermissionByRoleId/:roleId",
   authenticate(),

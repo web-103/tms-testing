@@ -16,6 +16,7 @@ import { validateRequest } from "../middlewares/validationMiddleware";
 
 const router = Router();
 
+// API 15.1
 router.post(
   "/create-testsuite",
   authenticate(),
@@ -23,18 +24,24 @@ router.post(
   createTestSuite
 );
 
+// API 15.2
 router.get("/", authenticate(), listTestSuite);
 
+// API 15.3
 router.get("/dropdown", authenticate(), listTestSuiteDropdown);
 
+// API 15.4
 router.put(
   "/update-testsuite/:id",
   authenticate(),
   validateRequest(updateTestSuitsSchema),
   updateTestSuite
 );
+
+// API 15.5
 router.get("/:id", authenticate(), getTestSuiteById);
 
+// API 15.6
 router.delete("/delete-testsuite/:id", authenticate(), deleteTestSuite);
 
 export default router;

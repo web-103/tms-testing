@@ -8,12 +8,17 @@ import {
   deletePlan,
   updatePlanStatus,
 } from "../controller/planController";
-import { createPlanSchema, updatePlanSchema, updatePlanStatusSchema } from "../validators/index";
+import {
+  createPlanSchema,
+  updatePlanSchema,
+  updatePlanStatusSchema,
+} from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import { validateSuperAdminRequest } from "../middlewares/superAdminMiddleware";
 
 const router = Router();
 
+// API 8.1
 // POST_/api/plans/create-plan
 router.post(
   "/create-plan",
@@ -23,29 +28,39 @@ router.post(
   createPlan
 );
 
+// API 8.2
 // PUT_/api/plans/update-plan
 router.put(
   "/update-plan/:id",
   authenticate(),
-    validateSuperAdminRequest(),
+  validateSuperAdminRequest(),
   validateRequest(updatePlanSchema),
   updatePlan
 );
 
+// API 8.3
 router.put(
   "/updatePlanStatus/:id",
   authenticate(),
-    validateSuperAdminRequest(),
+  validateSuperAdminRequest(),
   validateRequest(updatePlanStatusSchema),
   updatePlanStatus
 );
 
+// API 8.4
 // DELETE_/api/plans/delete-plan
-router.delete("/delete-plan/:id", authenticate(),  validateSuperAdminRequest(), deletePlan);
+router.delete(
+  "/delete-plan/:id",
+  authenticate(),
+  validateSuperAdminRequest(),
+  deletePlan
+);
 
+// API 8.5
 // GET_/api/plans
-router.get("/", authenticate(),  validateSuperAdminRequest(), listAllPlans);
+router.get("/", authenticate(), validateSuperAdminRequest(), listAllPlans);
 
-router.get("/:id", authenticate(),  validateSuperAdminRequest(), getPlanById);
+// API 8.6
+router.get("/:id", authenticate(), validateSuperAdminRequest(), getPlanById);
 
 export default router;
