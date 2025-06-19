@@ -3,6 +3,7 @@ import { UserTypes } from "../interfaces/users";
 export interface CreatePlanRequest {
   name: string;
   description?: string;
+  numberOfDays: number;
   numberOfQa: number;
   isActive?: boolean;
   features?: JSON;
@@ -38,7 +39,7 @@ export interface PaginationParams {
   from?: number;
   isAi?: string;
   projectId?: string;
-  clientId?: string
+  clientId?: string;
   status?: string;
   type?: string;
 }
@@ -47,6 +48,7 @@ export interface UpdatePlanRequest {
   name?: string;
   description?: string;
   numberOfQa?: number;
+  numberOfDays?: number;
   features?: JSON;
 }
 
