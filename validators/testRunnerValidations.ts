@@ -56,16 +56,30 @@ const createTestRunnerTestCasesHistorySchema = Joi.object({
   testRunnerId: globalValidationSchema.testRunnerId,
   testRunnerTestCaseId: globalValidationSchema.testRunnerId,
   testCaseId: globalValidationSchema.testCaseId,
-  comment: Joi.string().trim().max(1000).allow(null, "").optional().messages({
+  comment: Joi.string().allow(null, "").optional().messages({
     "string.base": "Comment must be a text",
     "string.max": "Comment should be at most 1000 characters",
   }),
-      attachments: Joi.optional(),
-    isSave: Joi.boolean()
-        .optional()
+  attachments: Joi.optional(),
+  isSave: Joi.boolean().optional().messages({
+    "any.required": "isSave is required",
+  }),
+  existingUrls: Joi.alternatives()
+    .try(
+      Joi.string().messages({
+        "string.base": "Existing URL must be a string",
+      }),
+      Joi.array()
+        .items(
+          Joi.string().messages({
+            "string.base": "Each URL must be a string",
+          })
+        )
         .messages({
-            "any.required": "isSave is required",
-        }),
+          "array.base": "Existing URLs must be an array of strings",
+        })
+    )
+    .optional(),
 });
 
 const createTestRunnerResultSchema = Joi.object({
