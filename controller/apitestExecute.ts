@@ -5,7 +5,11 @@ import {
   UpdateTestCaseStatusRequest,
 } from "./../interfaces/testRunner";
 import { Op, Sequelize, WhereOptions } from "sequelize";
-import { CONSTANT, TestCaseStatus } from "./../utils/constant";
+import {
+  allowedTestCaseType,
+  CONSTANT,
+  TestCaseStatus,
+} from "./../utils/constant";
 import {
   _statuscode,
   buildJiraRichBody,
@@ -585,6 +589,7 @@ export const getTestRunnerWithTestCases = async (
           attributes: ["id", "testCaseIdentifier"],
           where: {
             deletedAt: null,
+            status: allowedTestCaseType,
           },
         },
         {
@@ -769,10 +774,9 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
             deletedAt: null,
           },
           required: true,
-        }
-      ]
-      })
-
+        },
+      ],
+    });
 
     const pass = await models.TestRunnerTestCase.count({
       where: {
@@ -938,7 +942,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
           authHeader
         );
 
-        result.notRunTestCase = notRunTestcase
+        result.notRunTestCase = notRunTestcase;
         const body = buildJiraRichBody(
           projectDetails.name,
           result,
@@ -1012,7 +1016,11 @@ export const getTestRunnerResult = async (
         [Op.or]: [
           { uniqueIdentifier: { [Op.iLike]: searchLower } }, // on TestRunnerResult
           { "$TestRunnerModel.name$": { [Op.iLike]: searchLower } }, // on TestRunner
-          { "$TestRunnerResultModel.unique_identifier$": { [Op.iLike]: searchLower } },
+          {
+            "$TestRunnerResultModel.unique_identifier$": {
+              [Op.iLike]: searchLower,
+            },
+          },
         ],
       };
     }

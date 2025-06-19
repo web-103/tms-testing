@@ -1,4 +1,4 @@
-import { Model } from 'sequelize';
+import { Model } from "sequelize";
 
 export class TestRunnerModel extends Model {
   public id!: number;
@@ -28,5 +28,5 @@ export interface CreateTestRunnerResultRequest {
 
 export interface UpdateTestCaseStatusRequest {
   id: number;
-  status: 'Published' | 'Pass' | 'Fail';
+  status: "Published" | "Pass" | "Fail" | "Draft";
 }
