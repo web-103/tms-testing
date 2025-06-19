@@ -1,3 +1,10 @@
+export type testCaseStatusType =
+  | "Published"
+  | "Pass"
+  | "Fail"
+  | "Deprecated"
+  | "Blocked"
+  | "Draft";
 export interface TestCaseRequest {
   title: string;
   description?: string;
@@ -10,7 +17,7 @@ export interface TestCaseRequest {
   isActive?: boolean;
   isCompleted?: boolean;
   statusPriorityId: number;
-  status?: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked";
+  status?: testCaseStatusType;
   tagsId: number;
   createdBy: number;
 }
@@ -25,9 +32,9 @@ export interface UpdateTestCaseRequest {
   testCaseIdentifier?: string;
   isActive?: boolean;
   isCompleted?: boolean;
-  status?: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked";
+  status?: testCaseStatusType;
   statusPriorityId: number;
-  tagsId: number |string;
+  tagsId: number | string;
   projectId: number;
   moduleId: number;
 }

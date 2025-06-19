@@ -13,6 +13,11 @@ const globalPlanSchema = {
     "string.base": "Description must be a text",
     "string.max": "Description should be at most 500 characters",
   }),
+  numberOfDays: Joi.number().integer().min(0).required().messages({
+    "number.base": "Number of Days must be a number",
+    "number.integer": "Number of Days must be an integer",
+    "number.min": "Number of Days cannot be negative",
+  }),
   numberOfQa: Joi.number().integer().min(0).required().messages({
     "number.base": "Number of Q&A must be a number",
     "number.integer": "Number of Q&A must be an integer",
@@ -32,6 +37,7 @@ const createPlanSchema = Joi.object({
   name: globalPlanSchema.name,
   description: globalPlanSchema.description,
   numberOfQa: globalPlanSchema.numberOfQa,
+  numberOfDays: globalPlanSchema.numberOfDays,
   isActive: globalPlanSchema.isActive,
   features: globalPlanSchema.features,
   price: globalPlanSchema.price,
@@ -41,6 +47,7 @@ const createPlanSchema = Joi.object({
 const updatePlanSchema = Joi.object({
   name: globalPlanSchema.name.optional(),
   description: globalPlanSchema.description.optional(),
+  numberOfDays: globalPlanSchema.numberOfQa.optional(),
   numberOfQa: globalPlanSchema.numberOfQa.optional(),
   isActive: globalPlanSchema.isActive.optional(),
   price: globalPlanSchema.price.optional(),

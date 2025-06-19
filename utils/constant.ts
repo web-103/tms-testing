@@ -1,5 +1,5 @@
 export const CONSTANT = {
-  letters : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  letters: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   INTERNAL_SERVER_ERROR: "Internal server error.",
   AUTH: {
     EMAIL_REQUIRED: "Email is required.",
@@ -36,7 +36,7 @@ export const CONSTANT = {
     CLIENT_DEACTIVATE_QA:
       "Client admin has been deactivate so cannot use TMS ONE",
     ENCRYPED_DETAILS: "Details Are encrypted",
-    USER_ALREADY_REGISTERED:"User is already registered"
+    USER_ALREADY_REGISTERED: "User is already registered",
   },
   MODULE: {
     MODULE_FETCH_SUCCESS: "Modules fetched successfully.",
@@ -161,11 +161,13 @@ export const CONSTANT = {
     USER_EMAIL_ALREADY_EXIST: "Email already exists",
     USER_NOT_ACCEPTED_INVITATION: "User still didn't accepted the invitation",
     USER_ALREADY_CONNECTED_JIRA: "User is Already connected to jira",
-    USER_CONNECTED_JIRA_SUCCESS:"SuccessFully Connected To Jira Account.",
-    USER_CONNECTED_JIRA_FAILED:"Connection to Jira failed. Please verify your credentials and try again."    ,
-    USER_JIRA_INTERNAL_SERVER_ERROR:"Something went wrong while connecting to jira account.",
-    USER_UPDATED_JIRA_SUCCESS:"User Successfully updated the jira details",
-    USER_DELETE_JIRA_SUCCESS:"Jira Integration deleted successfully"
+    USER_CONNECTED_JIRA_SUCCESS: "SuccessFully Connected To Jira Account.",
+    USER_CONNECTED_JIRA_FAILED:
+      "Connection to Jira failed. Please verify your credentials and try again.",
+    USER_JIRA_INTERNAL_SERVER_ERROR:
+      "Something went wrong while connecting to jira account.",
+    USER_UPDATED_JIRA_SUCCESS: "User Successfully updated the jira details",
+    USER_DELETE_JIRA_SUCCESS: "Jira Integration deleted successfully",
   },
   TEST_CASE: {
     TEST_CASE_CREATION_SUCCESS: "Test Case created successfully.",
@@ -204,9 +206,9 @@ export const CONSTANT = {
     TAG_CANNOT_BE_DELETED:
       "Tag cannot be deleted. already assigned to test cases.",
   },
-  JIRA:{
-    JIRA_REST_API_VERSION: "3"
-  }
+  JIRA: {
+    JIRA_REST_API_VERSION: "3",
+  },
 };
 
 export const USERTYPES = {
@@ -337,7 +339,7 @@ export const TestCaseStatus = {
   PASS: "Pass",
   FAIL: "Fail",
   BLOCKED: "Blocked",
-  SKIPPED:"Skipped"
+  SKIPPED: "Skipped",
 };
 
 export const rolesToCreate = [
@@ -366,3 +368,5 @@ export const AWS_CONFIG = {
 export const SOCKET_NAMESPACE = "/tms-one-api/socket.io";
 
 export const FONT_FAMILY = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
+
+export const allowedTestCaseType = ["Draft"];

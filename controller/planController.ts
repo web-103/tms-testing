@@ -21,8 +21,15 @@ export const createPlan = async (
   res: Response
 ) => {
   try {
-    const { name, description, numberOfQa, isActive, features, price } =
-      req.body;
+    const {
+      name,
+      description,
+      numberOfDays,
+      numberOfQa,
+      isActive,
+      features,
+      price,
+    } = req.body;
 
     const existingPlan = await models.Plan.findOne({
       where: { name, deletedAt: null },
@@ -42,6 +49,7 @@ export const createPlan = async (
     await models.Plan.create({
       name,
       description,
+      numberOfDays,
       numberOfQa,
       isActive: typeof isActive === "boolean" ? isActive : true,
       features: features || {},
@@ -246,6 +254,7 @@ export const updatePlan = async (
       id: updatedPlan.id,
       name: updatedPlan.name,
       description: updatedPlan.description ?? undefined,
+      numberOfDays: updatedPlan.numberOfDays,
       numberOfQa: updatedPlan.numberOfQa,
       features: updatedPlan.features ?? {},
       createdBy: updatedPlan.createdBy,
