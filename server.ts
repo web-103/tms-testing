@@ -7,7 +7,6 @@ import path from "path";
 import nodemailer from "nodemailer";
 import http from "http";
 import fileUpload from "express-fileupload";
-import { Server as IOServer } from "socket.io";
 
 import apiRouter from "./routes";
 import { rateLimiterMiddleware } from "./middlewares/rateLimitMiddleware";
@@ -28,6 +27,7 @@ app.use(
   })
 );
 app.use(express.static(__dirname + "/temp"));
+
 app.use(
   "/uploads/test-cases",
   express.static(path.join(__dirname, "uploads/test-cases"))

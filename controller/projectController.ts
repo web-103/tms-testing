@@ -7,8 +7,8 @@ import { ErrorResponse } from "../types/auth";
 import {
   _getError,
   _statuscode,
-  createSearchCondition,
   SortOrder,
+  checkIfProjectExists
 } from "../utils/helper";
 import {
   CreateProjectRequest,
@@ -17,7 +17,7 @@ import {
   UpdateProjectRequest,
 } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { col, fn, Op, Sequelize, where } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
@@ -25,17 +25,8 @@ export const createProject = async (
 ) => {
   try {
     const body: CreateProjectRequest = req.body;
-    const normalizedName = body.name.toLowerCase();
 
-    const existing = await models.Projects.findOne({
-      where: {
-        [Op.and]: [
-          where(fn("lower", col("name")), normalizedName),
-          { deletedAt: null },
-          { createdBy: req.user.id },
-        ],
-      },
-    });
+    const existing = await checkIfProjectExists(req.user.id, body.name);
 
     if (existing) {
       return handleError(
@@ -81,33 +72,23 @@ export const listProjects = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, clientId } = req.query;
+    const { page, size, search, sortby, sortorder, clientId, organizationId } = req.query;
     const { limit, offset } = getPagination(page, size);
+    const trimmedSearch = typeof search === "string" ? search.trim() : "";
+    const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
+    const isClientAdmin = req.user.userType === USERTYPES.CLIENT_ADMIN;
+    const isQA = req.user.userType === USERTYPES.QA;
 
-    let whereCondition: {
-      [key: string]: any;
-    } = { deletedAt: null };
+    let whereCondition: { [key: string]: any } = { deletedAt: null };
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition.createdBy = req.user.id;
-    }
-    if (req.user.userType === USERTYPES.QA) {
-      whereCondition.assignUser = {
-        [Op.contains]: [req.user.id],
-      };
-    }
+    // User-based access control
+    if (isClientAdmin) whereCondition.createdBy = req.user.id;
+    if (isQA) whereCondition.assignUser = { [Op.contains]: [req.user.id] };
+    if (organizationId) whereCondition.organizationId = organizationId;
+    if (isSuperAdmin && clientId) whereCondition.createdBy = clientId;
 
-    if (req.query.organizationId) {
-      whereCondition.organizationId = req.query.organizationId;
-    }
-
-    if (req.user.userType === USERTYPES.SUPER_ADMIN && clientId) {
-      whereCondition.createdBy = clientId;
-    }
-
-    if (typeof search === "string" && search.trim() !== "") {
-      const trimmedSearch = search.trim();
-
+    // Search filtering
+    if (trimmedSearch !== "") {
       whereCondition = {
         ...whereCondition,
         [Op.or]: [
@@ -120,65 +101,41 @@ export const listProjects = async (
       };
     }
 
-
-    const sortByString: string | null =
-      typeof sortby === "string" ? sortby : null;
+    // Sorting logic
+    const sortByString = typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
-      typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
-        ? (sortorder as SortOrder)
-        : null;
+      sortorder === SortOrder.ASC || sortorder === SortOrder.DESC ? sortorder : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
-
     if (sortByString && sortOrderString) {
-      if (sortByString === "fullName") {
-        orderby = [
-          [
-            Sequelize.literal(
-              `"user"."first_name" || ' ' || "user"."last_name"`
-            ),
-            sortOrderString,
-          ],
-        ];
-      } else if (sortByString === "uniqueIdentifier") {
-        orderby = [
-          [Sequelize.literal(`"user"."unique_identifier"`), sortOrderString],
-        ];
-      }else if (sortByString === "companyName") {
-        orderby = [
-          [Sequelize.literal(`"user"."company_name"`), sortOrderString],
-        ];
-      } else {
-        orderby = [[sortByString, sortOrderString]];
-      }
+      const sortFields: Record<string, any> = {
+        fullName: Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`),
+        uniqueIdentifier: Sequelize.literal(`"user"."unique_identifier"`),
+        companyName: Sequelize.literal(`"user"."company_name"`),
+      };
+      orderby = [
+        [sortFields[sortByString] || sortByString, sortOrderString]
+      ];
     }
 
-    const modelIncludes: any[] = [
+    const modelIncludes = [
       {
         model: models.JiraIntegration,
         as: "jiraIntegration",
         attributes: ["status", "jiraBaseUrl", "jiraEmail", "jiraApiToken"],
         required: false,
-        where: {
-          deletedAt: null,
-        },
+        where: { deletedAt: null },
       },
       {
         model: models.Users,
         as: "user",
         attributes: [
           "uniqueIdentifier",
-          [
-            Sequelize.literal(
-              `"user"."first_name" || ' ' || "user"."last_name"`
-            ),
-            "fullName",
-          ],
+          [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), "fullName"],
           "companyName"
         ],
         required: false,
-      }
+      },
     ];
 
     const projects = await models.Projects.findAndCountAll({
@@ -188,11 +145,11 @@ export const listProjects = async (
         include: [
           [
             Sequelize.literal(`(
-                      SELECT COUNT(*)
-                      FROM "modules" AS md
-                      WHERE md."project_id" = "ProjectModel"."id"
-                      AND md."deleted_at" IS NULL
-                    )`),
+              SELECT COUNT(*)
+              FROM "modules" AS md
+              WHERE md."project_id" = "ProjectModel"."id"
+              AND md."deleted_at" IS NULL
+            )`),
             "modulesCount",
           ],
         ],

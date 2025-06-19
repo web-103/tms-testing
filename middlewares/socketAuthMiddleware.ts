@@ -18,21 +18,14 @@ export function authorizeSocket(namespace: Namespace): void {
 
     let socketHandshake = socket.handshake;
 
-    if (
-      !(
-        socketHandshake?.headers &&
-        socketHandshake?.headers?.authorization &&
-        socketHandshake?.headers?.authorization !== ""
-      )
-    ) {
-      return next(authError);
-    }
+      if (!socketHandshake?.headers?.authorization) {
+        return next(authError);
+      }
 
     const authHeader = socketHandshake?.headers?.authorization;
-    let token =
-      authHeader && authHeader.startsWith("Bearer ")
-        ? authHeader.split(" ")[1]
-        : null;
+    let token = authHeader?.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : null;
 
     if (!token) {
       return next(authError);
@@ -42,6 +35,7 @@ export function authorizeSocket(namespace: Namespace): void {
     try {
       payload = jwt.verify(token, process.env.JWT_SECRET as string);
     } catch (err) {
+      console.error("JWT Error:", err);
       return next(authError);
     }
 

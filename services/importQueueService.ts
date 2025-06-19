@@ -117,7 +117,6 @@ class ImportQueue {
       console.error("Error cleaning up file:", filePath, error);
     }
   }
-
   private async processJob(job: ImportJob) {
     const { filePath, userId, moduleId } = job;
     const fileContent = fs.readFileSync(filePath);
@@ -131,32 +130,7 @@ class ImportQueue {
       throw new Error("CSV file is empty or invalid");
     }
 
-    const results = [];
-    const errors = [];
-
-    for (const [index, record] of records.entries()) {
-      try {
-        const result = await this.processRecord(record, userId, moduleId);
-        if (result) results.push(result);
-      } catch (error) {
-        let errorMessage: string;
-        if (error instanceof Error) {
-          errorMessage = error.message;
-        } else if (typeof error === "object" && error !== null) {
-          try {
-            errorMessage = JSON.stringify(error);
-          } catch {
-            errorMessage = "[object Object]";
-          }
-        } else {
-          errorMessage = String(error);
-        }
-        errors.push(`Row ${index + 1}: ${errorMessage}`);
-      }
-
-      job.progress = Math.floor((index / records.length) * 100);
-      job.updatedAt = new Date();
-    }
+    const { results, errors } = await this.processRecords(records, userId, moduleId, job);
 
     return {
       importedCount: results.length,
@@ -164,6 +138,43 @@ class ImportQueue {
       errors: errors.length > 0 ? errors : undefined,
       fileName: job.originalFileName,
     };
+}
+
+  private async processRecords(records: any[], userId: string, moduleId: number, job: ImportJob) {
+    const results = [];
+    const errors = [];
+
+    for (const [index, record] of records.entries()) {
+        try {
+            const result = await this.processRecord(record, userId, +moduleId);
+            if (result) results.push(result);
+        } catch (error) {
+            errors.push(this.formatError(error, index));
+        }
+
+        job.progress = Math.floor((index / records.length) * 100);
+        job.updatedAt = new Date();
+    }
+
+    return { results, errors };
+}
+
+  private formatError(error: unknown, index: number): string {
+      let errorMessage: string;
+      
+      if (error instanceof Error) {
+          errorMessage = error.message;
+      } else if (typeof error === "object" && error !== null) {
+          try {
+              errorMessage = JSON.stringify(error);
+          } catch {
+              errorMessage = "[object Object]";
+          }
+      } else {
+          errorMessage = String(error);
+      }
+      
+      return `Row ${index + 1}: ${errorMessage}`;
   }
 
   private async processRecord(record: any, userId: string, moduleId: number) {

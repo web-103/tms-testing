@@ -1,11 +1,10 @@
 import { Request, Response } from "express";
 import {
-  CreateTestRunnerResultRequest,
   CreateTestRunnerTestCase,
   TestRunnerRequest,
   UpdateTestCaseStatusRequest,
 } from "./../interfaces/testRunner";
-import { Op, Sequelize } from "sequelize";
+import { Op, Sequelize, WhereOptions } from "sequelize";
 import { CONSTANT, TestCaseStatus } from "./../utils/constant";
 import {
   _statuscode,
@@ -407,6 +406,17 @@ export const getTestRunnerDetails = async (
         {
           model: models.TestRunnerTestCase,
           attributes: ["testCaseId"],
+          where: {
+            deletedAt: null,
+          },
+          include: [
+            {
+              model: models.TestCase,
+              where: {
+                deletedAt: null,
+              },
+            },
+          ],
         },
         {
           model: models.Users,
@@ -573,6 +583,9 @@ export const getTestRunnerWithTestCases = async (
         {
           model: models.TestCase,
           attributes: ["id", "testCaseIdentifier"],
+          where: {
+            deletedAt: null,
+          },
         },
         {
           model: models.TestRunnerTestCaseHistory,
@@ -749,7 +762,17 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
         testRunnerId,
         deletedAt: null,
       },
-    });
+      include: [
+        {
+          model: models.TestCase,
+          where: {
+            deletedAt: null,
+          },
+          required: true,
+        }
+      ]
+      })
+
 
     const pass = await models.TestRunnerTestCase.count({
       where: {
@@ -877,6 +900,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
       failedTestCase: fail,
       blockedTestCase: blocked,
       skippedTestCase: skipped,
+      notRunTestcase: notRunTestcase,
       createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
       updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
     });
@@ -914,6 +938,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
           authHeader
         );
 
+        result.notRunTestCase = notRunTestcase
         const body = buildJiraRichBody(
           projectDetails.name,
           result,
@@ -923,14 +948,20 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
         );
 
         await axios.post(
-          `${jiraConfig.jiraBaseUrl}/rest/api/3/issue/${ticket}/comment`,
+          `${jiraConfig.jiraBaseUrl}/rest/api/${CONSTANT.JIRA.JIRA_REST_API_VERSION}/issue/${ticket}/comment`,
           { body },
           authHeader
         );
-
-        console.log(`✅ Posted result with PDF to Jira ticket: ${ticket}`);
       } catch (err) {
-        console.error(`❌ Failed to post to Jira ticket: ${ticket}`, err);
+        console.error("Error uploading PDF to Jira or posting comment:", err);
+        return handleError(
+          res,
+          `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
+          req.body,
+          {},
+          _statuscode.ERROR,
+          "Create TestRunnerResult"
+        );
       }
     }
     return handleSuccess(
@@ -962,9 +993,12 @@ export const getTestRunnerResult = async (
     const { projectId } = req.params;
     const { page, size, search } = req.query;
     const { limit, offset } = getPagination(+page, +size);
-    // Validate input
 
-    let whereCondition = { projectId: +projectId, deletedAt: null };
+    let whereCondition: WhereOptions = {
+      projectId: +projectId,
+      deletedAt: null,
+    };
+
     let testRunnerInclude: any = {
       model: models.TestRunner,
       attributes: ["id", "name", "uniqueIdentifier"],
@@ -972,10 +1006,13 @@ export const getTestRunnerResult = async (
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchLower = `%${search.toLowerCase()}%`;
-      testRunnerInclude.where = {
+
+      whereCondition = {
+        ...whereCondition,
         [Op.or]: [
-          { name: { [Op.iLike]: searchLower } },
-          { uniqueIdentifier: { [Op.iLike]: searchLower } },
+          { uniqueIdentifier: { [Op.iLike]: searchLower } }, // on TestRunnerResult
+          { "$TestRunnerModel.name$": { [Op.iLike]: searchLower } }, // on TestRunner
+          { "$TestRunnerResultModel.unique_identifier$": { [Op.iLike]: searchLower } },
         ],
       };
     }
@@ -1289,6 +1326,13 @@ export const createTestRunnerTestCaseHistory = async (
     }
 
     const attachmentUrls = await handleHistoryAttachments(files);
+    if (req.body.existingUrls) {
+      if (Array.isArray(req.body.existingUrls)) {
+        attachmentUrls.push(...req.body.existingUrls);
+      } else if (typeof req.body.existingUrls === "string") {
+        attachmentUrls.push(req.body.existingUrls);
+      }
+    }
 
     let newHistoryRecord = {};
     const isExits = await models.TestRunnerTestCaseHistory.findOne({
@@ -1301,17 +1345,30 @@ export const createTestRunnerTestCaseHistory = async (
     });
 
     if (isExits) {
-      await models.TestRunnerTestCaseHistory.update(
-        {
-          attachments: attachmentUrls,
-          comment: body.comment || null,
-        },
-        {
-          where: {
-            id: isExits.id,
+      if (attachmentUrls.length > 0) {
+        await models.TestRunnerTestCaseHistory.update(
+          {
+            attachments: attachmentUrls,
+            comment: body.comment || null,
           },
-        }
-      );
+          {
+            where: {
+              id: isExits.id,
+            },
+          }
+        );
+      } else {
+        await models.TestRunnerTestCaseHistory.update(
+          {
+            comment: body.comment || null,
+          },
+          {
+            where: {
+              id: isExits.id,
+            },
+          }
+        );
+      }
     } else {
       newHistoryRecord = await models.TestRunnerTestCaseHistory.create({
         testRunnerTestCaseId: +body.testRunnerTestCaseId,

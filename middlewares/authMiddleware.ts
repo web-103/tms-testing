@@ -4,7 +4,6 @@ import { _error, handleError } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
 import { CONSTANT, MIDDLEWARE, USERTYPES } from "../utils/constant";
 import models from "../models/index";
-import { Op } from "sequelize";
 import { UserTypes } from "../interfaces/users";
 
 // Extend Express Request interface to include `user`
@@ -29,10 +28,7 @@ export const authenticate = () => {
     try {
       // Extract bearer token
       const authHeader = req.headers.authorization;
-      const token =
-        authHeader && authHeader.startsWith("Bearer ")
-          ? authHeader.split(" ")[1]
-          : null;
+      const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
 
       if (!token) {
         return handleError(
@@ -166,11 +162,13 @@ export const authorize = () => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (!req.user) {
-        return _error(
-          res,
-          MIDDLEWARE.UNAUTHORIZED,
-          _statuscode.UNAUTHORIZED,
-          {}
+        return handleError(
+        res,
+        MIDDLEWARE.UNAUTHORIZED,
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        MIDDLEWARE.UNAUTHORIZED
         );
       }
 
@@ -186,11 +184,13 @@ export const authorize = () => {
       next();
     } catch (err) {
       console.error("Authorization error:", err);
-      return _error(
+      return handleError(
         res,
         MIDDLEWARE.AUTHORIZATION_ERROR,
-        _statuscode.INTERNAL_SERVER_ERROR,
-        {}
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        MIDDLEWARE.AUTHORIZATION_ERROR
       );
     }
   };

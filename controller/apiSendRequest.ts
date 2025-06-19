@@ -17,6 +17,8 @@ export const createApiRequest = async (
   req: Request<{}, {}, ApiRequestAttributes>,
   res: Response
 ) => {
+  let insertedId;
+
   try {
     const {
       name,
@@ -59,7 +61,7 @@ export const createApiRequest = async (
       script
     });
 
-    const insertedId = newApiRequest.id;
+    insertedId = newApiRequest.id;
     let filePath = "";
     let startTime;
     let endTime;
@@ -74,8 +76,10 @@ export const createApiRequest = async (
 
       let axiosResponse;
       let parsedBody: Record<string, any> = {};
+      const checkType = typeof headers === "string" ? JSON.parse(headers as any) : headers;
+      if (checkType["content-type"]?.startsWith("multipart/form-data")) {
 
-      if (req.headers["content-type"]?.startsWith("multipart/form-data")) {
+
         const form = new FormData();
         const files = (req as any).files;
         if (files) {
@@ -109,19 +113,17 @@ export const createApiRequest = async (
               : req.body.body;
 
           for (const key in parsedBody) {
-            if (Object.prototype.hasOwnProperty.call(parsedBody, key)) {
+            if (Object.hasOwn(parsedBody, key)) {
               form.append(key, parsedBody[key]);
             }
           }
         }
         axiosConfig.headers = {
           "Content-Type": "multipart/form-data",
-          ...JSON.parse(axiosConfig.headers),
-          ...form.getHeaders(),
+          ...axiosConfig.headers,
         };
         axiosConfig.data = form;
         startTime = Date.now();
-
         axiosResponse = await axios(axiosConfig);
         endTime = Date.now();
 
@@ -163,46 +165,57 @@ export const createApiRequest = async (
         ""
       );
     } catch (err: any) {
-      fs.unlink(filePath, (err) => {
-        if (err) {
-          console.error("Failed to delete file:", filePath, err);
-        } else {
-          console.log("Deleted temp file:", filePath);
-        }
-      });
+      if (filePath) {
+        fs.unlink(filePath, (err) => {
+          if (err) {
+            console.error("Failed to delete file:", filePath, err);
+          } else {
+            console.log("Deleted temp file:", filePath);
+          }
+        });
+      }
       const responseTimeMs = endTime - startTime;
       const responseDataSize = Buffer.byteLength(
-        JSON.stringify(err.response.data.response || err.response.data),
+        JSON.stringify(err.response.data.response ?? err.response.data),
         "utf8"
       );
+
       const isHtml =
         typeof err.response?.data === "string" &&
         err.response?.data.startsWith("<!DOCTYPE html");
 
       const responsePayload = isHtml
         ? err.response?.data // send raw HTML
-        : err.response?.data?.response || err.response?.data || {};
+        : err.response?.data?.response ?? err.response?.data ?? {};
+
       return handleErrorAPIRunner(
         res,
         {
-          status: err.response.data.status || err.response.status,
+          status: err.response?.data?.status ?? err.response?.status,
           responseTimeMs,
           responseDataSize,
           api_send_requestId: insertedId,
           isHtml,
           responsePayload,
-          ...(err.response.data.response || err.response.data),
+          ...(err.response?.data?.response ?? err.response?.data),
         },
-        err.response.data.response || err.response.data,
+        err.response?.data?.response ?? err.response?.data,
         "",
         200,
         ""
       );
     }
-  } catch (err: any) {
+  } catch (err) {
+    console.error('something went Wrong While Making API send Request',err)
     return handleErrorAPIRunner(
       res,
-      `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
+      {
+        status: _statuscode.ERROR,
+        message: `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
+        data: {
+          api_send_requestId: insertedId ?? null,
+        }
+      },
       req.body,
       {},
       _statuscode.ERROR,

@@ -1,13 +1,16 @@
 import { randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { Op, Sequelize } from "sequelize";
+import { col, fn, where, Op, Sequelize } from "sequelize";
 import { IUser as IUserNew } from "../interfaces/users";
 import { CONSTANT, USERTYPES } from "./constant";
 import axios from "axios";
 import PDFDocument from "pdfkit";
 import FormData from "form-data";
 import { TestResult } from "../types/jira";
+import models from "../models/index";
+import { handleErrorAPIRunner, handleSuccess } from "./responseHandler";
+import { Response } from "express";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -315,6 +318,10 @@ export const buildJiraRichBody = (
       type: "paragraph",
       content: [{ text: `👤 Executed By: ${email}`, type: "text" }],
     },
+        {
+      type: "paragraph",
+      content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }],
+    },
     {
       type: "paragraph",
       content: [{ text: `✅ Passed: ${result.passTestCase}`, type: "text" }],
@@ -338,14 +345,10 @@ export const buildJiraRichBody = (
         { text: `🔄 Skipped: ${result.skippedTestCase  ?? 0}`, type: "text" },
       ],
     },
-    {
-      type: "paragraph",
-      content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }],
-    },
       {
         type: "paragraph",
-        content: [{ text: `⏸️ Not Run Test Case: ${result.notRunTestCase ?? 0}`, type: "text" }
-],
+        content: [{ text: `⏸️ Not Run: ${result.notRunTestCase ?? 0}`, type: "text" }
+      ],
       },
     {
       type: "paragraph",
@@ -426,7 +429,9 @@ export const generateTestRunnerPdf = async (
 
     doc.on("data", (chunk) => buffers.push(chunk));
     doc.on("end", () => resolve(Buffer.concat(buffers)));
-    doc.on("error", (err) => reject(err));
+    doc.on("error", (err) => {
+      reject(err instanceof Error ? err : new Error(String(err)));
+    });
 
     const addColoredRect = (x: number, y: number, width: number, height: number, color: string) => {
       doc.rect(x, y, width, height).fill(color);
@@ -501,16 +506,16 @@ export const generateTestRunnerPdf = async (
     const total = result.totalTestCase || 0;
     const passed = result.passTestCase || 0;
     const failed = result.failedTestCase || 0;
-    const skipped = result.skippedTestCase || 0;
     const blocked = result.blockedTestCase || 0;
+    const skipped = result.skippedTestCase || 0;
     const notRun = total - (passed + failed + skipped + blocked);
 
     const summaryData = [
       { label: 'Total Tests', value: total, color: '#2196F3' },
       { label: 'Passed', value: passed, color: '#4CAF50' },
       { label: 'Failed', value: failed, color: '#F44336' },
-      { label: 'Skipped', value: skipped, color: '#FF9800' },
       { label: 'Blocked', value: blocked, color: '#9E9E9E' },
+      { label: 'Skipped', value: skipped, color: '#FF9800' },
       { label: 'Not Run', value: notRun, color: '#CCCCCC' }
     ];
 
@@ -591,3 +596,83 @@ export const uploadPdfToJira = async (
 
   return res.data?.[0]?.content;
 };
+
+
+export const checkIfProjectExists = async (userId: string, name: string) => {
+  return models.Projects.findOne({
+    where: {
+      [Op.and]: [
+        where(fn("lower", col("name")), name.toLowerCase()),
+        { deletedAt: null },
+        { createdBy: userId },
+      ],
+    },
+  });
+};
+
+export const createSuccessResponse = (
+  res: Response,
+  insertedId: string,
+  axiosResponse: any,
+  startTime: number,
+  endTime: number
+) => {
+  const responseTimeMs = endTime - startTime;
+  const responseDataSize = Buffer.byteLength(
+    JSON.stringify({ api_send_requestId: insertedId, ...axiosResponse.data }),
+    "utf8"
+  );
+
+  return handleSuccess(
+    res,
+    axiosResponse.data.message,
+    {
+      status: axiosResponse.status,
+      api_send_requestId: insertedId,
+      ...axiosResponse.data,
+      responseTimeMs,
+      responseDataSize,
+    },
+    {},
+    200,
+    ""
+  );
+}
+
+export const createErrorResponse = (
+  res: Response,
+  insertedId: string,
+  err: any,
+  startTime?: number,
+  endTime?: number
+) => {
+  const responseTimeMs = endTime && startTime ? endTime - startTime : 0;
+  const isHtml = typeof err.response?.data === "string" && 
+    err.response?.data.startsWith("<!DOCTYPE html");
+
+  const responsePayload = isHtml
+    ? err.response?.data
+    : err.response?.data?.response || err.response?.data || {};
+
+  const responseDataSize = Buffer.byteLength(
+    JSON.stringify(responsePayload),
+    "utf8"
+  );
+
+  return handleErrorAPIRunner(
+    res,
+    {
+      status: err.response?.data?.status || err.response?.status || 500,
+      responseTimeMs,
+      responseDataSize,
+      api_send_requestId: insertedId,
+      isHtml,
+      responsePayload,
+      ...(err.response?.data?.response || err.response?.data || {}),
+    },
+    responsePayload,
+    {},
+    200,
+    ""
+  );
+}

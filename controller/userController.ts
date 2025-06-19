@@ -31,6 +31,7 @@ import axios from "axios";
 import { Op, Sequelize } from "sequelize";
 import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
+import { UserModel } from "../interfaces/users";
 
 /**
  * Create a new user with:
@@ -734,106 +735,25 @@ export const getAllUsers = async (
       projectId,
       clientId,
     } = req.query;
+
     const { limit, offset } = getPagination(+page, +size);
+    const whereCondition = { deletedAt: null };
 
-    let whereCondition: any = {
-      deletedAt: null,
-    };
+    // Handle filters in one place
+    handleFilters(req, whereCondition, { userType, search, clientId });
 
-    if (userType) {
-      let types = [];
-      if (Array.isArray(userType)) {
-        types = userType;
-      } else if (typeof userType === "string") {
-        types = userType.split(",");
-      }
-
-      whereCondition.userType = {
-        [Op.in]: types.length > 0 ? types : [USERTYPES.CLIENT_ADMIN],
-      };
-    } else {
-      whereCondition.userType = USERTYPES.CLIENT_ADMIN;
-    }
-
-    if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(
-        search.trim(),
-        [
-          "first_name",
-          "last_name",
-          "email",
-          "unique_identifier",
-          "organization_id",
-        ],
-        false,
-        "isUser"
-      );
-      whereCondition = {
-        ...whereCondition,
-        ...searchValue,
-      };
-    }
-
-    const sortByString: string | null =
-      typeof sortby === "string" ? sortby : null;
-    const sortOrderString: SortOrder | null =
-      typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
-        ? (sortorder as SortOrder)
-        : null;
-
-    let orderby: any = [["createdAt", SortOrder.DESC]];
-
-    if (sortByString && sortOrderString) {
-      orderby = [[sortByString, sortOrderString]];
-    }
-
-    if (
-      req.user.userType === USERTYPES.CLIENT_ADMIN ||
-      req.user.userType === USERTYPES.ADMIN
-    ) {
-      whereCondition.client_id = req.user.id;
-    }
-
-    if (
-      req.user.userType === USERTYPES.SUPER_ADMIN &&
-      (typeof clientId === "string" || typeof clientId === "number") &&
-      `${clientId}`.trim() !== ""
-    ) {
-      whereCondition.client_id = clientId;
-    }
+    // Handle projectId filter if provided
     if (projectId) {
-      const project = await models.Projects.findOne({
-        where: { id: projectId, deletedAt: null },
-        attributes: ["assignUser"],
-      });
-
-      if (!project) {
-        return handleError(
-          res,
-          `Project with id ${projectId} not found.`,
-          {},
-          {},
-          _statuscode.NOT_FOUND,
-          "Filter by projectId"
-        );
-      }
-
-      const assignedUserIds: number[] = project.get("assignUser") as number[];
-
-      if (!assignedUserIds || assignedUserIds.length === 0) {
-        return handleSuccess(
-          res,
-          "No users assigned to this project",
-          getPaginationData({ count: 0, rows: [] }, +page, limit),
-          {},
-          _statuscode.SUCCESS,
-          "User listing"
-        );
-      }
-
-      whereCondition.id = assignedUserIds;
+      const shouldReturn = await handleProjectFilter(projectId, whereCondition, res, page, limit);
+      if (shouldReturn) return shouldReturn;
     }
+
+    // Sort handling
+    const sortField = typeof sortby === "string" ? sortby : "createdAt";
+    const sortDir =
+      sortorder === SortOrder.ASC || sortorder === SortOrder.DESC
+        ? sortorder
+        : SortOrder.DESC;
 
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
@@ -850,57 +770,13 @@ export const getAllUsers = async (
       ],
       limit,
       offset,
-      order: orderby,
+      order: [[sortField, sortDir]],
       distinct: true,
     });
-    const enrichedUsers = await Promise.all(
-      users.rows.map(async (user: typeof models.Users) => {
-        const qaUserCount = await models.Users.count({
-          where: {
-            clientId: user.id,
-            deletedAt: null,
-          },
-        });
 
-        const projectCount = await models.Projects.count({
-          where: {
-            deletedAt: null,
-            createdBy: user.id,
-          },
-        });
+    const enrichedUsers = await enrichUsers(users.rows);
 
-        const projects = await models.Projects.findAll({
-          where: { deletedAt: null, createdBy: user.id },
-          attributes: ["id", "name", "description", "isArchive"],
-        });
-
-        const projectIds = projects.map((p) => p.id);
-
-        const manualTestCaseCount = await models.TestCase.count({
-          where: {
-            deletedAt: null,
-            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
-            projectId: projectIds,
-          },
-        });
-
-        const aiTestCaseCount = await models.TestCase.count({
-          where: {
-            deletedAt: null,
-            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
-            projectId: projectIds,
-          },
-        });
-        return {
-          ...user.toJSON(),
-          qaUserCount,
-          projectCount,
-          manualTestCaseCount,
-          aiTestCaseCount
-        };
-      })
-    )
-    handleSuccess(
+    return handleSuccess(
       res,
       "Users fetched successfully",
       getPaginationData({ count: users.count, rows: enrichedUsers }, +page, limit),
@@ -920,6 +796,7 @@ export const getAllUsers = async (
     );
   }
 };
+
 
 export const listUsers = async (
   req: Request<{}, {}, {}, { search?: string; userType: string }>,
@@ -2113,3 +1990,119 @@ export const deleteJiraIntegration = async (req: Request, res: Response) => {
     );
   }
 };
+
+function handleFilters(req, whereCondition, filters: { userType: string, search: string, clientId: string }) {
+    let userTypeArray: string[] = [];
+
+    if (Array.isArray(filters.userType)) {
+      userTypeArray = filters.userType;
+    } else if (typeof filters.userType === "string") {
+      userTypeArray = filters.userType.split(",");
+    }
+
+    const types = userTypeArray;
+
+  
+  whereCondition.userType = types.length ? { [Op.in]: types } : USERTYPES.CLIENT_ADMIN;
+
+  // Search filter
+  if (typeof filters.search === "string" && filters.search.trim()) {
+    Object.assign(
+      whereCondition,
+      createSearchCondition(
+        filters.search.trim(),
+        ["first_name", "last_name", "email", "unique_identifier", "organization_id"],
+        false,
+        "isUser"
+      )
+    );
+  }
+
+  // User visibility
+  const isClientAdminOrAdmin = [USERTYPES.CLIENT_ADMIN, USERTYPES.ADMIN].includes(req.user.userType);
+  if (isClientAdminOrAdmin) {
+    whereCondition.client_id = req.user.id;
+  }
+
+  if (
+    req.user.userType === USERTYPES.SUPER_ADMIN &&
+    filters.clientId !== undefined &&
+    `${filters.clientId}`.trim() !== ""
+  ) {
+    whereCondition.client_id = filters.clientId;
+  }
+}
+
+async function handleProjectFilter(projectId: string, whereCondition, res: Response, page: number, limit: number) {
+  const project = await models.Projects.findOne({
+    where: { id: projectId, deletedAt: null },
+    attributes: ["assignUser"],
+  });
+
+  if (!project) {
+    return handleError(
+      res,
+      `Project with id ${projectId} not found.`,
+      {},
+      {},
+      _statuscode.NOT_FOUND,
+      "Filter by projectId"
+    );
+  }
+
+  const assignedUserIds: number[] = project.get("assignUser") || [];
+  if (!assignedUserIds.length) {
+    return handleSuccess(
+      res,
+      "No users assigned to this project",
+      getPaginationData({ count: 0, rows: [] }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "User listing"
+    );
+  }
+
+  whereCondition.id = assignedUserIds;
+  return null;
+}
+
+async function enrichUsers(users: UserModel[]) {
+  return Promise.all(
+    users.map(async (user) => {
+      const [qaUserCount, projectCount, projects] = await Promise.all([
+        models.Users.count({ where: { clientId: user.id, deletedAt: null } }),
+        models.Projects.count({ where: { deletedAt: null, createdBy: user.id } }),
+        models.Projects.findAll({
+          where: { deletedAt: null, createdBy: user.id },
+          attributes: ["id", "name", "description", "isArchive"],
+        }),
+      ]);
+
+      const projectIds = projects.map((p) => p.id);
+      const [manualTestCaseCount, aiTestCaseCount] = await Promise.all([
+        models.TestCase.count({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
+            projectId: projectIds,
+          },
+        }),
+        models.TestCase.count({
+          where: {
+            deletedAt: null,
+            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+            projectId: projectIds,
+          },
+        }),
+      ]);
+
+      return {
+        ...user.toJSON(),
+        qaUserCount,
+        projectCount,
+        manualTestCaseCount,
+        aiTestCaseCount,
+      };
+    })
+  );
+}
