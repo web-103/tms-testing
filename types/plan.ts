@@ -48,6 +48,7 @@ export interface UpdatePlanRequest {
   name?: string;
   description?: string;
   numberOfQa?: number;
+  numberOfDays?: number;
   features?: JSON;
 }
 

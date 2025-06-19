@@ -254,6 +254,7 @@ export const updatePlan = async (
       id: updatedPlan.id,
       name: updatedPlan.name,
       description: updatedPlan.description ?? undefined,
+      numberOfDays: updatedPlan.numberOfDays,
       numberOfQa: updatedPlan.numberOfQa,
       features: updatedPlan.features ?? {},
       createdBy: updatedPlan.createdBy,
