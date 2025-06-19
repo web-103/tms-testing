@@ -1,5 +1,6 @@
 import { Model, Optional } from "sequelize";
 import { BaseModelAttributes } from "./common";
+import { testCaseStatusType } from "types/testcase";
 
 export interface ITestCase extends BaseModelAttributes {
   createdBy: number;
@@ -19,7 +20,14 @@ export interface ITestCase extends BaseModelAttributes {
   testCaseType: "MANUAL" | "AI" | "IMPORTED";
   testCaseResult?: string;
   testCodeResult?: string;
-  status: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked" | "Skipped";
+  status:
+    | "Published"
+    | "Pass"
+    | "Fail"
+    | "Deprecated"
+    | "Blocked"
+    | "Skipped"
+    | "Draft";
 }
 
 export type TestCaseAttributes = Optional<ITestCase, "id">;
@@ -49,7 +57,7 @@ export class TestCaseModel
   testCaseResult?: string;
   testCodeResult?: string;
   updatedAt: Date | null;
-  status: "Published" | "Pass" | "Fail" | "Deprecated" | "Blocked" | "Skipped";
+  status: testCaseStatusType;
 }
 
 export interface TestCaseWhereCondition {

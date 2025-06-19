@@ -47,6 +47,7 @@ const createPlanSchema = Joi.object({
 const updatePlanSchema = Joi.object({
   name: globalPlanSchema.name.optional(),
   description: globalPlanSchema.description.optional(),
+  numberOfDays: globalPlanSchema.numberOfQa.optional(),
   numberOfQa: globalPlanSchema.numberOfQa.optional(),
   isActive: globalPlanSchema.isActive.optional(),
   price: globalPlanSchema.price.optional(),
