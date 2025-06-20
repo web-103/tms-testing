@@ -73,7 +73,7 @@ export const handleErrorAPIRunner = async (
             data: {},
           };
 
-    return res.status(errorResponse.status).json(errorResponse);
+    return res.status(statusCode).json(errorResponse);
   } catch (err) {
     console.error("error in handleErrorAPIRunner", err);
     return res.status(500).send("Internal Server Error");

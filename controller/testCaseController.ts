@@ -15,7 +15,7 @@ import {
 } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT, PROJECT } from "../utils/constant";
+import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
 import fs from "fs";
 import { importQueue } from "../services/importQueueService";
 import { Multer } from "multer";
@@ -462,11 +462,20 @@ export const viewTestCase = async (
     const { id } = req.params;
 
     const commonQuery = await commonProjectQuery(req.user.id);
-    const whereCondition = {
-      deletedAt: null,
-      ...commonQuery,
-    };
+    
+    let whereCondition = {};
 
+
+        if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+          whereCondition = {
+            deletedAt: null,
+            ...commonQuery,
+          };
+        } else {
+          whereCondition = {
+            deletedAt: null,
+          };
+        }
     const testCase = await models.TestCase.findOne({
       where: {
         id,

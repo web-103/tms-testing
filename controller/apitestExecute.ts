@@ -5,7 +5,7 @@ import {
   UpdateTestCaseStatusRequest,
 } from "./../interfaces/testRunner";
 import { Op, Sequelize, WhereOptions } from "sequelize";
-import { CONSTANT, TestCaseStatus } from "./../utils/constant";
+import { CONSTANT, MIDDLEWARE, TestCaseStatus, USERTYPES } from "./../utils/constant";
 import {
   _statuscode,
   buildJiraRichBody,
@@ -21,6 +21,7 @@ import axios from "axios";
 import { decrypt } from "../config/decrypt";
 import { UploadedFile } from "express-fileupload";
 import { _upload } from "../utils/fileUpload";
+import { commonProjectQuery } from "../services/commonQueryServices";
 
 export const createTestRunner = async (
   req: Request<{}, {}, TestRunnerRequest>,
@@ -362,10 +363,42 @@ export const getTestRunners = async (
         deletedAt: null,
       },
     });
+
+    const commonQuery = await commonProjectQuery(req.user.id);
+    let whereCondition = {};
+
+     if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+          whereCondition = {
+            deletedAt: null,
+            ...commonQuery,
+          };
+    } else {
+          whereCondition = {
+            deletedAt: null,
+          };
+    }
+
+    const isAccessed = await models.Projects.findOne({
+      where: {
+        id: +projectId,
+        ...whereCondition,
+      },
+    });
+
+    if (!isAccessed) {
+      return handleError(
+        res,
+        MIDDLEWARE.UNAUTHORIZED,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        MIDDLEWARE.UNAUTHORIZED
+      );
+    }
+
     const testRunners = await models.TestRunner.findAll({
       where: {
         projectId: +projectId,
-        clientId: client.clientId || userId,
         deletedAt: null,
       },
       order: [["name", "ASC"]],
@@ -873,7 +906,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
       );
     }
     const jiraConfig = await models.JiraIntegration.findOne({
-      where: { userId, projectId: testRunner.projectId, deletedAt: null },
+      where: { projectId: testRunner.projectId, deletedAt: null },
     });
 
     const decryptedToken = decrypt(jiraConfig.jiraApiToken).data;
