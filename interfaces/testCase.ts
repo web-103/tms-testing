@@ -20,14 +20,7 @@ export interface ITestCase extends BaseModelAttributes {
   testCaseType: "MANUAL" | "AI" | "IMPORTED";
   testCaseResult?: string;
   testCodeResult?: string;
-  status:
-    | "Published"
-    | "Pass"
-    | "Fail"
-    | "Deprecated"
-    | "Blocked"
-    | "Skipped"
-    | "Draft";
+  status: testCaseStatusType;
 }
 
 export type TestCaseAttributes = Optional<ITestCase, "id">;

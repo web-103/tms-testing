@@ -121,7 +121,8 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
           "Fail",
           "Deprecated",
           "Blocked",
-          "Skipped"
+          "Skipped",
+          "Draft"
         ),
         allowNull: false,
         defaultValue: "Published",
