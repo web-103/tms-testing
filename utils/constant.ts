@@ -341,6 +341,7 @@ export const TestCaseStatus = {
   FAIL: "Fail",
   BLOCKED: "Blocked",
   SKIPPED: "Skipped",
+  DRAFT: " Draft",
 };
 
 export const rolesToCreate = [
@@ -370,4 +371,4 @@ export const SOCKET_NAMESPACE = "/tms-one-api/socket.io";
 
 export const FONT_FAMILY = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
 
-export const allowedTestCaseType = ["Draft"];
+export const allowedTestCaseType = ["Published"];
