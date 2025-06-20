@@ -17,7 +17,7 @@ import {
   createUniqueIdentifier,
 } from "../utils/helper";
 import { sendEmail, sendVerificationEmail } from "../services/emailService";
-import { CONSTANT, USERTYPES } from "../utils/constant";
+import { CONSTANT, MIDDLEWARE, USERTYPES } from "../utils/constant";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import models from "../models/index";
 import { Op } from "sequelize";
@@ -32,7 +32,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     companyName,
     industry,
     planType,
-    token
+    token,
   } = req.body;
   try {
     // Hash the password
@@ -45,15 +45,15 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       },
     });
 
-    if(findUserType.verificationToken !== token) {
+    if (findUserType.verificationToken !== token) {
       return handleError(
-      res,
-      CONSTANT.AUTH.USER_ALREADY_REGISTERED,
-      req.body,
-      {},
-      _statuscode.SERVER_ERROR,
-      "Register"
-    );
+        res,
+        CONSTANT.AUTH.USER_ALREADY_REGISTERED,
+        req.body,
+        {},
+        _statuscode.SERVER_ERROR,
+        "Register"
+      );
     }
     await models.Users.update(
       {
@@ -68,11 +68,13 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
       { where: { email, deletedAt: null } }
     );
 
-    const newUser = await models.Users.findOne({ where: { email, deletedAt: null } });
-      const userEmail = await sendVerificationEmail(newUser);
+    const newUser = await models.Users.findOne({
+      where: { email, deletedAt: null },
+    });
+    const userEmail = await sendVerificationEmail(newUser);
 
-      newUser.verificationToken = userEmail.confirmEmailToken;
-      newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
+    newUser.verificationToken = userEmail.confirmEmailToken;
+    newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
 
     // Prepare response
     const userResponse = {
@@ -119,8 +121,22 @@ export const login = async (
   try {
     const user = await models.Users.findOne({
       where: { email, deletedAt: null },
-      // include: ["role"],
+      include: [
+        {
+          model: models.UserPlans,
+          as: "userPlans",
+          required: false,
+          include: [
+            {
+              model: models.Plan,
+              as: "plan",
+              required: false,
+            },
+          ],
+        },
+      ],
     });
+
     if (!user) {
       return handleError(
         res,
@@ -141,6 +157,33 @@ export const login = async (
         _statuscode.BAD_REQUEST,
         "Login"
       );
+    }
+
+    if (user.userType == USERTYPES.CLIENT_ADMIN && user.userPlans.length > 0) {
+      const now = new Date();
+
+      const activePlan = user.userPlans.find((plan) => {
+        const createdAt = new Date(plan.createdAt);
+        const numberOfDays = Number(plan.numberOfDays || 0);
+
+        const expiryDate = new Date(createdAt);
+        expiryDate.setDate(expiryDate.getDate() + numberOfDays);
+
+        const isExpired = now > expiryDate;
+
+        return plan.isActive && !isExpired;
+      });
+
+      if (!activePlan) {
+        return handleError(
+          res,
+          CONSTANT.PLAN.PLAN_EXPIRED,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          MIDDLEWARE.USER_NOT_FOUND
+        );
+      }
     }
 
     if (user.clientId) {

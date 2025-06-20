@@ -79,6 +79,7 @@ export const CONSTANT = {
     PLAN_DELETE_FAILED: "Failed to delete plan.",
     PLAN_ALREADY_ASSIGN: "Plan already assign to another users.",
     CAN_NOT_CREATE_MORE_THAN_FIVE_PLAN: "Only 5 plans can be active at a time.",
+    PLAN_EXPIRED: "Your plan has expired.",
   },
   PERMISSION: {
     PERMISSION_ALREADY_EXISTS: "Permission already exists.",

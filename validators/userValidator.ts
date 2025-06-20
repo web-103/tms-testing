@@ -58,6 +58,10 @@ export const globalValidationSchema = {
     "string.empty": "planType is required",
     "any.required": "planType is required",
   }),
+  planId: Joi.string().optional().messages({
+    "string.base": "planId a string",
+    "string.empty": "planId is required",
+  }),
   roleId: Joi.string().optional().messages({
     "string.base": "roleId a string",
     "string.empty": "roleId is required",
@@ -78,6 +82,7 @@ export const createUserSchema = Joi.object({
   companyName: globalValidationSchema.companyName,
   industry: globalValidationSchema.industry.optional(),
   planType: globalValidationSchema.planType.optional(),
+  planId: globalValidationSchema.planId.optional(),
   roleId: globalValidationSchema.roleId.optional(),
 });
 
@@ -105,4 +110,5 @@ export const createUserSignUpLinkSchema = Joi.object({
   planType: globalValidationSchema.planType.optional(),
   userType: globalValidationSchema.userType.optional(),
   roleId: globalValidationSchema.roleId.optional(),
+  planId: globalValidationSchema.planId.optional(),
 });

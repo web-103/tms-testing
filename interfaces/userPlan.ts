@@ -4,6 +4,7 @@ import { BaseModelAttributes } from "./common";
 export interface IUserPlan extends BaseModelAttributes {
   userId: number;
   planId: number;
+  numberOfDays?: number;
   isActive?: boolean | null;
 }
 
@@ -13,6 +14,7 @@ export class UserPlanModel extends Model<IUserPlan, UserPlanAttributes> implemen
   public id!: number;
   public userId: number;
   public planId: number;
+  public numberOfDays: number;
   public isActive!: boolean | null;
   public deletedAt!: Date | null;
   public createdAt!: Date;

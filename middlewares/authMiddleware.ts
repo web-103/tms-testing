@@ -28,7 +28,9 @@ export const authenticate = () => {
     try {
       // Extract bearer token
       const authHeader = req.headers.authorization;
-      const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
+      const token = authHeader?.startsWith("Bearer ")
+        ? authHeader.split(" ")[1]
+        : null;
 
       if (!token) {
         return handleError(
@@ -66,7 +68,53 @@ export const authenticate = () => {
         );
       }
 
-      const user = await models.Users.findByPk(decoded.id);
+      // To check user plan
+      const user = await models.Users.findByPk(decoded.id, {
+        include: [
+          {
+            model: models.UserPlans,
+            as: "userPlans",
+            required: false,
+            include: [
+              {
+                model: models.Plan,
+                as: "plan",
+                required: false,
+              },
+            ],
+          },
+        ],
+      });
+
+      if (
+        user.userType == USERTYPES.CLIENT_ADMIN &&
+        user.userPlans.length > 0
+      ) {
+        const now = new Date();
+
+        const activePlan = user.userPlans.find((plan) => {
+          const createdAt = new Date(plan.createdAt);
+          const numberOfDays = Number(plan.numberOfDays || 0);
+
+          const expiryDate = new Date(createdAt);
+          expiryDate.setDate(expiryDate.getDate() + numberOfDays);
+
+          const isExpired = now > expiryDate;
+
+          return plan.isActive && !isExpired;
+        });
+
+        if (!activePlan) {
+          return handleError(
+            res,
+            CONSTANT.PLAN.PLAN_EXPIRED,
+            req.body,
+            {},
+            _statuscode.UNAUTHORISED,
+            MIDDLEWARE.USER_NOT_FOUND
+          );
+        }
+      }
 
       if (!user) {
         return handleError(
@@ -163,12 +211,12 @@ export const authorize = () => {
     try {
       if (!req.user) {
         return handleError(
-        res,
-        MIDDLEWARE.UNAUTHORIZED,
-        {},
-        {},
-        _statuscode.BAD_REQUEST,
-        MIDDLEWARE.UNAUTHORIZED
+          res,
+          MIDDLEWARE.UNAUTHORIZED,
+          {},
+          {},
+          _statuscode.BAD_REQUEST,
+          MIDDLEWARE.UNAUTHORIZED
         );
       }
 

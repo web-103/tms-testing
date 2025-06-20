@@ -20,6 +20,11 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
         allowNull: false,
         field: "plan_id",
       },
+      numberOfDays: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "number_of_days",
+      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: true,
