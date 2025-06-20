@@ -11,7 +11,6 @@ import models from "../models/index";
 import {
   GeneratedTestCaseRequest,
   TestCaseRequest,
-  testCaseStatusType,
   UpdateTestCaseRequest,
 } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
@@ -344,7 +343,6 @@ export const listTestCases = async (
 export const listTestCasesWithProjectId = async (
   req: Request<
     {
-      status?: testCaseStatusType;
       projectId: string;
     },
     {},
