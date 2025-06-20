@@ -11,6 +11,7 @@ import models from "../models/index";
 import {
   GeneratedTestCaseRequest,
   TestCaseRequest,
+  testCaseStatusType,
   UpdateTestCaseRequest,
 } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
@@ -341,16 +342,28 @@ export const listTestCases = async (
 };
 
 export const listTestCasesWithProjectId = async (
-  req: Request<{ projectId: string }, {}, {}, PaginationParams>,
+  req: Request<
+    {
+      status?: testCaseStatusType;
+      projectId: string;
+    },
+    {},
+    {},
+    PaginationParams
+  >,
   res: Response
 ) => {
   try {
     const { page, size } = req.query;
     const { limit, offset } = getPagination(page, size);
-    const whereCondition: TestCaseWhereCondition = {
+    let whereCondition: TestCaseWhereCondition = {
       deletedAt: null,
       projectId: +req.params.projectId,
     };
+
+    if (req.query.status) {
+      whereCondition = { ...whereCondition, status: req.query.status };
+    }
 
     const testCases = await models.TestCase.findAndCountAll({
       where: whereCondition,
