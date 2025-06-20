@@ -62,14 +62,10 @@ const createApiRequestSchema = Joi.object({
             "any.required": "HTTP method is required",
             "any.only": "Method must be one of GET, POST, PUT, DELETE, PATCH",
         }),
-    url: Joi.string()
-        .uri({ allowRelative: false })
-        .required()
-        .messages({
-            "string.base": "URL must be a text",
-            "string.uri": "Must be a valid absolute URL",
-            "any.required": "URL is required",
-        }),
+    url: Joi.string().required().messages({
+    "string.base": "URL must be a text",
+    "any.required": "URL is required",
+  }),
     headers: Joi.object().unknown(true).optional().messages({
         "object.base": "Headers must be an object",
     }),
@@ -136,14 +132,10 @@ const updateApiRequestSchema = Joi.object({
             "any.required": "HTTP method is required",
             "any.only": "Method must be one of GET, POST, PUT, DELETE, PATCH",
         }),
-    url: Joi.string()
-        .uri({ allowRelative: false })
-        .optional()
-        .messages({
-            "string.base": "URL must be a text",
-            "string.uri": "Must be a valid absolute URL",
-            "any.required": "URL is required",
-        }),
+    url: Joi.string().required().messages({
+        "string.base": "URL must be a text",
+        "any.required": "URL is required",
+    }),
     headers: Joi.alternatives()
         .try(
             Joi.object().unknown(true),

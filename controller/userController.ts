@@ -1850,7 +1850,6 @@ export const updateJiraIntegration = async (req: Request, res: Response) => {
 
 export const listJiraTickets = async (req: Request, res: Response) => {
   try {
-    const userId = req.user.id;
     const jiraProjectId = req.query.jiraProjectId as string;
 
     if (!jiraProjectId) {
@@ -1865,7 +1864,7 @@ export const listJiraTickets = async (req: Request, res: Response) => {
     }
 
     const jiraConfig = await models.JiraIntegration.findOne({
-      where: { userId, deletedAt: null ,jiraProjectId},
+      where: {deletedAt: null ,jiraProjectId},
     });
 
     if (!jiraConfig) {

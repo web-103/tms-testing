@@ -194,13 +194,11 @@ export const deleteCollection = async (
 ) => {
   try {
     const { collectionId } = req.params;
-    const userId = req.user.id;
 
     // Check for existing collection with the same name
     const existing = await await models.Collections.findOne({
       where: {
         id: +collectionId,
-        createdBy: userId,
         deletedAt: null,
       },
     });
