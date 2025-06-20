@@ -31,8 +31,15 @@ export const createPlan = async (
       price,
     } = req.body;
 
+    const user = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+        deletedAt: null,
+      },
+    });
+
     const existingPlan = await models.Plan.findOne({
-      where: { name, deletedAt: null },
+      where: { name, deletedAt: null, organizationId: user.organizationId },
     });
 
     if (existingPlan) {
@@ -53,7 +60,8 @@ export const createPlan = async (
       numberOfQa,
       isActive: typeof isActive === "boolean" ? isActive : true,
       features: features || {},
-      createdBy: +req.user?.id,
+      createdBy: +user?.id,
+      organizationId: user.organizationId,
       price,
     });
 
@@ -95,8 +103,18 @@ export const listAllPlans = async (
     } = req.query;
     const { limit, offset } = getPagination(page, size);
 
+    const user = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+        deletedAt: null,
+      },
+    });
+
     // Base filters
-    let whereCondition: any = { deletedAt: null };
+    let whereCondition: any = {
+      deletedAt: null,
+      organizationId: user.organizationId,
+    };
 
     if (typeof isActive !== "undefined") {
       whereCondition.isActive = isActive;
@@ -147,6 +165,51 @@ export const listAllPlans = async (
       res,
       CONSTANT.PLAN.PLAN_FETCH_SUCCESS,
       getPaginationData({ ...plans }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "List All Plans"
+    );
+  } catch (error: any) {
+    console.error("Error fetching plans:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "List All Plans"
+    );
+  }
+};
+
+export const planList = async (
+  req: Request<{}, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const user = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+        deletedAt: null,
+      },
+    });
+
+    let whereCondition: any = {
+      deletedAt: null,
+      organizationId: user.organizationId,
+      isActive: true,
+    };
+
+    const plans = await models.Plan.findAll({
+      where: whereCondition,
+      attributes: ["id", "name"],
+      distinct: true,
+    });
+
+    handleSuccess(
+      res,
+      CONSTANT.PLAN.PLAN_FETCH_SUCCESS,
+      plans,
       {},
       _statuscode.SUCCESS,
       "List All Plans"

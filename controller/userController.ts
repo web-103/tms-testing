@@ -51,6 +51,7 @@ export const createUser = async (req: Request, res: Response) => {
       companyName,
       industry,
       planType,
+      planId,
       roleId,
     } = req.body;
 
@@ -95,6 +96,21 @@ export const createUser = async (req: Request, res: Response) => {
       );
     }
 
+    const isPlanExist = await models.Plan.findOne({
+      where: { deletedAt: null, id: planId },
+    });
+
+    if (!isPlanExist) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.PLAN_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create User"
+      );
+    }
+
     const newUser = await models.Users.create({
       firstName,
       lastName,
@@ -108,7 +124,14 @@ export const createUser = async (req: Request, res: Response) => {
       verificationTokenExpiry: tokenExpiry,
       companyName: companyName || CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       industry,
-      planType,
+      // planType,
+    });
+
+    await models.UserPlans.create({
+      userId: +newUser.id,
+      planId: +isPlanExist.id,
+      isActive: true,
+      numberOfDays: +isPlanExist.numberOfDays,
     });
 
     if (userType === USERTYPES.CLIENT_ADMIN) {
@@ -1147,7 +1170,7 @@ export const getAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -1191,7 +1214,7 @@ export const getAllTags = async (
 
 export const sendSignUpLink = async (req: Request, res: Response) => {
   try {
-    const { email, planType, userType, roleId } = req.body;
+    const { email, planType, userType, roleId, planId } = req.body;
 
     const existingUser = await models.Users.findOne({
       where: { email, deletedAt: null },
@@ -1220,8 +1243,24 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
       : encodeSignupData(email, planType);
-    const signupLink = `${process.env.FRONTED_BASE_URL
-      }/invite/${encodeURIComponent(encodedToken)}`;
+    const signupLink = `${
+      process.env.FRONTED_BASE_URL
+    }/invite/${encodeURIComponent(encodedToken)}`;
+
+    const isPlanExist = await models.Plan.findOne({
+      where: { deletedAt: null, id: planId },
+    });
+
+    if (!isPlanExist) {
+      return handleError(
+        res,
+        CONSTANT.PLAN.PLAN_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create User"
+      );
+    }
 
     const result = await models.Users.create({
       firstName: CONSTANT.USER.USER_DEFAULT_NAME,
@@ -1234,6 +1273,13 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
       clientId: req.user.id,
+    });
+
+    await models.UserPlans.create({
+      userId: +result.id,
+      planId: +isPlanExist.id,
+      isActive: true,
+      numberOfDays: +isPlanExist.numberOfDays,
     });
 
     if (userType === USERTYPES.CLIENT_ADMIN) {

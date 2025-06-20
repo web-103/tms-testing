@@ -36,9 +36,14 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         field: "number_of_qa",
         defaultValue: 0,
       },
-      numberOfDays :{
+      numberOfDays: {
         type: DataTypes.BIGINT,
         allowNull: true,
+      },
+      organizationId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "organization_id",
       },
       createdBy: {
         type: DataTypes.BIGINT,

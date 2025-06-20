@@ -7,6 +7,7 @@ import {
   updatePlan,
   deletePlan,
   updatePlanStatus,
+  planList,
 } from "../controller/planController";
 import {
   createPlanSchema,
@@ -59,6 +60,8 @@ router.delete(
 // API 8.5
 // GET_/api/plans
 router.get("/", authenticate(), validateSuperAdminRequest(), listAllPlans);
+
+router.get("/list", authenticate(), validateSuperAdminRequest(), planList);
 
 // API 8.6
 router.get("/:id", authenticate(), validateSuperAdminRequest(), getPlanById);

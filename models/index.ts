@@ -264,4 +264,9 @@ DB.Projects.hasMany(DB.TestRunnerResult, {
   as: "testRunnerResults",
 });
 
+DB.Users.hasMany(DB.UserPlans, {
+  foreignKey: "userId",
+  as: "userPlans",
+});
+
 export default DB;
