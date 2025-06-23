@@ -27,7 +27,7 @@ export const createApiRequest = async (
       headers = {},
       body = {},
       collectionId,
-      script = {}
+      script = {},
     } = req.body;
 
     const userId = req.user.id;
@@ -58,7 +58,7 @@ export const createApiRequest = async (
       body,
       collectionId,
       createdBy: userId,
-      script
+      script,
     });
 
     insertedId = newApiRequest.id;
@@ -76,10 +76,9 @@ export const createApiRequest = async (
 
       let axiosResponse;
       let parsedBody: Record<string, any> = {};
-      const checkType = typeof headers === "string" ? JSON.parse(headers as any) : headers;
+      const checkType =
+        typeof headers === "string" ? JSON.parse(headers as any) : headers;
       if (checkType["content-type"]?.startsWith("multipart/form-data")) {
-
-
         const form = new FormData();
         const files = (req as any).files;
         if (files) {
@@ -188,6 +187,32 @@ export const createApiRequest = async (
         ? err.response?.data // send raw HTML
         : err.response?.data?.response ?? err.response?.data ?? {};
 
+      // Check if status is 401 or 404
+      const statusCode = err.response?.data?.status ?? err.response?.status;
+      if (statusCode === 401 || statusCode === 404) {
+        return handleErrorAPIRunner(
+          res,
+          {
+            status: statusCode,
+            responseTimeMs,
+            responseDataSize,
+            api_send_requestId: insertedId,
+            isHtml,
+            responsePayload,
+            ...(err.response?.data?.response ?? err.response?.data),
+            data: {
+              ...(err.response?.data?.response?.data ??
+                err.response?.data?.data),
+              api_send_requestId: insertedId, 
+            },
+          },
+          err.response?.data?.response ?? err.response?.data,
+          "",
+          200,
+          ""
+        );
+      }
+
       return handleErrorAPIRunner(
         res,
         {
@@ -206,7 +231,7 @@ export const createApiRequest = async (
       );
     }
   } catch (err) {
-    console.error('something went Wrong While Making API send Request',err)
+    console.error("something went Wrong While Making API send Request", err);
     return handleErrorAPIRunner(
       res,
       {
@@ -214,7 +239,7 @@ export const createApiRequest = async (
         message: `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
         data: {
           api_send_requestId: insertedId ?? null,
-        }
+        },
       },
       req.body,
       {},
@@ -267,10 +292,7 @@ export const updateIsSaveRequest = async (
       "Update Failed"
     );
   }
-  if (
-    (isSave === false) &&
-    Object.keys(req.body).length === 1
-  ) {
+  if (isSave === false && Object.keys(req.body).length === 1) {
     return handleSuccess(
       res,
       "API deleted successfully",

@@ -96,19 +96,22 @@ export const createUser = async (req: Request, res: Response) => {
       );
     }
 
-    const isPlanExist = await models.Plan.findOne({
-      where: { deletedAt: null, id: planId },
-    });
+    let isPlanExist;
+    if (userType === USERTYPES.CLIENT_ADMIN) {
+      isPlanExist = await models.Plan.findOne({
+        where: { deletedAt: null, id: planId },
+      });
 
-    if (!isPlanExist) {
-      return handleError(
-        res,
-        CONSTANT.PLAN.PLAN_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Create User"
-      );
+      if (!isPlanExist) {
+        return handleError(
+          res,
+          CONSTANT.PLAN.PLAN_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Create User"
+        );
+      }
     }
 
     const newUser = await models.Users.create({
@@ -127,12 +130,14 @@ export const createUser = async (req: Request, res: Response) => {
       // planType,
     });
 
-    await models.UserPlans.create({
-      userId: +newUser.id,
-      planId: +isPlanExist.id,
-      isActive: true,
-      numberOfDays: +isPlanExist.numberOfDays,
-    });
+    if (newUser.userType === USERTYPES.CLIENT_ADMIN) {
+      await models.UserPlans.create({
+        userId: +newUser.id,
+        planId: +isPlanExist.id,
+        isActive: true,
+        numberOfDays: +isPlanExist.numberOfDays,
+      });
+    }
 
     if (userType === USERTYPES.CLIENT_ADMIN) {
       newUser.organizationId = `ORGID-${newUser.id}`;
@@ -767,7 +772,13 @@ export const getAllUsers = async (
 
     // Handle projectId filter if provided
     if (projectId) {
-      const shouldReturn = await handleProjectFilter(projectId, whereCondition, res, page, limit);
+      const shouldReturn = await handleProjectFilter(
+        projectId,
+        whereCondition,
+        res,
+        page,
+        limit
+      );
       if (shouldReturn) return shouldReturn;
     }
 
@@ -802,7 +813,11 @@ export const getAllUsers = async (
     return handleSuccess(
       res,
       "Users fetched successfully",
-      getPaginationData({ count: users.count, rows: enrichedUsers }, +page, limit),
+      getPaginationData(
+        { count: users.count, rows: enrichedUsers },
+        +page,
+        limit
+      ),
       {},
       _statuscode.SUCCESS,
       "User listing"
@@ -819,7 +834,6 @@ export const getAllUsers = async (
     );
   }
 };
-
 
 export const listUsers = async (
   req: Request<{}, {}, {}, { search?: string; userType: string }>,
@@ -1247,19 +1261,22 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       process.env.FRONTED_BASE_URL
     }/invite/${encodeURIComponent(encodedToken)}`;
 
-    const isPlanExist = await models.Plan.findOne({
-      where: { deletedAt: null, id: planId },
-    });
+    let isPlanExist;
+    if (finalUserType === USERTYPES.CLIENT_ADMIN) {
+      isPlanExist = await models.Plan.findOne({
+        where: { deletedAt: null, id: planId },
+      });
 
-    if (!isPlanExist) {
-      return handleError(
-        res,
-        CONSTANT.PLAN.PLAN_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Create User"
-      );
+      if (!isPlanExist) {
+        return handleError(
+          res,
+          CONSTANT.PLAN.PLAN_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Create User"
+        );
+      }
     }
 
     const result = await models.Users.create({
@@ -1275,12 +1292,14 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       clientId: req.user.id,
     });
 
-    await models.UserPlans.create({
-      userId: +result.id,
-      planId: +isPlanExist.id,
-      isActive: true,
-      numberOfDays: +isPlanExist.numberOfDays,
-    });
+    if (result.userType === USERTYPES.CLIENT_ADMIN) {
+      await models.UserPlans.create({
+        userId: +result.id,
+        planId: +isPlanExist.id,
+        isActive: true,
+        numberOfDays: +isPlanExist.numberOfDays,
+      });
+    }
 
     if (userType === USERTYPES.CLIENT_ADMIN) {
       result.organizationId = `ORGID-${result.id}`;
@@ -1869,7 +1888,7 @@ export const updateJiraIntegration = async (req: Request, res: Response) => {
       jiraApiToken: encrypt(jiraApiToken).data,
       createdBy: userId,
       lastUpdatedBy: userId,
-      status: 'true'
+      status: "true",
     });
     const allProjects = await getProjects(jiraBaseUrl, jiraEmail, jiraApiToken);
 
@@ -1910,7 +1929,7 @@ export const listJiraTickets = async (req: Request, res: Response) => {
     }
 
     const jiraConfig = await models.JiraIntegration.findOne({
-      where: {deletedAt: null ,jiraProjectId},
+      where: { deletedAt: null, jiraProjectId },
     });
 
     if (!jiraConfig) {
@@ -1995,7 +2014,6 @@ export const deleteJiraIntegration = async (req: Request, res: Response) => {
     const userId = req.user.id;
     const { projectId } = req.params;
 
-    
     const findJiraDetails = await models.JiraIntegration.findOne({
       where: {
         projectId: projectId,
@@ -2015,7 +2033,7 @@ export const deleteJiraIntegration = async (req: Request, res: Response) => {
       deletedAt: new Date(),
     });
 
-     return handleSuccess(
+    return handleSuccess(
       res,
       CONSTANT.USER.USER_DELETE_JIRA_SUCCESS,
       {},
@@ -2025,7 +2043,7 @@ export const deleteJiraIntegration = async (req: Request, res: Response) => {
     );
   } catch (error) {
     console.error("Error deleting Jira Integration:", error);
-     return handleError(
+    return handleError(
       res,
       "Failed to Delete Jira project connection.",
       {},
@@ -2036,19 +2054,24 @@ export const deleteJiraIntegration = async (req: Request, res: Response) => {
   }
 };
 
-function handleFilters(req, whereCondition, filters: { userType: string, search: string, clientId: string }) {
-    let userTypeArray: string[] = [];
+function handleFilters(
+  req,
+  whereCondition,
+  filters: { userType: string; search: string; clientId: string }
+) {
+  let userTypeArray: string[] = [];
 
-    if (Array.isArray(filters.userType)) {
-      userTypeArray = filters.userType;
-    } else if (typeof filters.userType === "string") {
-      userTypeArray = filters.userType.split(",");
-    }
+  if (Array.isArray(filters.userType)) {
+    userTypeArray = filters.userType;
+  } else if (typeof filters.userType === "string") {
+    userTypeArray = filters.userType.split(",");
+  }
 
-    const types = userTypeArray;
+  const types = userTypeArray;
 
-  
-  whereCondition.userType = types.length ? { [Op.in]: types } : USERTYPES.CLIENT_ADMIN;
+  whereCondition.userType = types.length
+    ? { [Op.in]: types }
+    : USERTYPES.CLIENT_ADMIN;
 
   // Search filter
   if (typeof filters.search === "string" && filters.search.trim()) {
@@ -2056,7 +2079,13 @@ function handleFilters(req, whereCondition, filters: { userType: string, search:
       whereCondition,
       createSearchCondition(
         filters.search.trim(),
-        ["first_name", "last_name", "email", "unique_identifier", "organization_id"],
+        [
+          "first_name",
+          "last_name",
+          "email",
+          "unique_identifier",
+          "organization_id",
+        ],
         false,
         "isUser"
       )
@@ -2064,7 +2093,10 @@ function handleFilters(req, whereCondition, filters: { userType: string, search:
   }
 
   // User visibility
-  const isClientAdminOrAdmin = [USERTYPES.CLIENT_ADMIN, USERTYPES.ADMIN].includes(req.user.userType);
+  const isClientAdminOrAdmin = [
+    USERTYPES.CLIENT_ADMIN,
+    USERTYPES.ADMIN,
+  ].includes(req.user.userType);
   if (isClientAdminOrAdmin) {
     whereCondition.client_id = req.user.id;
   }
@@ -2078,7 +2110,13 @@ function handleFilters(req, whereCondition, filters: { userType: string, search:
   }
 }
 
-async function handleProjectFilter(projectId: string, whereCondition, res: Response, page: number, limit: number) {
+async function handleProjectFilter(
+  projectId: string,
+  whereCondition,
+  res: Response,
+  page: number,
+  limit: number
+) {
   const project = await models.Projects.findOne({
     where: { id: projectId, deletedAt: null },
     attributes: ["assignUser"],
@@ -2116,7 +2154,9 @@ async function enrichUsers(users: UserModel[]) {
     users.map(async (user) => {
       const [qaUserCount, projectCount, projects] = await Promise.all([
         models.Users.count({ where: { clientId: user.id, deletedAt: null } }),
-        models.Projects.count({ where: { deletedAt: null, createdBy: user.id } }),
+        models.Projects.count({
+          where: { deletedAt: null, createdBy: user.id },
+        }),
         models.Projects.findAll({
           where: { deletedAt: null, createdBy: user.id },
           attributes: ["id", "name", "description", "isArchive"],
