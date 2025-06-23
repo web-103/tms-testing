@@ -1172,7 +1172,6 @@ export const getTestRunnerResultById = async (
       {
         where: {
           testRunnerId: +testRunnerResult.testRunnerId,
-          deletedAt: null,
         },
         include: [
           {
