@@ -95,6 +95,7 @@ export const updateUserSchema = Joi.object({
   companyName: globalValidationSchema.companyName.optional(),
   industry: globalValidationSchema.industry.optional(),
   planType: globalValidationSchema.planType.optional(),
+  planId: globalValidationSchema.planId.optional(),
   oldEmail: globalValidationSchema.email.optional(),
   email: globalValidationSchema.email.optional(),
   roleId: globalValidationSchema.roleId.optional(),
