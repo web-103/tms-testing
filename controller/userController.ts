@@ -626,6 +626,7 @@ export const getUser = async (req: Request, res: Response) => {
       industry: user.industry,
       planType: user.planType,
       canEditClientInfo: false,
+      userType: user.userType
     };
 
     if (user.settings) {
