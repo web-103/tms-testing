@@ -5,6 +5,7 @@ export interface IUserPlan extends BaseModelAttributes {
   userId: number;
   planId: number;
   numberOfDays?: number;
+  numberOfQa?: number;
   isActive?: boolean | null;
 }
 
@@ -15,6 +16,7 @@ export class UserPlanModel extends Model<IUserPlan, UserPlanAttributes> implemen
   public userId: number;
   public planId: number;
   public numberOfDays: number;
+  public numberOfQa: number;
   public isActive!: boolean | null;
   public deletedAt!: Date | null;
   public createdAt!: Date;
