@@ -278,11 +278,19 @@ export const updatePlan = async (
     const { id } = req.params;
     const body = req.body;
 
+    const user = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+        deletedAt: null,
+      },
+    });
+
     const activePlanCount = await models.Plan.count({
       where: {
         createdBy: req.user.id,
         isActive: true,
         deletedAt: null,
+        organizationId: user.organizationId,
       },
     });
 

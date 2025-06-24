@@ -33,6 +33,62 @@ import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
 import { UserModel } from "../interfaces/users";
 
+export const validateUserLimit = async (
+  clientId: number,
+  req: any,
+  res: Response
+) => {
+  const loggedInUser = await models.Users.findByPk(clientId, {
+    include: [
+      {
+        model: models.UserPlans,
+        as: "userPlans",
+        required: false,
+        where: {
+          deletedAt: null,
+        },
+        include: [
+          {
+            model: models.Plan,
+            as: "plan",
+            required: false,
+            where: {
+              deletedAt: null,
+            },
+          },
+        ],
+      },
+    ],
+  });
+
+  if (loggedInUser?.userType === USERTYPES.CLIENT_ADMIN) {
+    const checkUserCount = await models.Users.findAndCountAll({
+      where: {
+        organizationId: loggedInUser.organizationId,
+        deletedAt: null,
+      },
+    });
+
+    const currentCount = checkUserCount.count - 1;
+
+    for (const userPlan of loggedInUser.userPlans || []) {
+      if (currentCount >= userPlan.numberOfQa) {
+        handleError(
+          res,
+          `According to your current plan, you can add a maximum of ${userPlan.numberOfQa} users.`,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Create User"
+        );
+        return { exceeded: true };
+      }
+    }
+  }
+
+  return { exceeded: false };
+};
+
 /**
  * Create a new user with:
  * - Auto-generated password (returned in response)
@@ -55,6 +111,11 @@ export const createUser = async (req: Request, res: Response) => {
       roleId,
     } = req.body;
 
+    const clientId = req.user.id;
+
+    const { exceeded } = await validateUserLimit(+clientId, req, res);
+    if (exceeded) return;
+
     const existingUser = await models.Users.findOne({
       where: {
         email: email,
@@ -74,7 +135,6 @@ export const createUser = async (req: Request, res: Response) => {
     }
     const hashedPassword = await hashPassword(password);
 
-    const clientId = req.user.id;
     const confirmEmailToken = generateRandomToken();
     const verificationTokenExpiryHours = parseInt(
       process.env.SIGNUP_VERFICATION_TOKEN_VERIFICATION_EXPIRY || "24",
@@ -136,6 +196,7 @@ export const createUser = async (req: Request, res: Response) => {
         planId: +isPlanExist.id,
         isActive: true,
         numberOfDays: +isPlanExist.numberOfDays,
+        numberOfQa: +isPlanExist.numberOfQa,
       });
     }
 
@@ -224,6 +285,7 @@ export const updateUser = async (req: Request, res: Response) => {
       roleId,
       email,
       canEditClientInfo,
+      planId,
     } = req.body;
 
     let whereCondition: any = {
@@ -388,6 +450,40 @@ export const updateUser = async (req: Request, res: Response) => {
     if (industry !== undefined) userToUpdate.industry = industry;
     if (planType) userToUpdate.planType = planType;
     if (roleId) userToUpdate.roleId = roleId;
+    if (planId) {
+      await models.UserPlans.update(
+        { deletedAt: new Date() },
+        {
+          where: {
+            userId: id,
+            deletedAt: null,
+          },
+        }
+      );
+
+      const isPlanExist = await models.Plan.findOne({
+        where: { deletedAt: null, id: planId },
+      });
+
+      if (!isPlanExist) {
+        return handleError(
+          res,
+          CONSTANT.PLAN.PLAN_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Update User"
+        );
+      }
+
+      await models.UserPlans.create({
+        userId: +id,
+        planId: +isPlanExist.id,
+        isActive: true,
+        numberOfDays: +isPlanExist.numberOfDays,
+        numberOfQa: +isPlanExist.numberOfQa,
+      });
+    }
     // Save update
     await userToUpdate.save();
 
@@ -571,6 +667,24 @@ export const getUser = async (req: Request, res: Response) => {
           attributes: ["canEditClientInfo"],
           required: false,
         },
+        {
+          model: models.UserPlans,
+          as: "userPlans",
+          required: false,
+          where: {
+            deletedAt: null,
+          },
+          include: [
+            {
+              model: models.Plan,
+              as: "plan",
+              required: false,
+              where: {
+                deletedAt: null,
+              },
+            },
+          ],
+        },
       ],
     });
 
@@ -605,7 +719,7 @@ export const getUser = async (req: Request, res: Response) => {
       });
     }
 
-    const userResponse = {
+    let userResponse: any = {
       id: user.id,
       firstName: user.firstName,
       lastName: user.lastName,
@@ -626,13 +740,17 @@ export const getUser = async (req: Request, res: Response) => {
       industry: user.industry,
       planType: user.planType,
       canEditClientInfo: false,
-      userType: user.userType
+      userType: user.userType,
     };
 
     if (user.settings) {
       userResponse.canEditClientInfo = user.settings.canEditClientInfo;
     } else {
       userResponse.canEditClientInfo = false;
+    }
+
+    if (user.userPlans) {
+      userResponse.userPlans = user.userPlans;
     }
 
     return handleSuccess(
@@ -1231,6 +1349,9 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
   try {
     const { email, planType, userType, roleId, planId } = req.body;
 
+    const { exceeded } = await validateUserLimit(+req.user.id, req, res);
+    if (exceeded) return;
+
     const existingUser = await models.Users.findOne({
       where: { email, deletedAt: null },
     });
@@ -1299,6 +1420,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
         planId: +isPlanExist.id,
         isActive: true,
         numberOfDays: +isPlanExist.numberOfDays,
+        numberOfQa: +isPlanExist.numberOfQa,
       });
     }
 

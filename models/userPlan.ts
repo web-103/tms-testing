@@ -25,6 +25,12 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
         allowNull: true,
         field: "number_of_days",
       },
+      numberOfQa: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        field: "number_of_qa",
+        defaultValue: 0,
+      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: true,
