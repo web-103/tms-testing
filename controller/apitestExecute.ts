@@ -5,7 +5,13 @@ import {
   UpdateTestCaseStatusRequest,
 } from "./../interfaces/testRunner";
 import { Op, Sequelize, WhereOptions } from "sequelize";
-import { CONSTANT, MIDDLEWARE, TestCaseStatus, USERTYPES, allowedTestCaseType } from "./../utils/constant";
+import {
+  CONSTANT,
+  MIDDLEWARE,
+  TestCaseStatus,
+  USERTYPES,
+  allowedTestCaseType,
+} from "./../utils/constant";
 import {
   _statuscode,
   buildJiraRichBody,
@@ -367,15 +373,15 @@ export const getTestRunners = async (
     const commonQuery = await commonProjectQuery(req.user.id);
     let whereCondition = {};
 
-     if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
-          whereCondition = {
-            deletedAt: null,
-            ...commonQuery,
-          };
+    if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+      whereCondition = {
+        deletedAt: null,
+        ...commonQuery,
+      };
     } else {
-          whereCondition = {
-            deletedAt: null,
-          };
+      whereCondition = {
+        deletedAt: null,
+      };
     }
 
     const isAccessed = await models.Projects.findOne({
@@ -1362,13 +1368,17 @@ export const createTestRunnerTestCaseHistory = async (
     }
 
     const attachmentUrls = await handleHistoryAttachments(files);
-    if (req.body.existingUrls) {
-      if (Array.isArray(req.body.existingUrls)) {
-        attachmentUrls.push(...req.body.existingUrls);
-      } else if (typeof req.body.existingUrls === "string") {
-        attachmentUrls.push(req.body.existingUrls);
+    let finalAttachmentUrls = [];
+
+    if (body.existingUrls !== undefined) {
+      if (Array.isArray(body.existingUrls)) {
+        finalAttachmentUrls = [...body.existingUrls];
+      } else if (typeof body.existingUrls === "string") {
+        finalAttachmentUrls = [body.existingUrls];
       }
     }
+
+    finalAttachmentUrls.push(...attachmentUrls);
 
     let newHistoryRecord = {};
     const isExits = await models.TestRunnerTestCaseHistory.findOne({
@@ -1381,30 +1391,17 @@ export const createTestRunnerTestCaseHistory = async (
     });
 
     if (isExits) {
-      if (attachmentUrls.length > 0) {
-        await models.TestRunnerTestCaseHistory.update(
-          {
-            attachments: attachmentUrls,
-            comment: body.comment || null,
+      await models.TestRunnerTestCaseHistory.update(
+        {
+          attachments: finalAttachmentUrls,
+          comment: body.comment || null,
+        },
+        {
+          where: {
+            id: isExits.id,
           },
-          {
-            where: {
-              id: isExits.id,
-            },
-          }
-        );
-      } else {
-        await models.TestRunnerTestCaseHistory.update(
-          {
-            comment: body.comment || null,
-          },
-          {
-            where: {
-              id: isExits.id,
-            },
-          }
-        );
-      }
+        }
+      );
     } else {
       newHistoryRecord = await models.TestRunnerTestCaseHistory.create({
         testRunnerTestCaseId: +body.testRunnerTestCaseId,

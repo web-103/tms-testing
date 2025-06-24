@@ -126,11 +126,17 @@ export const login = async (
           model: models.UserPlans,
           as: "userPlans",
           required: false,
+          where: {
+            deletedAt: null,
+          },
           include: [
             {
               model: models.Plan,
               as: "plan",
               required: false,
+              where: {
+                deletedAt: null,
+              },
             },
           ],
         },
@@ -229,7 +235,7 @@ export const login = async (
           lastName: user.lastName,
           roleId: user.roleId,
           userType: user.userType,
-          organizationId: user.organizationId
+          organizationId: user.organizationId,
         },
       };
 

@@ -44,11 +44,17 @@ export const validateUserLimit = async (
         model: models.UserPlans,
         as: "userPlans",
         required: false,
+        where: {
+          deletedAt: null,
+        },
         include: [
           {
             model: models.Plan,
             as: "plan",
             required: false,
+            where: {
+              deletedAt: null,
+            },
           },
         ],
       },
@@ -104,7 +110,7 @@ export const createUser = async (req: Request, res: Response) => {
       planId,
       roleId,
     } = req.body;
-    
+
     const clientId = req.user.id;
 
     const { exceeded } = await validateUserLimit(+clientId, req, res);
@@ -279,6 +285,7 @@ export const updateUser = async (req: Request, res: Response) => {
       roleId,
       email,
       canEditClientInfo,
+      planId,
     } = req.body;
 
     let whereCondition: any = {
@@ -443,6 +450,40 @@ export const updateUser = async (req: Request, res: Response) => {
     if (industry !== undefined) userToUpdate.industry = industry;
     if (planType) userToUpdate.planType = planType;
     if (roleId) userToUpdate.roleId = roleId;
+    if (planId) {
+      await models.UserPlans.update(
+        { deletedAt: new Date() },
+        {
+          where: {
+            userId: id,
+            deletedAt: null,
+          },
+        }
+      );
+
+      const isPlanExist = await models.Plan.findOne({
+        where: { deletedAt: null, id: planId },
+      });
+
+      if (!isPlanExist) {
+        return handleError(
+          res,
+          CONSTANT.PLAN.PLAN_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Update User"
+        );
+      }
+
+      await models.UserPlans.create({
+        userId: +id,
+        planId: +isPlanExist.id,
+        isActive: true,
+        numberOfDays: +isPlanExist.numberOfDays,
+        numberOfQa: +isPlanExist.numberOfQa,
+      });
+    }
     // Save update
     await userToUpdate.save();
 
@@ -630,11 +671,17 @@ export const getUser = async (req: Request, res: Response) => {
           model: models.UserPlans,
           as: "userPlans",
           required: false,
+          where: {
+            deletedAt: null,
+          },
           include: [
             {
               model: models.Plan,
               as: "plan",
               required: false,
+              where: {
+                deletedAt: null,
+              },
             },
           ],
         },

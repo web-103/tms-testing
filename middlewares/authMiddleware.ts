@@ -75,11 +75,17 @@ export const authenticate = () => {
             model: models.UserPlans,
             as: "userPlans",
             required: false,
+            where: {
+              deletedAt: null,
+            },
             include: [
               {
                 model: models.Plan,
                 as: "plan",
                 required: false,
+                where: {
+                  deletedAt: null,
+                },
               },
             ],
           },
