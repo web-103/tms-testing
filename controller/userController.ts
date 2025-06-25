@@ -71,7 +71,7 @@ export const validateUserLimit = async (
 
     const currentCount = checkUserCount.count - 1;
 
-    for (const userPlan of loggedInUser.userPlans || []) {
+    for (const userPlan of loggedInUser.userPlans ?? []) {
       if (currentCount >= userPlan.numberOfQa) {
         handleError(
           res,
@@ -106,7 +106,6 @@ export const createUser = async (req: Request, res: Response) => {
       phoneNumber,
       companyName,
       industry,
-      planType,
       planId,
       roleId,
     } = req.body;
@@ -185,7 +184,7 @@ export const createUser = async (req: Request, res: Response) => {
       clientId,
       verificationToken: confirmEmailToken,
       verificationTokenExpiry: tokenExpiry,
-      companyName: companyName || CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
+      companyName: companyName ?? CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       industry,
       // planType,
     });
@@ -270,259 +269,193 @@ export const createUser = async (req: Request, res: Response) => {
  * @param res Response object
  */
 export const updateUser = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  let userToUpdate;
+
   try {
-    const { id } = req.params;
-    const {
-      firstName,
-      lastName,
-      isActive,
-      userType,
-      phoneNumber,
-      companyName,
-      industry,
-      planType,
-      oldEmail,
-      roleId,
-      email,
-      canEditClientInfo,
-      planId,
-    } = req.body;
+    const payload = req.body;
+    const loggedInUser = await findLoggedInUser(+req.user.id);
+    userToUpdate       = await findAndAuthorizeTargetUser(id, req.user, loggedInUser);
 
-    let whereCondition: any = {
-      id,
-      deletedAt: null,
-    };
+    await handleEmailChangeIfNeeded(payload, userToUpdate, loggedInUser, req.app.locals.io);
+    await handleClientInfoSetting(payload.canEditClientInfo, req.user, res);
+    await handlePlanUpdate(payload.planId, id, res);
 
-    const loggedInUser = await models.Users.findOne({
-      where: {
-        id: req.user.id,
-      },
-    });
+    applySimpleUpdates(payload, userToUpdate);
+    ensureUniqueIdentifier(userToUpdate);
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition = {
-        [Op.or]: [{ id: req.user.id }, { clientId: req.user.id }],
-      };
-    }
-
-    if (req.user.userType === USERTYPES.QA) {
-      whereCondition.id = req.user.id;
-    }
-
-    const userToUpdate = await models.Users.findOne({
-      where: {
-        id,
-        ...whereCondition,
-      },
-    });
-
-    // If not found
-    if (!userToUpdate) {
-      return handleError(
-        res,
-        CONSTANT.USER.USER_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "User not found"
-      );
-    }
-
-    if (oldEmail && req.body.email && req.body.email !== oldEmail) {
-      sendEmail(
-        mails.USER_EMAIL_CHANGED,
-        {
-          firstname: userToUpdate.firstName,
-          oldEmail,
-          new_email: req.body.email,
-          email: oldEmail,
-        },
-        mailsSubject.EMAIL_CHANGED
-      );
-
-      userToUpdate.email = req.body.email;
-
-      const isEmailExist = await models.Users.findOne({
-        where: {
-          email: userToUpdate.email,
-          deletedAt: null,
-        },
-      });
-
-      if (isEmailExist) {
-        return handleError(
-          res,
-          CONSTANT.USER.USER_EMAIL_ALREADY_EXIST,
-          req.body,
-          {},
-          _statuscode.NOT_FOUND,
-          CONSTANT.USER.USER_EMAIL_ALREADY_EXIST
-        );
-      }
-
-      const result = await sendVerificationEmail(userToUpdate);
-
-      userToUpdate.isVerified = false;
-      userToUpdate.verificationToken = result.confirmEmailToken;
-      userToUpdate.verificationTokenExpiry =
-        result.verificationTokenExpiryHours;
-
-      if (email && oldEmail !== userToUpdate.email) {
-        const ioRoot = req.app.locals.io;
-        const ioNs = ioRoot.of(SOCKET_NAMESPACE);
-
-        if (userToUpdate.socketId) {
-          ioNs.to(userToUpdate.socketId).emit("unauthorised", {
-            data: {
-              eventType: "email_changed",
-              email,
-              oldEmail,
-              changedBy: `${loggedInUser.firstName} ${loggedInUser.lastName}`,
-            },
-            logout: true,
-          });
-        }
-
-        userToUpdate.email = email;
-        await models.AuditTrail.create({
-          actionType: "changeEmail",
-          actionMadeBy: req.user.id,
-          actionTakenFor: userToUpdate.id,
-          oldEmail: oldEmail,
-          newEmail: req.body.email,
-          actionReason: "User email update",
-        });
-      }
-    }
-
-    // Authorization Logic
-    if (!req.user.isAdmin) {
-      const isSelf = userToUpdate.id === req.user.id;
-      const isClient = userToUpdate.clientId === req.user.id;
-
-      if (!isSelf && !isClient) {
-        return handleError(
-          res,
-          CONSTANT.USER.UNAUTHORIZED_ROLE_UPDATE,
-          req.body,
-          {},
-          _statuscode.UNAUTHORIZED,
-          "Permission denied"
-        );
-      }
-    }
-
-    if (canEditClientInfo !== undefined && canEditClientInfo !== null) {
-      if (req.user.isAdmin) {
-        const [settingsRecord, created] = await models.Settings.findOrCreate({
-          where: { userId: req.user.id },
-          defaults: {
-            userId: req.user.id,
-            canEditClientInfo: canEditClientInfo,
-          },
-        });
-
-        if (!created) {
-          settingsRecord.canEditClientInfo = canEditClientInfo;
-          await settingsRecord.save();
-        }
-      }
-    }
-
-    // Update allowed fields
-    if (firstName) userToUpdate.firstName = firstName;
-    if (lastName) userToUpdate.lastName = lastName;
-    if (userType) userToUpdate.userType = userType;
-    if (phoneNumber !== undefined) userToUpdate.phoneNumber = phoneNumber;
-    if (isActive) userToUpdate.isActive = isActive;
-
-    if (typeof isActive === "boolean") userToUpdate.isActive = isActive;
-
-    if (userToUpdate.uniqueIdentifier == null) {
-      const clientIdentify = await createUniqueIdentifier(
-        userToUpdate.userType,
-        userToUpdate.id
-      );
-      userToUpdate.uniqueIdentifier = clientIdentify;
-    }
-
-    if (companyName) userToUpdate.companyName = companyName;
-    if (industry !== undefined) userToUpdate.industry = industry;
-    if (planType) userToUpdate.planType = planType;
-    if (roleId) userToUpdate.roleId = roleId;
-    if (planId) {
-      await models.UserPlans.update(
-        { deletedAt: new Date() },
-        {
-          where: {
-            userId: id,
-            deletedAt: null,
-          },
-        }
-      );
-
-      const isPlanExist = await models.Plan.findOne({
-        where: { deletedAt: null, id: planId },
-      });
-
-      if (!isPlanExist) {
-        return handleError(
-          res,
-          CONSTANT.PLAN.PLAN_NOT_FOUND,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Update User"
-        );
-      }
-
-      await models.UserPlans.create({
-        userId: +id,
-        planId: +isPlanExist.id,
-        isActive: true,
-        numberOfDays: +isPlanExist.numberOfDays,
-        numberOfQa: +isPlanExist.numberOfQa,
-      });
-    }
-    // Save update
     await userToUpdate.save();
-
-    // Prepare response
-    const userResponse = {
-      id: userToUpdate.id,
-      firstName: userToUpdate.firstName,
-      lastName: userToUpdate.lastName,
-      email: userToUpdate.email,
-      isVerified: userToUpdate.isVerified,
-      isActive: userToUpdate.isActive,
-      userType: userToUpdate.userType,
-      phoneNumber: userToUpdate.phoneNumber,
-      companyName: userToUpdate.companyName,
-      industry: userToUpdate.industry,
-      planType: userToUpdate.planType,
-      canEditClientInfo,
-    };
 
     return handleSuccess(
       res,
       CONSTANT.USER.USERS_UPDATE_SUCCESS,
-      userResponse,
+      buildResponse(userToUpdate, payload.canEditClientInfo),
       {},
       _statuscode.SUCCESS,
-      "Update User"
+      'Update User'
     );
-  } catch (error) {
-    console.error("Error updating user:", error);
+
+  } catch (err: any) {
+    console.error('Error updating user:', err);
+    // If we already sent an error response inside a helper, do nothing:
+    if (res.headersSent) return;
     return handleError(
       res,
-      AUTH.INTERNAL_SERVER_ERROR,
+      CONSTANT.INTERNAL_SERVER_ERROR,
       req.body,
       {},
       _statuscode.INTERNAL_SERVER_ERROR,
-      "AuthModule"
+      'UserModule'
     );
   }
 };
+
+// —————————————————————— Helpers ——————————————————————
+
+async function findLoggedInUser(loggedInUserId: number) {
+  return models.Users.findOne({ where: { id: loggedInUserId } });
+}
+
+async function findAndAuthorizeTargetUser(
+  targetId: string,
+  currentUser: any,
+  loggedInUser: any
+) {
+  // base condition
+  let whereCond: any = { id: targetId, deletedAt: null };
+
+  // restrict by role
+  if (currentUser.userType === USERTYPES.CLIENT_ADMIN) {
+    whereCond = { [Op.or]: [{ id: currentUser.id }, { clientId: currentUser.id }] };
+  } else if (currentUser.userType === USERTYPES.QA) {
+    whereCond.id = currentUser.id;
+  }
+
+  const user = await models.Users.findOne({ where: whereCond });
+  if (!user) throw new Error('USER_NOT_FOUND'); // caught below
+
+  // non-admin cannot update others
+  if (!currentUser.isAdmin) {
+    const isSelf   = user.id === currentUser.id;
+    const isClient = user.clientId === currentUser.id;
+    if (!isSelf && !isClient) throw new Error('PERMISSION_DENIED');
+  }
+
+  return user;
+}
+
+async function handleEmailChangeIfNeeded(
+  payload: any,
+  user: any,
+  loggedInUser: any,
+  ioRoot: any
+) {
+  const { oldEmail, email: newEmail } = payload;
+  if (!oldEmail || !newEmail || oldEmail === newEmail) return;
+
+  // 1. notify old address
+  sendEmail('USER_EMAIL_CHANGED', { firstname: user.firstName, oldEmail, new_email: newEmail }, 'Email Changed');
+
+  // 2. check duplicate
+  const exists = await models.Users.findOne({ where: { email: newEmail, deletedAt: null } });
+  if (exists) throw new Error('EMAIL_ALREADY_EXISTS');
+
+  // 3. set up verification
+  const { confirmEmailToken, verificationTokenExpiryHours } = await sendVerificationEmail(user);
+  user.email                 = newEmail;
+  user.isVerified            = false;
+  user.verificationToken     = confirmEmailToken;
+  user.verificationTokenExpiry = verificationTokenExpiryHours;
+
+  // 4. notify via websocket
+  if (payload.email && user.socketId) {
+    const ns = ioRoot.of(SOCKET_NAMESPACE);
+    ns.to(user.socketId).emit('unauthorised', {
+      data: {
+        eventType: 'email_changed',
+        email: payload.email,
+        oldEmail,
+        changedBy: `${loggedInUser.firstName} ${loggedInUser.lastName}`
+      },
+      logout: true
+    });
+  }
+
+  // 5. audit trail
+  await models.AuditTrail.create({
+    actionType: 'changeEmail',
+    actionMadeBy: loggedInUser.id,
+    actionTakenFor: user.id,
+    oldEmail,
+    newEmail,
+    actionReason: 'User email update'
+  });
+}
+
+async function handleClientInfoSetting(canEdit: boolean, currentUser: any, res: Response) {
+  if (canEdit == null || !currentUser.isAdmin) return;
+  const [record, created] = await models.Settings.findOrCreate({
+    where: { userId: currentUser.id },
+    defaults: { userId: currentUser.id, canEditClientInfo: canEdit }
+  });
+  if (!created) {
+    record.canEditClientInfo = canEdit;
+    await record.save();
+  }
+}
+
+async function handlePlanUpdate(planId: number, userId: string, res: Response) {
+  if (!planId) return;
+  // soft-delete old plan
+  await models.UserPlans.update(
+    { deletedAt: new Date() },
+    { where: { userId, deletedAt: null } }
+  );
+  const plan = await models.Plan.findOne({ where: { id: planId, deletedAt: null } });
+  if (!plan) throw new Error('PLAN_NOT_FOUND');
+  await models.UserPlans.create({
+    userId: +userId,
+    planId: plan.id,
+    isActive: true,
+    numberOfDays: plan.numberOfDays,
+    numberOfQa: plan.numberOfQa
+  });
+}
+
+function applySimpleUpdates(payload: any, user: any) {
+  const fields = [
+    'firstName', 'lastName',
+    'userType', 'phoneNumber',
+    'companyName', 'industry',
+    'planType', 'roleId'
+  ];
+  for (const key of fields) {
+    if (payload[key] !== undefined) user[key] = payload[key];
+  }
+  if (typeof payload.isActive === 'boolean') user.isActive = payload.isActive;
+}
+
+function ensureUniqueIdentifier(user: any) {
+  if (user.uniqueIdentifier != null) return;
+  user.uniqueIdentifier = createUniqueIdentifier(user.userType, user.id);
+}
+
+function buildResponse(user: any, canEditClientInfo: boolean) {
+  return {
+    id: user.id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    isVerified: user.isVerified,
+    isActive: user.isActive,
+    userType: user.userType,
+    phoneNumber: user.phoneNumber,
+    companyName: user.companyName,
+    industry: user.industry,
+    planType: user.planType,
+    canEditClientInfo
+  };
+}
 
 /**
  * Soft delete a user (set deleted_at timestamp)
@@ -727,12 +660,12 @@ export const getUser = async (req: Request, res: Response) => {
       isVerified: user.isVerified,
       isActive: user.isActive,
       roleId: user.roleId,
-      clientId: user.clientId || null,
+      clientId: user.clientId ?? null,
       organizationId: user.organizationId,
       phoneNumber: user.phoneNumber,
-      clientIdentifier: clientDetails?.uniqueIdentifier || null,
-      clientFirstName: clientDetails?.firstName || null,
-      clientLastName: clientDetails?.lastName || null,
+      clientIdentifier: clientDetails?.uniqueIdentifier ?? null,
+      clientFirstName: clientDetails?.firstName ?? null,
+      clientLastName: clientDetails?.lastName ?? null,
       qaIdentifier: user.uniqueIdentifier,
       qaFirstName: user.firstName,
       qaLastName: user.firstName,
@@ -1143,7 +1076,7 @@ export const generateQAReport = async (req: Request, res: Response) => {
       if (!project) {
         return handleError(
           res,
-          `Project with id ${projectId} not found.`,
+          `Project not found.`,
           {},
           {},
           _statuscode.NOT_FOUND,
@@ -1374,7 +1307,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
     const tokenExpiry = new Date();
     tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
 
-    const finalUserType = userType || USERTYPES.CLIENT_ADMIN;
+    const finalUserType = userType ?? USERTYPES.CLIENT_ADMIN;
 
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
@@ -1408,7 +1341,7 @@ export const sendSignUpLink = async (req: Request, res: Response) => {
       password: "",
       companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       userType: finalUserType,
-      roleId: roleId || null,
+      roleId: roleId ?? null,
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
       clientId: req.user.id,
@@ -2103,7 +2036,7 @@ export const listJiraTickets = async (req: Request, res: Response) => {
           key: issue.key,
           summary: issue.fields.summary,
           status: issue.fields.status.name,
-          assignee: issue.fields.assignee?.displayName || "Unassigned",
+          assignee: issue.fields.assignee?.displayName ?? "Unassigned",
         }))
       );
 
@@ -2256,7 +2189,7 @@ async function handleProjectFilter(
     );
   }
 
-  const assignedUserIds: number[] = project.get("assignUser") || [];
+  const assignedUserIds: number[] = project.get("assignUser") ?? [];
   if (!assignedUserIds.length) {
     return handleSuccess(
       res,

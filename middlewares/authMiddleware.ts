@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-import { _error, handleError } from "../utils/responseHandler";
+import { handleError } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
 import { CONSTANT, MIDDLEWARE, USERTYPES } from "../utils/constant";
 import models from "../models/index";

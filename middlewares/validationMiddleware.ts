@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { Schema } from "joi";
 import { _statuscode, JOIVALIDATION } from "../utils/constant";
-import { _error, handleError } from "../utils/responseHandler";
+import { handleError } from "../utils/responseHandler";
 
 export const validateRequest = (schema: Schema) => {
   return async (req: Request, res: Response, next: NextFunction) => {

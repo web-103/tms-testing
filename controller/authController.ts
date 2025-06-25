@@ -170,7 +170,7 @@ export const login = async (
 
       const activePlan = user.userPlans.find((plan) => {
         const createdAt = new Date(plan.createdAt);
-        const numberOfDays = Number(plan.numberOfDays || 0);
+        const numberOfDays = Number(plan.numberOfDays ?? 0);
 
         const expiryDate = new Date(createdAt);
         expiryDate.setDate(expiryDate.getDate() + numberOfDays);
