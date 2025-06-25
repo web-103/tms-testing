@@ -67,7 +67,7 @@ export const createTestRunner = async (
       where: {
         name,
         projectId,
-        clientId: client.clientId || userId,
+        clientId: client.clientId ?? userId,
         deletedAt: null,
       },
     });
@@ -87,7 +87,7 @@ export const createTestRunner = async (
     const newCollection = await models.TestRunner.create({
       name,
       projectId: projectId,
-      clientId: client.clientId || userId,
+      clientId: client.clientId ?? userId,
       createdBy: userId,
       jiraTickets: jiraTickets,
       createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
@@ -170,7 +170,7 @@ export const updateTestRunner = async (
       where: {
         name,
         projectId,
-        clientId: client.clientId || userId,
+        clientId: client.clientId ?? userId,
         deletedAt: null,
         id: { [Op.ne]: id },
       },
@@ -210,7 +210,7 @@ export const updateTestRunner = async (
       name,
       projectId,
       createdBy: userId,
-      clientId: client.clientId || userId,
+      clientId: client.clientId ?? userId,
       jiraTickets: jiraTickets,
       updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
     });
@@ -352,7 +352,7 @@ export const getTestRunners = async (
 ) => {
   try {
     const { projectId } = req.query;
-    const userId = req.user.id;
+    
     if (!projectId) {
       return handleError(
         res,
@@ -363,12 +363,7 @@ export const getTestRunners = async (
         "Missing Query Parameters"
       );
     }
-    const client = await models.Users.findOne({
-      where: {
-        id: userId,
-        deletedAt: null,
-      },
-    });
+    
 
     const commonQuery = await commonProjectQuery(req.user.id);
     let whereCondition = {};
@@ -958,14 +953,14 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
     result.uniqueIdentifier = clientIdentify;
     await result.save();
 
-    const linkedTickets = testRunner.jiraTickets || [];
+    const linkedTickets = testRunner.jiraTickets ?? [];
 
     const pdfBuffer = await generateTestRunnerPdf(
       projectDetails.name,
       result,
       testRunner.name,
       req.user.email,
-      timeZone || "UTC"
+      timeZone ?? "UTC"
     );
 
     for (const ticket of linkedTickets) {
@@ -1092,11 +1087,11 @@ export const getTestRunnerResult = async (
     result.rows = result.rows.map((row: any) => {
       const data = row.toJSON();
       data.notRunTestcase =
-        (data.totalTestCase || 0) -
-        ((data.passTestCase || 0) +
-          (data.failedTestCase || 0) +
-          (data.skippedTestCase || 0) +
-          (data.blockedTestCase || 0));
+        (data.totalTestCase ?? 0) -
+        ((data.passTestCase ?? 0) +
+          (data.failedTestCase ?? 0) +
+          (data.skippedTestCase ?? 0) +
+          (data.blockedTestCase ?? 0));
       return data;
     });
 
@@ -1191,11 +1186,11 @@ export const getTestRunnerResultById = async (
 
     const result = testRunnerResult.toJSON();
     result.notRunTestcase =
-      (result.totalTestCase || 0) -
-      ((result.passTestCase || 0) +
-        (result.failedTestCase || 0) +
-        (result.skippedTestCase || 0) +
-        (result.blockedTestCase || 0));
+      (result.totalTestCase ?? 0) -
+      ((result.passTestCase ?? 0) +
+        (result.failedTestCase ?? 0) +
+        (result.skippedTestCase ?? 0) +
+        (result.blockedTestCase ?? 0));
 
     const mappedTestCases = await Promise.all(
       testRunnerTestCases.rows.map(async (tc) => {
@@ -1394,7 +1389,7 @@ export const createTestRunnerTestCaseHistory = async (
       await models.TestRunnerTestCaseHistory.update(
         {
           attachments: finalAttachmentUrls,
-          comment: body.comment || null,
+          comment: body.comment ?? null,
         },
         {
           where: {
@@ -1407,7 +1402,7 @@ export const createTestRunnerTestCaseHistory = async (
         testRunnerTestCaseId: +body.testRunnerTestCaseId,
         testRunnerId: +body.testRunnerId,
         testCaseId: +body.testCaseId,
-        comment: body.comment || null,
+        comment: body.comment ?? null,
         attachments: attachmentUrls,
         createdBy: userId,
         createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),

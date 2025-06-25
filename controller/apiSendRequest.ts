@@ -13,241 +13,195 @@ import fs from "fs";
 import path from "path";
 import { _uploadLocal } from "./../utils/fileUpload";
 
+
+
 export const createApiRequest = async (
   req: Request<{}, {}, ApiRequestAttributes>,
   res: Response
 ) => {
-  let insertedId;
+  let insertedId: number | undefined;
 
   try {
-    const {
-      name,
-      method,
-      url,
-      headers = {},
-      body = {},
-      collectionId,
-      script = {},
-    } = req.body;
-
+    const requestData = extractRequestData(req);
     const userId = req.user.id;
 
-    // Check if collection exists
-    const collection = await models.Collections.findOne({
-      where: {
-        id: collectionId,
-        deletedAt: null,
-      },
-    });
-
+    const collection = await validateCollection(requestData.collectionId);
     if (!collection) {
-      return handleError(
-        res,
-        "Collection not found",
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Invalid Collection ID"
-      );
+      return handleCollectionError(res, req.body);
     }
+
     const newApiRequest = await models.ApiRequest.create({
-      name,
-      method,
-      url,
-      headers,
-      body,
-      collectionId,
+      ...requestData,
       createdBy: userId,
-      script,
     });
-
     insertedId = newApiRequest.id;
-    let filePath = "";
-    let startTime;
-    let endTime;
-    // Create API Request
-    try {
-      let axiosConfig: any = {
-        method: method.toLowerCase(),
-        url,
-        headers:
-          typeof headers === "string" ? JSON.parse(headers as any) : headers,
-      };
 
-      let axiosResponse;
-      let parsedBody: Record<string, any> = {};
-      const checkType =
-        typeof headers === "string" ? JSON.parse(headers as any) : headers;
-      if (checkType["content-type"]?.startsWith("multipart/form-data")) {
-        const form = new FormData();
-        const files = (req as any).files;
-        if (files) {
-          for (const key in files) {
-            const fileOrFiles = files[key];
+    const {
+      response,
+      responseTimeMs,
+      responseDataSize,
+    } = await sendHttpRequest(req, requestData, insertedId);
 
-            // Normalize to array
-            const fileArray = Array.isArray(fileOrFiles)
-              ? fileOrFiles
-              : [fileOrFiles];
-
-            for (const file of fileArray) {
-              // Upload the file and get back renamed info
-              const upload = await _uploadLocal(file);
-              filePath = path.join(__dirname, `../temp/${upload.name}`);
-              // Append dynamic key and stream from actual saved file path
-              form.append(
-                key,
-                fs.createReadStream(
-                  path.join(__dirname, `../temp/${upload.name}`)
-                ),
-                upload.name
-              );
-            }
-          }
-        }
-        if (req.body.body) {
-          parsedBody =
-            typeof req.body.body === "string"
-              ? JSON.parse(req.body.body)
-              : req.body.body;
-
-          for (const key in parsedBody) {
-            if (Object.hasOwn(parsedBody, key)) {
-              form.append(key, parsedBody[key]);
-            }
-          }
-        }
-        axiosConfig.headers = {
-          "Content-Type": "multipart/form-data",
-          ...axiosConfig.headers,
-        };
-        axiosConfig.data = form;
-        startTime = Date.now();
-        axiosResponse = await axios(axiosConfig);
-        endTime = Date.now();
-
-        fs.unlink(filePath, (err) => {
-          if (err) {
-            console.error("Failed to delete file:", filePath, err);
-          } else {
-            console.log("Deleted temp file:", filePath);
-          }
-        });
-      } else {
-        // Default JSON body
-        axiosConfig.data = body;
-        startTime = Date.now();
-        axiosResponse = await axios(axiosConfig);
-        endTime = Date.now();
-      }
-      // 🔥 Send the request
-      const responseTimeMs = endTime - startTime;
-      const responseDataSize = Buffer.byteLength(
-        JSON.stringify({
-          api_send_requestId: insertedId,
-          ...axiosResponse.data,
-        }),
-        "utf8"
-      );
-      return handleSuccess(
-        res,
-        axiosResponse.data.message,
-        {
-          status: axiosResponse.status,
-          api_send_requestId: insertedId,
-          ...axiosResponse.data,
-          responseTimeMs,
-          responseDataSize,
-        },
-        {},
-        200,
-        ""
-      );
-    } catch (err: any) {
-      if (filePath) {
-        fs.unlink(filePath, (err) => {
-          if (err) {
-            console.error("Failed to delete file:", filePath, err);
-          } else {
-            console.log("Deleted temp file:", filePath);
-          }
-        });
-      }
-      const responseTimeMs = endTime - startTime;
-      const responseDataSize = Buffer.byteLength(
-        JSON.stringify(err.response.data.response ?? err.response.data),
-        "utf8"
-      );
-
-      const isHtml =
-        typeof err.response?.data === "string" &&
-        err.response?.data.startsWith("<!DOCTYPE html");
-
-      const responsePayload = isHtml
-        ? err.response?.data // send raw HTML
-        : err.response?.data?.response ?? err.response?.data ?? {};
-
-      // Check if status is 401 or 404
-      const statusCode = err.response?.data?.status ?? err.response?.status;
-      if (statusCode === 401 || statusCode === 404) {
-        return handleErrorAPIRunner(
-          res,
-          {
-            status: statusCode,
-            responseTimeMs,
-            responseDataSize,
-            api_send_requestId: insertedId,
-            isHtml,
-            responsePayload,
-            ...(err.response?.data?.response ?? err.response?.data),
-            data: {
-              ...(err.response?.data?.response?.data ??
-                err.response?.data?.data),
-              api_send_requestId: insertedId, 
-            },
-          },
-          err.response?.data?.response ?? err.response?.data,
-          "",
-          200,
-          ""
-        );
-      }
-
-      return handleErrorAPIRunner(
-        res,
-        {
-          status: err.response?.data?.status ?? err.response?.status,
-          responseTimeMs,
-          responseDataSize,
-          api_send_requestId: insertedId,
-          isHtml,
-          responsePayload,
-          ...(err.response?.data?.response ?? err.response?.data),
-        },
-        err.response?.data?.response ?? err.response?.data,
-        "",
-        200,
-        ""
-      );
-    }
-  } catch (err) {
-    console.error("something went Wrong While Making API send Request", err);
-    return handleErrorAPIRunner(
+    return handleSuccess(
       res,
+      response?.message,
       {
-        status: _statuscode.ERROR,
-        message: `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
-        data: {
-          api_send_requestId: insertedId ?? null,
-        },
+        status: response.status,
+        api_send_requestId: insertedId,
+        ...response,
+        responseTimeMs,
+        responseDataSize,
       },
-      req.body,
       {},
-      _statuscode.ERROR,
-      "Create API Request"
+      200,
+      ''
     );
+  } catch (err) {
+    return handleInternalError(res, err, insertedId, req.body);
   }
 };
+
+function extractRequestData(req: Request): any {
+  const {
+    name,
+    method,
+    url,
+    headers = {},
+    body = {},
+    collectionId,
+    script = {},
+  } = req.body;
+
+  return {
+    name,
+    method,
+    url,
+    headers,
+    body,
+    collectionId,
+    script,
+  };
+}
+
+async function validateCollection(collectionId: number) {
+  return await models.Collections.findOne({
+    where: { id: collectionId, deletedAt: null },
+  });
+}
+
+function handleCollectionError(res: Response, body: any) {
+  return handleError(
+    res,
+    'Collection not found',
+    body,
+    {},
+    _statuscode.BAD_REQUEST,
+    'Invalid Collection ID'
+  );
+}
+
+async function sendHttpRequest(req: Request, requestData: any, insertedId: number) {
+  let filePath = '';
+  let startTime: number;
+  let endTime: number;
+  const headers =
+    typeof requestData.headers === 'string'
+      ? JSON.parse(requestData.headers)
+      : requestData.headers;
+
+  const axiosConfig: any = {
+    method: requestData.method.toLowerCase(),
+    url: requestData.url,
+    headers,
+  };
+
+  try {
+    if (headers['content-type']?.startsWith('multipart/form-data')) {
+      const form = await prepareFormData(req, headers);
+      axiosConfig.data = form;
+      axiosConfig.headers = form.getHeaders();
+    } else {
+      axiosConfig.data = requestData.body;
+    }
+
+    startTime = Date.now();
+    const axiosResponse = await axios(axiosConfig);
+    endTime = Date.now();
+
+    return {
+      response: axiosResponse.data,
+      responseTimeMs: endTime - startTime,
+      responseDataSize: Buffer.byteLength(JSON.stringify(axiosResponse.data), 'utf8'),
+    };
+  } catch (err: any) {
+    return handleHttpError(err, insertedId, startTime, endTime);
+  }
+}
+
+
+async function prepareFormData(req: Request, headers: any) {
+  const form = new FormData();
+  const files = (req as any).files;
+
+  if (files) {
+    for (const key in files) {
+      const fileArray = Array.isArray(files[key]) ? files[key] : [files[key]];
+      for (const file of fileArray) {
+        const upload = await _uploadLocal(file);
+        form.append(key, fs.createReadStream(path.join(__dirname, `../temp/${upload.name}`)), upload.name);
+      }
+    }
+  }
+
+  const parsedBody = typeof req.body.body === 'string'
+    ? JSON.parse(req.body.body)
+    : req.body.body;
+
+  for (const key in parsedBody) {
+    form.append(key, parsedBody[key]);
+  }
+
+  return form;
+}
+
+
+function handleHttpError(err: any, insertedId: number, startTime: number, endTime: number) {
+  const responseTimeMs = endTime - startTime;
+  const statusCode = err.response?.status ?? 500;
+  const isHtml = typeof err.response?.data === 'string' && err.response.data.startsWith('<!DOCTYPE html>');
+  const responseDataSize = Buffer.byteLength(JSON.stringify(err.response?.data), 'utf8');
+
+  return {
+    response: {
+      status: statusCode,
+      api_send_requestId: insertedId,
+      isHtml,
+      responsePayload: err.response?.data,
+    },
+    responseTimeMs,
+    responseDataSize,
+  };
+}
+
+
+function handleInternalError(res: Response, err: any, insertedId: number | undefined, requestBody: any) {
+  console.error('Internal Error in API Request:', err);
+  return handleErrorAPIRunner(
+    res,
+    {
+      status: _statuscode.ERROR,
+      message: `${CONSTANT.INTERNAL_SERVER_ERROR} - Create API Request`,
+      data: {
+        api_send_requestId: insertedId ?? null,
+      },
+    },
+    requestBody,
+    {},
+    _statuscode.ERROR,
+    'Create API Request'
+  );
+}
+
 
 export const updateIsSaveRequest = async (
   req: Request<{ requesId: string }, {}, ApiRequestAttributes>,

@@ -250,37 +250,37 @@ export const getDashboardProjectCounts = async (
     if (latestRun) {
       notRunTestcase =
         latestRun.totalTestCase -
-        ((latestRun.passTestCase || 0) +
-          (latestRun.failedTestCase || 0) +
-          (latestRun.blockedTestCase || 0) +
-          (latestRun.skippedTestCase || 0));
+        ((latestRun.passTestCase ?? 0) +
+          (latestRun.failedTestCase ?? 0) +
+          (latestRun.blockedTestCase ?? 0) +
+          (latestRun.skippedTestCase ?? 0));
     }
     return handleSuccess(
       res,
       "Dashboard fetched successfully",
       {
-        totalModuleCount: Number(moduleQaCount || 0),
+        totalModuleCount: Number(moduleQaCount ?? 0),
         totalAssignedQacount: Number(totalQAUsersCount || 0),
-        testCaseManualCount: Number(testcasemanualcount || 0),
-        testCaseAiCount: Number(testcaseaicount || 0),
-        totalApiCount: Number(totalApiCount || 0),
-        testcaseimportedcount: Number(testcaseimportedcount || 0),
+        testCaseManualCount: Number(testcasemanualcount ?? 0),
+        testCaseAiCount: Number(testcaseaicount ?? 0),
+        totalApiCount: Number(totalApiCount ?? 0),
+        testcaseimportedcount: Number(testcaseimportedcount ?? 0),
 
         // Most recent test run stats (latest run)
-        passTestCase: Number(latestRun?.passTestCase || 0),
-        blockedTestCase: Number(latestRun?.blockedTestCase || 0),
-        failTestCase: Number(latestRun?.failedTestCase || 0),
-        skipTestCase: Number(latestRun?.skippedTestCase || 0),
+        passTestCase: Number(latestRun?.passTestCase ?? 0),
+        blockedTestCase: Number(latestRun?.blockedTestCase ?? 0),
+        failTestCase: Number(latestRun?.failedTestCase ?? 0),
+        skipTestCase: Number(latestRun?.skippedTestCase ?? 0),
         notRunTestcase: notRunTestcase < 0 ? 0 : notRunTestcase,
 
         // Send latest 5 test runs with notRunTestcase
         recentTestRuns: testRunnerResults.map((run) => {
           const notRun =
-            (run.totalTestCase || 0) -
-            ((run.passTestCase || 0) +
-              (run.failedTestCase || 0) +
-              (run.blockedTestCase || 0) +
-              (run.skippedTestCase || 0));
+            (run.totalTestCase ?? 0) -
+            ((run.passTestCase ?? 0) +
+              (run.failedTestCase ?? 0) +
+              (run.blockedTestCase ?? 0) +
+              (run.skippedTestCase ?? 0));
 
           return {
             id: run.uniqueIdentifier,

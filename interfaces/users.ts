@@ -55,3 +55,27 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
 
 export type UserTypes = "super_admin" | "client_admin" | "qa_user" | "admin";
 export type PlanTypes = "free" | "paid";
+
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  roleId: string;
+  isAdmin: boolean;
+  userType: string | null;
+  organizationId: string;
+}
+
+export interface UpdateUser {
+  userType: UserTypes;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  companyName: string;
+  industry: string;
+  planId: string;
+  email: string;
+  roleId: string;
+  isActive: boolean;
+  oldEmail:string
+}
