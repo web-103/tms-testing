@@ -31,7 +31,7 @@ import axios from "axios";
 import { Op, Sequelize } from "sequelize";
 import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
-import { UserModel } from "../interfaces/users";
+import { AuthUser, IUser, UpdateUser, UserModel } from "../interfaces/users";
 
 export const validateUserLimit = async (
   clientId: number,
@@ -318,8 +318,8 @@ async function findLoggedInUser(loggedInUserId: number) {
 
 async function findAndAuthorizeTargetUser(
   targetId: string,
-  currentUser: any,
-  loggedInUser: any
+  currentUser: AuthUser,
+  loggedInUser: AuthUser
 ) {
   // base condition
   let whereCond: any = { id: targetId, deletedAt: null };
@@ -345,10 +345,10 @@ async function findAndAuthorizeTargetUser(
 }
 
 async function handleEmailChangeIfNeeded(
-  payload: any,
-  user: any,
-  loggedInUser: any,
-  ioRoot: any
+  payload: UpdateUser,
+  user: IUser,
+  loggedInUser: IUser,
+  ioRoot
 ) {
   const { oldEmail, email: newEmail } = payload;
   if (!oldEmail || !newEmail || oldEmail === newEmail) return;
