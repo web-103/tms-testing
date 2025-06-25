@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode } from "../utils/helper";
 import models from "../models/index";
-import { Op, WhereOptions  } from "sequelize";
+import { Op, WhereOptions } from "sequelize";
 import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
 import { commonProjectQuery } from "./../services/commonQueryServices";
 
@@ -20,10 +20,14 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
     }
 
     let dashboardData = {};
+    const organizationId = req.user.organizationId;
 
     switch (req.user.userType) {
       case "super_admin":
-        dashboardData = await getSuperAdminDashboard({ deletedAt: null });
+        dashboardData = await getSuperAdminDashboard(
+          { deletedAt: null },
+          organizationId
+        );
         break;
 
       case "client_admin":
@@ -52,7 +56,7 @@ export const getDashboardCounts = async (req: Request, res: Response) => {
   }
 };
 
-async function getSuperAdminDashboard(whereCondition) {
+async function getSuperAdminDashboard(whereCondition, organizationId: string) {
   const [
     totalQAUsersCount,
     totalProjectsCount,
@@ -66,7 +70,13 @@ async function getSuperAdminDashboard(whereCondition) {
     models.Users.count({
       where: { ...whereCondition, userType: USERTYPES.CLIENT_ADMIN },
     }),
-    models.Plan.count({ where: { isActive: true, deletedAt: null } }),
+    models.Plan.count({
+      where: {
+        isActive: true,
+        deletedAt: null,
+        organizationId,
+      },
+    }),
   ]);
 
   return {
@@ -94,10 +104,10 @@ export const getDashboardProjectCounts = async (
   res: Response
 ) => {
   const projectId = req.params.id;
-   const baseProjectCondition: WhereOptions  = {
-      id: projectId,
-      deletedAt: null,
-    };
+  const baseProjectCondition: WhereOptions = {
+    id: projectId,
+    deletedAt: null,
+  };
 
   const projectWhereCondition = { ...baseProjectCondition };
   const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
