@@ -616,7 +616,7 @@ export const getTestRunnerWithTestCases = async (
       include: [
         {
           model: models.TestCase,
-          attributes: ["id", "testCaseIdentifier"],
+          attributes: ["id", "testCaseIdentifier", "title"],
           where: {
             deletedAt: null,
             status: allowedTestCaseType,
