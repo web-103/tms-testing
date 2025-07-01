@@ -7,13 +7,12 @@ import {
   handleSuccess,
 } from "../utils/responseHandler";
 import { _statuscode, CONSTANT } from "../utils/constant";
-import axios from "axios";
 import FormData from "form-data";
 import fs from "fs";
 import path from "path";
 import { _uploadLocal } from "./../utils/fileUpload";
-
-
+import axiosInstance from "./../utils/axiosInstance";
+import { AxiosResponse } from "axios";
 
 export const createApiRequest = async (
   req: Request<{}, {}, ApiRequestAttributes>,
@@ -36,11 +35,8 @@ export const createApiRequest = async (
     });
     insertedId = newApiRequest.id;
 
-    const {
-      response,
-      responseTimeMs,
-      responseDataSize,
-    } = await sendHttpRequest(req, requestData, insertedId);
+    const { response, responseTimeMs, responseDataSize } =
+      await sendHttpRequest(req, requestData, insertedId);
 
     return handleSuccess(
       res,
@@ -54,7 +50,7 @@ export const createApiRequest = async (
       },
       {},
       200,
-      ''
+      ""
     );
   } catch (err) {
     return handleInternalError(res, err, insertedId, req.body);
@@ -92,20 +88,24 @@ async function validateCollection(collectionId: number) {
 function handleCollectionError(res: Response, body: any) {
   return handleError(
     res,
-    'Collection not found',
+    "Collection not found",
     body,
     {},
     _statuscode.BAD_REQUEST,
-    'Invalid Collection ID'
+    "Invalid Collection ID"
   );
 }
 
-async function sendHttpRequest(req: Request, requestData: any, insertedId: number) {
-  let filePath = '';
+async function sendHttpRequest(
+  req: Request,
+  requestData: any,
+  insertedId: number
+) {
+  let filePath = "";
   let startTime: number;
   let endTime: number;
   const headers =
-    typeof requestData.headers === 'string'
+    typeof requestData.headers === "string"
       ? JSON.parse(requestData.headers)
       : requestData.headers;
 
@@ -116,7 +116,7 @@ async function sendHttpRequest(req: Request, requestData: any, insertedId: numbe
   };
 
   try {
-    if (headers['content-type']?.startsWith('multipart/form-data')) {
+    if (headers["content-type"]?.startsWith("multipart/form-data")) {
       const form = await prepareFormData(req, headers);
       axiosConfig.data = form;
       axiosConfig.headers = form.getHeaders();
@@ -124,20 +124,21 @@ async function sendHttpRequest(req: Request, requestData: any, insertedId: numbe
       axiosConfig.data = requestData.body;
     }
 
-    startTime = Date.now();
-    const axiosResponse = await axios(axiosConfig);
-    endTime = Date.now();
+    type TimedAxiosResponse<T = any> = AxiosResponse<T> & {
+      responseTimeMs: number;
+      responseDataSize: number;
+    };
 
+    const response: TimedAxiosResponse = await axiosInstance(axiosConfig);
     return {
-      response: axiosResponse.data,
-      responseTimeMs: endTime - startTime,
-      responseDataSize: Buffer.byteLength(JSON.stringify(axiosResponse.data), 'utf8'),
+      response: response.data,
+      responseTimeMs: response.responseTimeMs,
+      responseDataSize: response.responseDataSize,
     };
   } catch (err: any) {
     return handleHttpError(err, insertedId, startTime, endTime);
   }
 }
-
 
 async function prepareFormData(req: Request, headers: any) {
   const form = new FormData();
@@ -148,14 +149,19 @@ async function prepareFormData(req: Request, headers: any) {
       const fileArray = Array.isArray(files[key]) ? files[key] : [files[key]];
       for (const file of fileArray) {
         const upload = await _uploadLocal(file);
-        form.append(key, fs.createReadStream(path.join(__dirname, `../temp/${upload.name}`)), upload.name);
+        form.append(
+          key,
+          fs.createReadStream(path.join(__dirname, `../temp/${upload.name}`)),
+          upload.name
+        );
       }
     }
   }
 
-  const parsedBody = typeof req.body.body === 'string'
-    ? JSON.parse(req.body.body)
-    : req.body.body;
+  const parsedBody =
+    typeof req.body.body === "string"
+      ? JSON.parse(req.body.body)
+      : req.body.body;
 
   for (const key in parsedBody) {
     form.append(key, parsedBody[key]);
@@ -164,12 +170,21 @@ async function prepareFormData(req: Request, headers: any) {
   return form;
 }
 
-
-function handleHttpError(err: any, insertedId: number, startTime: number, endTime: number) {
+function handleHttpError(
+  err: any,
+  insertedId: number,
+  startTime: number,
+  endTime: number
+) {
   const responseTimeMs = endTime - startTime;
   const statusCode = err.response?.status ?? 500;
-  const isHtml = typeof err.response?.data === 'string' && err.response.data.startsWith('<!DOCTYPE html>');
-  const responseDataSize = Buffer.byteLength(JSON.stringify(err.response?.data), 'utf8');
+  const isHtml =
+    typeof err.response?.data === "string" &&
+    err.response.data.startsWith("<!DOCTYPE html>");
+  const responseDataSize = Buffer.byteLength(
+    JSON.stringify(err.response?.data),
+    "utf8"
+  );
 
   return {
     response: {
@@ -183,9 +198,13 @@ function handleHttpError(err: any, insertedId: number, startTime: number, endTim
   };
 }
 
-
-function handleInternalError(res: Response, err: any, insertedId: number | undefined, requestBody: any) {
-  console.error('Internal Error in API Request:', err);
+function handleInternalError(
+  res: Response,
+  err: any,
+  insertedId: number | undefined,
+  requestBody: any
+) {
+  console.error("Internal Error in API Request:", err);
   return handleErrorAPIRunner(
     res,
     {
@@ -198,10 +217,9 @@ function handleInternalError(res: Response, err: any, insertedId: number | undef
     requestBody,
     {},
     _statuscode.ERROR,
-    'Create API Request'
+    "Create API Request"
   );
 }
-
 
 export const updateIsSaveRequest = async (
   req: Request<{ requesId: string }, {}, ApiRequestAttributes>,
