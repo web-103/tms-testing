@@ -7,15 +7,16 @@ import {
   updateTestCase,
   deleteTestCase,
   viewTestCase,
-  importTestCasesFromCSV,
-  generateTestCase,
-  saveGeneratedTestCase,
   deleteTestCaseAttachment,
-  listTestCasesManage,
   listTestCasesWithProjectId,
+} from "../controller/testCaseController";
+import {
   acceptanceTestCase,
   generateUIAutomationCode,
-} from "../controller/testCaseController";
+  generateTestCase,
+  saveGeneratedTestCase,
+} from "../controller/aiIntegrationController";
+import { importTestCasesFromCSV } from "../controller/importTestCaseController";
 import {
   createTestCaseSchema,
   updateTestCaseSchema,
@@ -39,9 +40,6 @@ router.get("/list", authenticate(), listTestCases);
 
 // API 13.3
 router.get("/list/:projectId", authenticate(), listTestCasesWithProjectId);
-
-// API 13.4
-router.get("/list/manage", authenticate(), listTestCasesManage);
 
 // API 13.5
 router.put(
