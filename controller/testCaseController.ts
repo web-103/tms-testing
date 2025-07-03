@@ -1153,7 +1153,6 @@ export const generateUIAutomationCode = async (req: Request, res: Response) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
     let response;
-    console.log("req.body", req.body);
     try {
       response = await axios.post(
         `${fastApiBaseUrl}/api/playwright/generate-llm`,
