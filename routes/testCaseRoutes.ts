@@ -14,6 +14,7 @@ import {
   listTestCasesManage,
   listTestCasesWithProjectId,
   acceptanceTestCase,
+  generateUIAutomationCode,
 } from "../controller/testCaseController";
 import {
   createTestCaseSchema,
@@ -21,6 +22,7 @@ import {
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
   acceptanceTestCaseSchema,
+  generateUITestCaseSchema,
 } from "../validators/index";
 const router = Router();
 
@@ -64,6 +66,13 @@ router.post(
   authenticate(),
   validateRequest(generateTestCaseSchema),
   generateTestCase
+);
+
+router.post(
+  "/generate-ui-automation-code",
+  authenticate(),
+  validateRequest(generateUITestCaseSchema),
+  generateUIAutomationCode
 );
 
 // API 13.10

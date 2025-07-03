@@ -1149,6 +1149,79 @@ export const generateTestCase = async (req: Request, res: Response) => {
   }
 };
 
+export const generateUIAutomationCode = async (req: Request, res: Response) => {
+  try {
+    const fastApiBaseUrl = process.env.AI_BASE_URL;
+    let response;
+    console.log("req.body", req.body);
+    try {
+      response = await axios.post(
+        `${fastApiBaseUrl}/api/playwright/generate-llm`,
+        req.body
+      );
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      let errorMessage;
+
+      if (typeof detail === "string") {
+        errorMessage = detail;
+      } else if (typeof detail?.message === "string") {
+        errorMessage = detail.message;
+      } else {
+        errorMessage = "Unexpected FastAPI error";
+      }
+
+      await models.AuditTrail.create({
+        actionType: "AITestCaseError",
+        actionMadeBy: req.user.id,
+        actionTakenFor: req.user.id,
+        oldEmail: null,
+        newEmail: null,
+        actionReason: errorMessage || "FastAPI generation error",
+      });
+
+      return handleError(
+        res,
+        _getError(errorMessage),
+        req.body,
+        {},
+        _statuscode.SERVER_ERROR,
+        "Generate UI Automation Code"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      "Generate UI Automation Code successfully",
+      response.data,
+      {},
+      _statuscode.SUCCESS,
+      "Generate UI Automation Code"
+    );
+  } catch (err: unknown) {
+    console.error("Error calling FastAPI:", err);
+
+    await models.AuditTrail.create({
+      actionType: "AITestCaseError",
+      actionMadeBy: req.user.id,
+      actionTakenFor: req.user.id,
+      oldEmail: null,
+      newEmail: null,
+      actionReason:
+        err instanceof Error ? err.message : "FastAPI generation error",
+    });
+
+    return handleError(
+      res,
+      _getError(err),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Generate UI Automation Code"
+    );
+  }
+};
+
 export const saveGeneratedTestCase = async (req: Request, res: Response) => {
   try {
     const body: GeneratedTestCaseRequest = req.body;

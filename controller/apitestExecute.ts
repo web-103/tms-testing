@@ -113,7 +113,7 @@ export const createTestRunner = async (
     return handleSuccess(
       res,
       "Test Runner created successfully",
-      newCollection,
+      {},
       {},
       _statuscode.CREATED,
       "Test Runner New Collection"
@@ -262,7 +262,7 @@ export const updateTestRunner = async (
     return handleSuccess(
       res,
       "Test Runner updated successfully",
-      testRunner,
+      {},
       {},
       _statuscode.OK,
       "Update Test Runner"
@@ -402,6 +402,7 @@ export const getTestRunners = async (
         projectId: +projectId,
         deletedAt: null,
       },
+      attributes: ["id","name"],
       order: [["name", "ASC"]],
     });
 
@@ -631,7 +632,6 @@ export const getTestRunnerWithTestCases = async (
         },
       ],
       order: [["id", "ASC"]],
-      logging: true,
     });
 
     if (!testRunner) {
@@ -900,7 +900,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
       return handleSuccess(
         res,
         "Test run executed and results have been saved.",
-        result,
+        {},
         {},
         _statuscode.CREATED,
         "Create TestRunnerResult"
