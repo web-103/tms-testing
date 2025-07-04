@@ -8,7 +8,7 @@ import {
   _getError,
   _statuscode,
   SortOrder,
-  checkIfProjectExists
+  checkIfProjectExists,
 } from "../utils/helper";
 import {
   CreateProjectRequest,
@@ -72,7 +72,8 @@ export const listProjects = async (
   res: Response
 ) => {
   try {
-    const { page, size, search, sortby, sortorder, clientId, organizationId } = req.query;
+    const { page, size, search, sortby, sortorder, clientId, organizationId } =
+      req.query;
     const { limit, offset } = getPagination(page, size);
     const trimmedSearch = typeof search === "string" ? search.trim() : "";
     const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
@@ -104,18 +105,20 @@ export const listProjects = async (
     // Sorting logic
     const sortByString = typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
-      sortorder === SortOrder.ASC || sortorder === SortOrder.DESC ? sortorder : null;
+      sortorder === SortOrder.ASC || sortorder === SortOrder.DESC
+        ? sortorder
+        : null;
 
     let orderby: any = [["createdAt", SortOrder.DESC]];
     if (sortByString && sortOrderString) {
       const sortFields: Record<string, any> = {
-        fullName: Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`),
+        fullName: Sequelize.literal(
+          `"user"."first_name" || ' ' || "user"."last_name"`
+        ),
         uniqueIdentifier: Sequelize.literal(`"user"."unique_identifier"`),
         companyName: Sequelize.literal(`"user"."company_name"`),
       };
-      orderby = [
-        [sortFields[sortByString] || sortByString, sortOrderString]
-      ];
+      orderby = [[sortFields[sortByString] || sortByString, sortOrderString]];
     }
 
     const modelIncludes = [
@@ -131,8 +134,13 @@ export const listProjects = async (
         as: "user",
         attributes: [
           "uniqueIdentifier",
-          [Sequelize.literal(`"user"."first_name" || ' ' || "user"."last_name"`), "fullName"],
-          "companyName"
+          [
+            Sequelize.literal(
+              `"user"."first_name" || ' ' || "user"."last_name"`
+            ),
+            "fullName",
+          ],
+          "companyName",
         ],
         required: false,
       },
@@ -219,6 +227,15 @@ export const viewProject = async (
         deletedAt: null,
         id,
       },
+      attributes: [
+        "id",
+        "name",
+        "description",
+        "startDate",
+        "endDate",
+        "organizationId",
+        "assignUser",
+      ],
       include: [
         {
           model: models.JiraIntegration,
@@ -227,12 +244,11 @@ export const viewProject = async (
           required: false,
           where: {
             projectId: id,
-            deletedAt: null
+            deletedAt: null,
           },
         },
       ],
     });
-
 
     handleSuccess(
       res,

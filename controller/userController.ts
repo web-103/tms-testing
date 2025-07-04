@@ -1248,9 +1248,7 @@ export const getAllTags = async (
 
     const users = await models.Tags.findAndCountAll({
       where: whereCondition,
-      attributes: {
-        exclude: ["updatedAt", "deletedAt", "password"],
-      },
+      attributes: ["id", "slug", "value"],
       limit,
       offset,
       order: orderby,

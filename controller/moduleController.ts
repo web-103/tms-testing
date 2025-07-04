@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { col, fn, Op, Sequelize, where } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode , USERTYPES} from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import { ModuleRequest, UpdateModuleRequest } from "../types/module";
@@ -111,7 +111,7 @@ export const createModule = async (
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
-      result,
+      {},
       {},
       _statuscode.CREATED,
       "Create New Module"
@@ -178,7 +178,7 @@ export const listModule = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -296,12 +296,11 @@ export const listModuleDropdown = async (req: Request, res: Response) => {
         WHERE "testCases"."module_id" = "ModuleModel"."id"
           AND "testCases"."deleted_at" IS NULL
       )`),
-          "testCaseCount"
+          "testCaseCount",
         ],
       ],
       order: [["name", "ASC"]],
     });
-
 
     handleSuccess(
       res,
@@ -443,7 +442,7 @@ export const updateModule = async (
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_UPDATE_SUCCESS,
-      response,
+      {},
       {},
       _statuscode.SUCCESS,
       "Update Module"
@@ -531,22 +530,21 @@ export const getModule = async (
   try {
     const { id } = req.params;
 
-      const commonQuery = await commonProjectQuery(req.user.id);
+    const commonQuery = await commonProjectQuery(req.user.id);
 
-      let whereCondition;
+    let whereCondition;
 
-      if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
-        whereCondition = {
-          deletedAt: null,
-          ...commonQuery,
-        };
-      } else {
-        whereCondition = {
-          deletedAt: null,
-        };
-      }
+    if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+      whereCondition = {
+        deletedAt: null,
+        ...commonQuery,
+      };
+    } else {
+      whereCondition = {
+        deletedAt: null,
+      };
+    }
 
-    
     const module = await models.Modules.findOne({
       where: {
         id,
@@ -571,14 +569,23 @@ export const getModule = async (
           as: "project",
           required: true,
           where: whereCondition,
+          attributes: ["id", "name"],
         },
         {
           model: models.TestCase,
           as: "testCases",
           required: false,
+          attributes: [
+            "id",
+            "testCaseIdentifier",
+            "title",
+            "expectedOutcome",
+            "status",
+            "testCaseType",
+          ],
           where: {
             deletedAt: null,
-          }
+          },
         },
       ],
     });
