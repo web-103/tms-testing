@@ -294,9 +294,8 @@ export const updateUser = async (req: Request, res: Response) => {
       _statuscode.SUCCESS,
       'Update User'
     );
-
   } catch (err: any) {
-    console.error('Error updating user:', err);
+    console.error("Error updating user:", err);
     // If we already sent an error response inside a helper, do nothing:
     if (res.headersSent) return;
     return handleError(
@@ -305,7 +304,7 @@ export const updateUser = async (req: Request, res: Response) => {
       req.body,
       {},
       _statuscode.INTERNAL_SERVER_ERROR,
-      'UserModule'
+      "UserModule"
     );
   }
 };
@@ -843,9 +842,17 @@ export const getAllUsers = async (
 
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
-      attributes: {
-        exclude: ["updatedAt", "deletedAt", "password", "uniqueIdentifier"],
-      },
+      attributes: [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "isVerified",
+        "organizationId",
+        "userType",
+        "isActive",
+        "createdAt",
+      ],
       include: [
         {
           model: models.Settings,
