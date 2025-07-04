@@ -31,7 +31,8 @@ import axios from "axios";
 import { Op, Sequelize } from "sequelize";
 import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
-import { AuthUser, IUser, UpdateUser, UserModel } from "../interfaces/users";
+import { AuthUser, CreateUserRequest, CreateUserResponseData, DeleteUserRequest, DeleteUserResponse, GetAllTagsResponse, GetUserAPIResponse, GetUserRequest, IUser, ListUsersResponse, OrganizationListResponse, SendSignUpLinkRequest, SendSignUpLinkResponse, UpdateUser, UpdateUserResponse, UserListResponse, UserModel } from "../interfaces/users";
+import { ErrorResponse } from "types/auth";
 
 export const validateUserLimit = async (
   clientId: number,
@@ -95,7 +96,7 @@ export const validateUserLimit = async (
  * - Hashed password stored in DB
  * - role: 'user'
  */
-export const createUser = async (req: Request, res: Response) => {
+export const createUser = async (req: Request<{},{},CreateUserRequest>, res: Response<CreateUserResponseData | ErrorResponse>) => {
   try {
     const {
       firstName,
@@ -268,7 +269,7 @@ export const createUser = async (req: Request, res: Response) => {
  * @param req Request object with user ID in params and update data in body
  * @param res Response object
  */
-export const updateUser = async (req: Request, res: Response) => {
+export const updateUser = async (req:Request, res: Response<UpdateUserResponse | ErrorResponse>) => {
   const { id } = req.params;
   let userToUpdate;
 
@@ -461,7 +462,7 @@ function buildResponse(user: any, canEditClientInfo: boolean) {
  * @param req Request object with user ID in params
  * @param res Response object
  */
-export const deleteUser = async (req: Request, res: Response) => {
+export const deleteUser = async (req: Request<{ id: string },{},DeleteUserRequest>, res: Response<DeleteUserResponse | ErrorResponse>) => {
   try {
     const { id } = req.params;
     const ioRoot = req.app.locals.io;
@@ -568,7 +569,7 @@ export const deleteUser = async (req: Request, res: Response) => {
  * @param req Request object with user ID in params
  * @param res Response object
  */
-export const getUser = async (req: Request, res: Response) => {
+export const getUser = async (req: Request<{id:string},{},GetUserRequest>, res: Response<GetUserAPIResponse | ErrorResponse>) => {
   try {
     const { id } = req.params;
 
@@ -896,7 +897,7 @@ export const getAllUsers = async (
 
 export const listUsers = async (
   req: Request<{}, {}, {}, { search?: string; userType: string }>,
-  res: Response
+  res: Response<ListUsersResponse | ErrorResponse>
 ) => {
   try {
     const { search, userType } = req.query;
@@ -972,7 +973,7 @@ export const listUsers = async (
 
 export const userList = async (
   req: Request<{}, {}, {}, { search?: string; userType: string }>,
-  res: Response
+  res: Response<UserListResponse | ErrorResponse>
 ) => {
   try {
     const whereCondition: { [key: string]: any } = {
@@ -1015,7 +1016,7 @@ export const userList = async (
 
 export const organizationList = async (
   req: Request<{}, {}, {}, { search?: string; userType: string }>,
-  res: Response
+  res: Response<OrganizationListResponse | ErrorResponse>
 ) => {
   try {
     const whereCondition: { [key: string]: any } = {
@@ -1197,7 +1198,7 @@ export const generateQAReport = async (req: Request, res: Response) => {
 
 export const getAllTags = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<GetAllTagsResponse | ErrorResponse>
 ) => {
   try {
     const { page, size, search, sortby, sortorder, from } = req.query;
@@ -1283,7 +1284,7 @@ export const getAllTags = async (
   }
 };
 
-export const sendSignUpLink = async (req: Request, res: Response) => {
+export const sendSignUpLink = async (req: Request<{},{},SendSignUpLinkRequest>, res: Response<SendSignUpLinkResponse | ErrorResponse>) => {
   try {
     const { email, planType, userType, roleId, planId } = req.body;
 

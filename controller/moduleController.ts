@@ -5,7 +5,7 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
-import { ModuleRequest, UpdateModuleRequest } from "../types/module";
+import { ModuleRequest, UpdateModuleRequest, ListModuleResponse, CreateModuleResponse, ListModuleDropdownRequestQuery, ListModuleDropdownResponse, UpdateModuleResponse, DeleteModuleSuccessResponse, GetModuleByIdResponse} from "../types/module";
 import {
   createSearchCondition,
   generateOrderBy,
@@ -18,7 +18,7 @@ import {
 
 export const createModule = async (
   req: Request<{}, {}, ModuleRequest>,
-  res: Response
+  res: Response<CreateModuleResponse | ErrorResponse>
 ) => {
   try {
     const { name, description, projectId } = req.body;
@@ -131,7 +131,7 @@ export const createModule = async (
 
 export const listModule = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<ListModuleResponse | ErrorResponse>
 ) => {
   try {
     const { page, size, search, sortby, sortorder, projectId } = req.query;
@@ -214,7 +214,7 @@ export const listModule = async (
         //     )`),
         //     "testSuitesCount",
         //   ],
-        // ],
+        // ], 
       },
       include: [
         {
@@ -255,7 +255,7 @@ export const listModule = async (
   }
 };
 
-export const listModuleDropdown = async (req: Request, res: Response) => {
+export const listModuleDropdown = async (req: Request<{}, {}, {}, ListModuleDropdownRequestQuery>, res: Response<ListModuleDropdownResponse | ErrorResponse>) => {
   try {
     const { search } = req.query;
     let whereCondition: {
@@ -325,7 +325,7 @@ export const listModuleDropdown = async (req: Request, res: Response) => {
 
 export const updateModule = async (
   req: Request<{ id: string }, {}, UpdateModuleRequest>,
-  res: Response
+  res: Response<UpdateModuleResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -463,7 +463,7 @@ export const updateModule = async (
 
 export const deleteModule = async (
   req: Request<{ id: string }>,
-  res: Response<{ id: string } | ErrorResponse>
+  res: Response<DeleteModuleSuccessResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -525,7 +525,7 @@ export const deleteModule = async (
 
 export const getModule = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<GetModuleByIdResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
