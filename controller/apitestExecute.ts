@@ -1,8 +1,22 @@
 import { Request, Response } from "express";
 import {
+  AssignTestRunnerTestCasesResponse,
+  CreateTestRunnerResponse,
+  CreateTestRunnerResultRequest,
+  CreateTestRunnerResultResponse,
   CreateTestRunnerTestCase,
+  CreateTestRunnerTestCaseHistoryResponse,
+  DeleteTestRunnerResponse,
+  DeleteTestRunnerResultResponse,
+  GetTestRunnerDetailsResponse,
+  GetTestRunnerResultByIdResponse,
+  GetTestRunnerResultListResponse,
+  GetTestRunnersResponse,
+  GetTestRunnerWithTestCasesResponse,
   TestRunnerRequest,
   UpdateTestCaseStatusRequest,
+  UpdateTestCaseStatusResponse,
+  UpdateTestRunnerResponse,
 } from "./../interfaces/testRunner";
 import { Op, Sequelize, WhereOptions } from "sequelize";
 import {
@@ -28,10 +42,11 @@ import { decrypt } from "../config/decrypt";
 import { UploadedFile } from "express-fileupload";
 import { _upload } from "../utils/fileUpload";
 import { commonProjectQuery } from "../services/commonQueryServices";
+import { ErrorResponse } from "types/projects";
 
 export const createTestRunner = async (
   req: Request<{}, {}, TestRunnerRequest>,
-  res: Response
+  res: Response<CreateTestRunnerResponse | ErrorResponse>
 ) => {
   try {
     const { name, projectId, testCaseIds, jiraTickets } = req.body;
@@ -133,7 +148,7 @@ export const createTestRunner = async (
 
 export const updateTestRunner = async (
   req: Request<{ id: string }, {}, TestRunnerRequest>,
-  res: Response
+  res: Response<UpdateTestRunnerResponse | ErrorResponse>
 ) => {
   try {
     const { name, projectId, testCaseIds, jiraTickets } = req.body;
@@ -282,7 +297,7 @@ export const updateTestRunner = async (
 
 export const deleteTestRunner = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<DeleteTestRunnerResponse | ErrorResponse>
 ) => {
   const { id } = req.params;
 
@@ -348,11 +363,11 @@ export const deleteTestRunner = async (
 
 export const getTestRunners = async (
   req: Request<{}, {}, { projectId: number; clientId: number }>,
-  res: Response
+  res: Response<GetTestRunnersResponse | ErrorResponse>
 ) => {
   try {
     const { projectId } = req.query;
-    
+
     if (!projectId) {
       return handleError(
         res,
@@ -363,7 +378,7 @@ export const getTestRunners = async (
         "Missing Query Parameters"
       );
     }
-    
+
 
     const commonQuery = await commonProjectQuery(req.user.id);
     let whereCondition = {};
@@ -428,7 +443,7 @@ export const getTestRunners = async (
 
 export const getTestRunnerDetails = async (
   req: Request<{ id: string }, {}, {}>,
-  res: Response
+  res: Response<GetTestRunnerDetailsResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -506,7 +521,7 @@ export const getTestRunnerDetails = async (
 
 export const assignTestRunnerTestCases = async (
   req: Request<{}, {}, CreateTestRunnerTestCase>,
-  res: Response
+  res: Response<AssignTestRunnerTestCasesResponse | ErrorResponse>
 ) => {
   try {
     const { testRunnerId, testCaseId } = req.body;
@@ -585,7 +600,7 @@ export const assignTestRunnerTestCases = async (
 
 export const getTestRunnerWithTestCases = async (
   req: Request<{ testRunnerId: string }>,
-  res: Response
+  res: Response<GetTestRunnerWithTestCasesResponse | ErrorResponse>
 ) => {
   try {
     const testRunnerId = +req.params.testRunnerId;
@@ -699,7 +714,7 @@ export const getTestRunnerWithTestCases = async (
 
 export const updateTestCaseStatus = async (
   req: Request<{}, {}, UpdateTestCaseStatusRequest>,
-  res: Response
+  res: Response<UpdateTestCaseStatusResponse | ErrorResponse>
 ) => {
   try {
     const { id, status } = req.body;
@@ -768,7 +783,7 @@ export const updateTestCaseStatus = async (
   }
 };
 
-export const createTestRunnerResult = async (req: Request, res: Response) => {
+export const createTestRunnerResult = async (req: Request<{}, {}, CreateTestRunnerResultRequest>, res: Response<CreateTestRunnerResultResponse | ErrorResponse>) => {
   try {
     const { testRunnerId, timeZone } = req.body;
     const userId = req.user.id;
@@ -1021,7 +1036,7 @@ export const createTestRunnerResult = async (req: Request, res: Response) => {
 
 export const getTestRunnerResult = async (
   req: Request<{ projectId: string }, {}, {}>,
-  res: Response
+  res: Response<GetTestRunnerResultListResponse | ErrorResponse>
 ) => {
   try {
     const { projectId } = req.params;
@@ -1118,7 +1133,7 @@ export const getTestRunnerResult = async (
 
 export const getTestRunnerResultById = async (
   req: Request<{ id: string }, {}, {}>,
-  res: Response
+  res: Response<GetTestRunnerResultByIdResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -1245,7 +1260,7 @@ export const getTestRunnerResultById = async (
 
 export const deleteTestRunnerResult = async (
   req: Request<{ id: string }, {}, {}>,
-  res: Response
+  res: Response<DeleteTestRunnerResultResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -1300,7 +1315,7 @@ export const deleteTestRunnerResult = async (
 
 export const createTestRunnerTestCaseHistory = async (
   req: Request,
-  res: Response
+  res: Response<CreateTestRunnerTestCaseHistoryResponse | ErrorResponse>
 ) => {
   try {
     const body = req.body;
