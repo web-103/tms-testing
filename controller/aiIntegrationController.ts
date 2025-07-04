@@ -297,7 +297,7 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
     return handleSuccess(
       res,
       CONSTANT.TEST_CASE.TEST_CASE_CREATION_SUCCESS,
-      testCase,
+      {},
       {},
       _statuscode.SUCCESS,
       "Generate Test Case"

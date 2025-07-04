@@ -182,7 +182,7 @@ export const createTestCase = async (req: Request, res: Response) => {
     return handleSuccess(
       res,
       CONSTANT.TEST_CASE.TEST_CASE_CREATION_SUCCESS,
-      testCase,
+      {},
       {},
       _statuscode.SUCCESS,
       "Create Test Case"
@@ -286,18 +286,27 @@ export const listTestCases = async (
 
     const testCases = await models.TestCase.findAndCountAll({
       where: whereCondition,
-      attributes: { exclude: ["updatedAt", "deletedAt"] },
+      attributes: [
+        "id",
+        "description",
+        "expectedOutcome",
+        "title",
+        "status",
+        "testCaseType",
+        "testCaseIdentifier",
+      ],
       include: [
         {
           model: models.Projects,
           as: "projects",
-          attributes: { exclude: ["updatedAt", "deletedAt"] },
+          attributes: ["id"],
         },
         {
           model: models.Modules,
           as: "modules",
           required: false,
-          attributes: { exclude: ["updatedAt", "deletedAt"] },
+          // attributes: { exclude: ["updatedAt", "deletedAt"] },
+          attributes: ["id"],
         },
         {
           model: models.Users,

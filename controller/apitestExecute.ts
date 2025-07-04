@@ -34,7 +34,7 @@ export const createTestRunner = async (
   res: Response
 ) => {
   try {
-    const { name, projectId, testCaseIds, jiraTickets } = req.body;
+    const { name, projectId, testCaseIds, jiraTickets} = req.body;
     const userId = req.user.id;
 
     // Check if project exists
