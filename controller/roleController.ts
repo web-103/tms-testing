@@ -11,10 +11,12 @@ import {
 import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import models from "../models/index";
 import { PaginationParams } from "types/projects";
+import { ErrorResponse } from "types/auth";
+import { CreateRoleSuccessResponse, DeleteRoleSuccessResponse, GetRoleByIdResponse, GetRolesSuccessResponse, ListRolesResponse, UpdateRoleSuccessResponse } from "interfaces/roles";
 
 export const createRole = async (
   req: Request<{}, {}, CreateRoleRequest>,
-  res: Response
+  res: Response<CreateRoleSuccessResponse | ErrorResponse>
 ) => {
   try {
     const { name, description } = req.body;
@@ -74,7 +76,7 @@ export const createRole = async (
 
 export const getRoles = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<GetRolesSuccessResponse | ErrorResponse>
 ) => {
   try {
     const { page, size, search, sortby, sortorder } = req.query;
@@ -140,7 +142,7 @@ export const getRoles = async (
   }
 };
 
-export const listRoles = async (req: Request, res: Response) => {
+export const listRoles = async (req: Request, res: Response<ListRolesResponse | ErrorResponse>) => {
   const whereCondition: { [key: string]: any } = {
     deletedAt: null,
     createdBy: req.user.id,
@@ -163,7 +165,7 @@ export const listRoles = async (req: Request, res: Response) => {
 
 export const updateRole = async (
   req: Request<{ id: string }, {}, UpdateRoleRequest>,
-  res: Response
+  res: Response<UpdateRoleSuccessResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -230,7 +232,7 @@ export const updateRole = async (
 
 export const deleteRole = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<DeleteRoleSuccessResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -357,7 +359,7 @@ export const deleteRole = async (
   }
 };
 
-export const getRoleId = async (req: Request, res: Response) => {
+export const getRoleId = async (req: Request<{id:string},{},{}>, res: Response<GetRoleByIdResponse | ErrorResponse>) => {
   try {
     const roleData = await models.Roles.findOne({
       where: {

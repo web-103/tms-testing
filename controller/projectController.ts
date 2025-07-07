@@ -18,6 +18,7 @@ import {
 } from "../types/projects";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { Op, Sequelize } from "sequelize";
+import { ListProjectsSuccessResponse } from "interfaces/project";
 
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
@@ -69,7 +70,7 @@ export const createProject = async (
 
 export const listProjects = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<ListProjectsSuccessResponse | ErrorResponse>
 ) => {
   try {
     const { page, size, search, sortby, sortorder, clientId, organizationId } =
