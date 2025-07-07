@@ -159,7 +159,7 @@ export interface UserListResponse {
 
 export interface OrganizationUserCount {
   organization_id: string;
-  userCount: string; // Sequelize returns count as string when using raw aggregations
+  userCount: string;
 }
 
 export interface OrganizationListResponse {
@@ -175,7 +175,7 @@ export interface CreateUserRequest {
   lastName: string;
   email: string;
   password: string;
-  userType: string; // Consider using a union type or enum like 'admin' | 'qa_user' | ...
+  userType: string;
   phoneNumber?: string;
   companyName?: string;
   industry?: string;
@@ -249,11 +249,11 @@ export interface DeleteUserRequest{
 }
 
 export interface DeleteUserResponse {
-  status: number; // 200
-  success: boolean; // true
-  message: string; // e.g., "User deleted successfully."
-  data: {}; // empty object
-  options: {}; // empty object
+  status: number;
+  success: boolean;
+  message: string;
+  data: {};
+  options: {}; 
 }
 
 
@@ -330,3 +330,182 @@ export interface GetUserAPIResponse {
   options: Record<string, never>;
 }
 
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordSuccessResponse {
+  status: number;  
+  success: boolean;  
+  message: string;  
+  data: Record<string, unknown>; 
+}
+export interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  isVerified: boolean;
+  organizationId: string;
+  userType: string;
+  isActive: boolean;
+  createdAt: string;
+  settings: {
+    canEditClientInfo: boolean;
+  } | null;
+  qaUserCount: number;
+  projectCount: number;
+  manualTestCaseCount: number;
+  aiTestCaseCount: number;
+}
+
+
+export interface Pagination {
+  totalItems: number;
+  totalPages: number;
+  currentPage: number;
+  perPage: number;
+}
+
+
+export interface GetAllUsersSuccessResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: {
+    rows: User[];
+    pagination: Pagination;
+  };
+  options: Record<string, unknown>;
+}
+
+export interface GenerateQAReportQuery {
+  page?: number;
+  size?: number;
+  sortorder?: "ASC" | "DESC";
+  userType?: string; 
+  projectId?: string;
+  clientId?: string;
+}
+
+export interface QAReportUser {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  isActive: boolean;
+  createdAt: string;
+  userType: string;
+  organizationId: string;
+  projectCount: number;
+  testCaseManualCount: number;
+  testCaseAICount: number;
+  apirunCount: number;
+}
+
+export interface GenerateQAReportSuccessResponse {
+  status: number;  
+  success: boolean; 
+  message: string; 
+  data: {
+    findQa: QAReportUser[];
+  };
+  options: Record<string, unknown>; 
+}
+
+export interface ConnectJiraIntegrationRequest {
+  jiraEmail: string;
+  jiraApiToken: string;
+  jiraBaseUrl: string;
+  projectId: string;
+}
+
+export interface JiraProject {
+  expand: string;
+  self: string;
+  id: string;
+  key: string;
+  name: string;
+  avatarUrls?: {
+    "48x48"?: string;
+    "24x24"?: string;
+    "16x16"?: string;
+    "32x32"?: string;
+  };
+  projectTypeKey: string;
+  simplified: boolean;
+  style: string;
+  isPrivate: boolean;
+  properties: Record<string, unknown>;
+  entityId: string;
+  uuid: string;
+}
+
+export interface ConnectJiraIntegrationSuccessResponse {
+  status: number; 
+  success: boolean;  
+  message: string; 
+  data: JiraProject[];
+  options: Record<string, unknown>;  
+}
+
+export interface UpdateJiraIntegrationSuccessResponse {
+  status: number;
+  success: boolean; 
+  message: string; 
+  data: JiraProject[];
+  options: Record<string, unknown>; 
+}
+
+export interface DeleteJiraIntegrationSuccessResponse {
+  status: number; 
+  success: boolean; 
+  message: string; 
+  data: Record<string, never>; 
+  options: Record<string, unknown>;
+}
+
+export interface ListJiraProjectsRequestBody {
+  jiraProjectId: string;
+}
+export interface ListJiraProjectsSuccessResponse {
+  status: number; 
+  success: boolean;  
+  message: string;  
+  data: Record<string, never>; 
+  options: Record<string, unknown>;  
+}
+
+export interface ListJiraTicketsQuery {
+  jiraProjectId: string;
+}
+
+export interface JiraTicket {
+  key: string;
+  summary: string;
+  status: string;
+  assignee: string;
+}
+
+export interface ListJiraTicketsSuccessResponse {
+  status: number;                
+  success: boolean;              
+  message: string; 
+  data: JiraTicket[]; 
+  options: Record<string, any>; 
+}
+
+export interface ResendVerificationLinkRequest {
+  email: string;
+}
+
+export interface ResendVerificationLinkSuccessResponse {
+  status: number; 
+  success: boolean; 
+  message: string;
+  data: {
+    email: string;
+  };
+  options: Record<string, unknown>;
+}

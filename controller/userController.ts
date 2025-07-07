@@ -31,7 +31,7 @@ import axios from "axios";
 import { Op, Sequelize } from "sequelize";
 import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
-import { AuthUser, CreateUserRequest, CreateUserResponseData, DeleteUserRequest, DeleteUserResponse, GetAllTagsResponse, GetUserAPIResponse, GetUserRequest, IUser, ListUsersResponse, OrganizationListResponse, SendSignUpLinkRequest, SendSignUpLinkResponse, UpdateUser, UpdateUserResponse, UserListResponse, UserModel } from "../interfaces/users";
+import { AuthUser, ChangePasswordRequest, ChangePasswordSuccessResponse, ConnectJiraIntegrationRequest, ConnectJiraIntegrationSuccessResponse, CreateUserRequest, CreateUserResponseData,  DeleteJiraIntegrationSuccessResponse, DeleteUserRequest, DeleteUserResponse, GenerateQAReportQuery, GenerateQAReportSuccessResponse, GetAllTagsResponse, GetAllUsersSuccessResponse, GetUserAPIResponse, GetUserRequest, IUser, ListJiraProjectsRequestBody, ListJiraProjectsSuccessResponse, ListJiraTicketsSuccessResponse, ListUsersResponse, OrganizationListResponse, ResendVerificationLinkRequest, ResendVerificationLinkSuccessResponse, SendSignUpLinkRequest, SendSignUpLinkResponse, UpdateJiraIntegrationSuccessResponse, UpdateUser, UpdateUserResponse, UserListResponse, UserModel } from "../interfaces/users";
 import { ErrorResponse } from "types/auth";
 
 export const validateUserLimit = async (
@@ -708,7 +708,7 @@ export const getUser = async (req: Request<{id:string},{},GetUserRequest>, res: 
   }
 };
 
-export const changePassword = async (req: Request, res: Response) => {
+export const changePassword = async (req: Request<{},{},ChangePasswordRequest>, res: Response<ChangePasswordSuccessResponse | ErrorResponse>) => {
   try {
     const body = req.body;
 
@@ -802,7 +802,7 @@ export const changePassword = async (req: Request, res: Response) => {
  */
 export const getAllUsers = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<GetAllUsersSuccessResponse | ErrorResponse>
 ) => {
   try {
     const {
@@ -1054,7 +1054,7 @@ export const organizationList = async (
   }
 };
 
-export const generateQAReport = async (req: Request, res: Response) => {
+export const generateQAReport = async (req: Request<{},{},{},GenerateQAReportQuery>, res: Response<GenerateQAReportSuccessResponse | ErrorResponse>) => {
   try {
     let baseCondition: { [key: string]: any } = {};
     const { projectId, clientId } = req.query;
@@ -1600,7 +1600,7 @@ export const generate_test_structure = async (req: Request, res: Response) => {
   }
 };
 
-export const resendVerificationLink = async (req: Request, res: Response) => {
+export const resendVerificationLink = async (req: Request<{},{},ResendVerificationLinkRequest>, res: Response<ResendVerificationLinkSuccessResponse | ErrorResponse>) => {
   try {
     const { email } = req.body;
     let confirmationLink;
@@ -1767,7 +1767,7 @@ export const addSocketIdToUser = async (socketId: string, userId: number) => {
   }
 };
 
-export const connectJiraIntegration = async (req: Request, res: Response) => {
+export const connectJiraIntegration = async (req: Request<{},{},ConnectJiraIntegrationRequest>, res: Response<ConnectJiraIntegrationSuccessResponse | ErrorResponse>) => {
   try {
     const { jiraEmail, jiraBaseUrl, jiraApiToken, projectId } = req.body;
 
@@ -1837,7 +1837,7 @@ export const connectJiraIntegration = async (req: Request, res: Response) => {
   }
 };
 
-export const listJiraProjects = async (req: Request, res: Response) => {
+export const listJiraProjects = async (req: Request<{id:string},{},ListJiraProjectsRequestBody>, res: Response<ListJiraProjectsSuccessResponse | ErrorResponse>) => {
   try {
     const { id } = req.params;
     const { jiraProjectId } = req.body;
@@ -1897,7 +1897,7 @@ export const listJiraProjects = async (req: Request, res: Response) => {
   }
 };
 
-export const updateJiraIntegration = async (req: Request, res: Response) => {
+export const updateJiraIntegration = async (req: Request<{},{},ConnectJiraIntegrationRequest>, res: Response<UpdateJiraIntegrationSuccessResponse | ErrorResponse>) => {
   try {
     const { jiraEmail, jiraBaseUrl, jiraApiToken, projectId } = req.body;
     const userId = req.user.id;
@@ -1975,10 +1975,9 @@ export const updateJiraIntegration = async (req: Request, res: Response) => {
   }
 };
 
-export const listJiraTickets = async (req: Request, res: Response) => {
+export const listJiraTickets = async (req: Request<{},{},{},{jiraProjectId : string}>, res: Response<ListJiraTicketsSuccessResponse | ErrorResponse>) => {
   try {
-    const jiraProjectId = req.query.jiraProjectId as string;
-
+    const jiraProjectId = req.query.jiraProjectId;
     if (!jiraProjectId) {
       return handleError(
         res,
@@ -2071,7 +2070,7 @@ export const listJiraTickets = async (req: Request, res: Response) => {
   }
 };
 
-export const deleteJiraIntegration = async (req: Request, res: Response) => {
+export const deleteJiraIntegration = async (req: Request<{projectId : string},{},{}>, res: Response<DeleteJiraIntegrationSuccessResponse | ErrorResponse>) => {
   try {
     const userId = req.user.id;
     const { projectId } = req.params;
