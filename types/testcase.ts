@@ -18,7 +18,7 @@ export interface TestCaseRequest {
   isCompleted?: boolean;
   statusPriorityId: number;
   status?: testCaseStatusType;
-  tagsId: number;
+  tagsId: number | undefined | string;
   createdBy: number;
 }
 

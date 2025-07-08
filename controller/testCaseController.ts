@@ -17,7 +17,8 @@ import { col, fn, Op, where } from "sequelize";
 import { UploadedFile } from "express-fileupload";
 import { commonProjectQuery } from "./../services/commonQueryServices";
 import { _upload, s3Instance } from "../utils/fileUpload";
-import { TestCaseWhereCondition } from "../interfaces/testCase";
+import { CreateTestCaseResponse, DeleteTestCaseAttachementResponse, DeleteTestCaseResponse, ListTestCasesResponse, TestCaseWhereCondition, UpdateTestCaseResponse, ViewTestCaseResponse } from "../interfaces/testCase";
+import { ErrorResponse } from "types/auth";
 
 declare global {
   namespace Express {
@@ -60,7 +61,7 @@ export const handleTestCaseAttachments = async (
   }
 };
 
-export const createTestCase = async (req: Request, res: Response) => {
+export const createTestCase = async (req: Request<{}, {}, TestCaseRequest>, res: Response<CreateTestCaseResponse | ErrorResponse>) => {
   try {
     const body: TestCaseRequest = req.body;
     let files: UploadedFile | UploadedFile[] | undefined;
@@ -350,7 +351,7 @@ export const listTestCasesWithProjectId = async (
     {},
     PaginationParams
   >,
-  res: Response
+  res: Response<ListTestCasesResponse | ErrorResponse>
 ) => {
   try {
     const { page, size } = req.query;
@@ -395,7 +396,7 @@ export const listTestCasesWithProjectId = async (
 
 export const viewTestCase = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<ViewTestCaseResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -488,7 +489,7 @@ export const viewTestCase = async (
   }
 };
 
-export const updateTestCase = async (req: Request, res: Response) => {
+export const updateTestCase = async (req: Request<{ id: string }, {}, UpdateTestCaseRequest>, res: Response<UpdateTestCaseResponse | ErrorResponse>) => {
   try {
     const body: UpdateTestCaseRequest = req.body;
     const files = req.files?.attachments;
@@ -614,7 +615,7 @@ export const updateTestCase = async (req: Request, res: Response) => {
   }
 };
 
-export const deleteTestCaseAttachment = async (req: Request, res: Response) => {
+export const deleteTestCaseAttachment = async (req: Request<{ testCaseId: string, imageId: string }, {}, {}>, res: Response<DeleteTestCaseAttachementResponse | ErrorResponse>) => {
   try {
     const { testCaseId, imageId } = req.params;
 
@@ -681,7 +682,7 @@ export const deleteTestCaseAttachment = async (req: Request, res: Response) => {
   }
 };
 
-export const deleteTestCase = async (req: Request, res: Response) => {
+export const deleteTestCase = async (req: Request<{ id: string }, {}, {}>, res: Response<DeleteTestCaseResponse | ErrorResponse>) => {
   try {
     const { id } = req.params;
 

@@ -5,8 +5,10 @@ import models from "../models/index";
 import { Op, WhereOptions } from "sequelize";
 import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
 import { commonProjectQuery } from "./../services/commonQueryServices";
+import { GetDashboardCountsResponse, GetDashboardProjectCountsResponse } from "interfaces/dashboard";
+import { ErrorResponse } from "types/auth";
 
-export const getDashboardCounts = async (req: Request, res: Response) => {
+export const getDashboardCounts = async (req: Request, res: Response<GetDashboardCountsResponse | ErrorResponse>) => {
   try {
     if (!req.user.userType) {
       return handleError(
@@ -100,8 +102,8 @@ async function getClientAdminDashboard(userId) {
 }
 
 export const getDashboardProjectCounts = async (
-  req: Request,
-  res: Response
+  req: Request<{id:string},{},{}>,
+  res: Response<GetDashboardProjectCountsResponse | ErrorResponse>
 ) => {
   const projectId = req.params.id;
   const baseProjectCondition: WhereOptions = {

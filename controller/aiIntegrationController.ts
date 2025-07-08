@@ -6,8 +6,10 @@ import models from "../models/index";
 import { GeneratedTestCaseRequest } from "../types/testcase";
 import { CONSTANT } from "../utils/constant";
 import axios from "axios";
+import { ErrorResponse } from "types/auth";
+import { AcceptanceTestCaseRequest, AcceptanceTestCaseResponse, AcceptanceTestErrorResponse, GenerateTestCaseRequest, GenerateTestCaseResponse, GenerateUIAutomationCodeRequest, GenerateUIAutomationCodeResponse, SaveGeneratedTestCaseResponse } from "interfaces/testCase";
 
-export const generateTestCase = async (req: Request, res: Response) => {
+export const generateTestCase = async (req: Request<{},{},GenerateTestCaseRequest>, res: Response<GenerateTestCaseResponse | ErrorResponse>) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
 
@@ -127,7 +129,7 @@ export const generateTestCase = async (req: Request, res: Response) => {
   }
 };
 
-export const generateUIAutomationCode = async (req: Request, res: Response) => {
+export const generateUIAutomationCode = async (req: Request<{},{},GenerateUIAutomationCodeRequest>, res: Response<GenerateUIAutomationCodeResponse | ErrorResponse>) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
     let response;
@@ -199,7 +201,7 @@ export const generateUIAutomationCode = async (req: Request, res: Response) => {
   }
 };
 
-export const saveGeneratedTestCase = async (req: Request, res: Response) => {
+export const saveGeneratedTestCase = async (req: Request<{},{},GeneratedTestCaseRequest>, res: Response<SaveGeneratedTestCaseResponse | ErrorResponse>) => {
   try {
     const body: GeneratedTestCaseRequest = req.body;
 
@@ -315,7 +317,7 @@ export const saveGeneratedTestCase = async (req: Request, res: Response) => {
   }
 };
 
-export const acceptanceTestCase = async (req: Request, res: Response) => {
+export const acceptanceTestCase = async (req: Request<{},{},AcceptanceTestCaseRequest>, res: Response<AcceptanceTestCaseResponse | ErrorResponse | AcceptanceTestErrorResponse>) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
 

@@ -9,6 +9,8 @@ import {
   PaginationParams,
 } from "../types/rolePermission";
 import { CONSTANT } from "../utils/constant";
+import { ErrorResponse } from "types/auth";
+import { AssignPermissionToRoleResponse, UpdateRolePermissionStatusResponse } from "interfaces/rolePermission";
 
 export const assignPermissionToRole = async (
   req: Request<
@@ -16,7 +18,7 @@ export const assignPermissionToRole = async (
     {},
     CreateRolePermissionRequest
   >,
-  res: Response
+  res: Response<AssignPermissionToRoleResponse | ErrorResponse>
 ) => {
   try {
     await models.RolePermissions.create({
@@ -182,7 +184,7 @@ export const getRolePermissionById = async (
 
 export const updateRolePermissionStatus = async (
   req: Request<{ roleId: string }, {}, UpdateRolePermissionRequest>,
-  res: Response
+  res: Response<UpdateRolePermissionStatusResponse | ErrorResponse>
 ) => {
   try {
     const { roleId } = req.params;
