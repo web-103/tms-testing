@@ -335,7 +335,7 @@ export const updatePlan = async (
     return handleSuccess(
       res,
       CONSTANT.PLAN.PLAN_UPDATE_SUCCESS,
-      planResponse,
+      {},
       {},
       _statuscode.SUCCESS,
       "Update Plan"

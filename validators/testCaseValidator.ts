@@ -76,7 +76,7 @@ const generateTestCaseSchema = Joi.object({
   project_context: globalTestCaseValidationSchema.project_context,
   tags: globalTestCaseValidationSchema.tags,
   language: globalTestCaseValidationSchema.language,
-  bdd:Joi.object().optional().allow(null),
+  bdd: Joi.object().optional().allow(null),
 });
 
 const acceptanceTestCaseSchema = Joi.object({
@@ -124,10 +124,58 @@ const saveGeneratedTestCaseSchema = Joi.object({
   moduleId: Joi.string().optional().allow(""),
 });
 
+const generateUITestCaseSchema = Joi.object({
+  test_steps: Joi.array()
+    .items(
+      Joi.object({
+        action: Joi.string().required().messages({
+          "string.base": "Action must be a string",
+          "string.empty": "Action is required",
+          "any.required": "Action is required",
+        }),
+        selector: Joi.string().required().messages({
+          "string.base": "Selector must be a string",
+          "string.empty": "Selector is required",
+          "any.required": "Selector is required",
+        }),
+        text: Joi.string().optional().allow("").messages({
+          "string.base": "Text must be a string",
+        }),
+      })
+    )
+    .min(1)
+    .required()
+    .messages({
+      "array.base": "Test steps must be an array",
+      "array.min": "At least one test step is required",
+      "any.required": "Test steps are required",
+    }),
+
+  test_name: Joi.string().required().messages({
+    "string.base": "Test name must be a string",
+    "string.empty": "Test name is required",
+    "any.required": "Test name is required",
+  }),
+
+  language: Joi.string().required().messages({
+    "string.base": "Language must be a string",
+    "string.empty": "Language is required",
+    "any.required": "Language is required",
+  }),
+
+  page_url: Joi.string().uri().required().messages({
+    "string.base": "Page URL must be a string",
+    "string.empty": "Page URL is required",
+    "string.uri": "Page URL must be a valid URI",
+    "any.required": "Page URL is required",
+  }),
+});
+
 export {
   createTestCaseSchema,
   updateTestCaseSchema,
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
   acceptanceTestCaseSchema,
+  generateUITestCaseSchema
 };

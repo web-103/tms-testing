@@ -575,7 +575,7 @@ export const getAllCollectionEnvironments = async (
         projectId: projectId,
         deletedAt: null
       },
-      attributes: ['id', 'name', 'keyValues', 'projectId', 'createdBy', 'createdAt', 'updatedAt']
+      attributes: ['id', 'name', 'keyValues']
     });
 
     return handleSuccess(

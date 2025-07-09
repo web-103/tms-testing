@@ -225,7 +225,7 @@ export const updateTag = async (
     return handleSuccess(
       res,
       CONSTANT.TAGS.TAG_UPDATE_SUCCESS,
-      updatedTag,
+      {},
       {},
       _statuscode.SUCCESS,
       "Update Tag"

@@ -2,10 +2,10 @@ import { Request, Response } from "express";
 import { col, fn, Op, Sequelize, where } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode , USERTYPES} from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
-import { ModuleRequest, UpdateModuleRequest } from "../types/module";
+import { ModuleRequest, UpdateModuleRequest, ListModuleResponse, CreateModuleResponse, ListModuleDropdownRequestQuery, ListModuleDropdownResponse, UpdateModuleResponse, DeleteModuleSuccessResponse, GetModuleByIdResponse} from "../types/module";
 import {
   createSearchCondition,
   generateOrderBy,
@@ -18,7 +18,7 @@ import {
 
 export const createModule = async (
   req: Request<{}, {}, ModuleRequest>,
-  res: Response
+  res: Response<CreateModuleResponse | ErrorResponse>
 ) => {
   try {
     const { name, description, projectId } = req.body;
@@ -111,7 +111,7 @@ export const createModule = async (
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_CREATION_SUCCESS,
-      result,
+      {},
       {},
       _statuscode.CREATED,
       "Create New Module"
@@ -131,7 +131,7 @@ export const createModule = async (
 
 export const listModule = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<ListModuleResponse | ErrorResponse>
 ) => {
   try {
     const { page, size, search, sortby, sortorder, projectId } = req.query;
@@ -178,7 +178,7 @@ export const listModule = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -214,7 +214,7 @@ export const listModule = async (
         //     )`),
         //     "testSuitesCount",
         //   ],
-        // ],
+        // ], 
       },
       include: [
         {
@@ -255,7 +255,7 @@ export const listModule = async (
   }
 };
 
-export const listModuleDropdown = async (req: Request, res: Response) => {
+export const listModuleDropdown = async (req: Request<{}, {}, {}, ListModuleDropdownRequestQuery>, res: Response<ListModuleDropdownResponse | ErrorResponse>) => {
   try {
     const { search } = req.query;
     let whereCondition: {
@@ -296,12 +296,11 @@ export const listModuleDropdown = async (req: Request, res: Response) => {
         WHERE "testCases"."module_id" = "ModuleModel"."id"
           AND "testCases"."deleted_at" IS NULL
       )`),
-          "testCaseCount"
+          "testCaseCount",
         ],
       ],
       order: [["name", "ASC"]],
     });
-
 
     handleSuccess(
       res,
@@ -326,7 +325,7 @@ export const listModuleDropdown = async (req: Request, res: Response) => {
 
 export const updateModule = async (
   req: Request<{ id: string }, {}, UpdateModuleRequest>,
-  res: Response
+  res: Response<UpdateModuleResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -443,7 +442,7 @@ export const updateModule = async (
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_UPDATE_SUCCESS,
-      response,
+      {},
       {},
       _statuscode.SUCCESS,
       "Update Module"
@@ -464,7 +463,7 @@ export const updateModule = async (
 
 export const deleteModule = async (
   req: Request<{ id: string }>,
-  res: Response<{ id: string } | ErrorResponse>
+  res: Response<DeleteModuleSuccessResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -526,27 +525,26 @@ export const deleteModule = async (
 
 export const getModule = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<GetModuleByIdResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
 
-      const commonQuery = await commonProjectQuery(req.user.id);
+    const commonQuery = await commonProjectQuery(req.user.id);
 
-      let whereCondition;
+    let whereCondition;
 
-      if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
-        whereCondition = {
-          deletedAt: null,
-          ...commonQuery,
-        };
-      } else {
-        whereCondition = {
-          deletedAt: null,
-        };
-      }
+    if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+      whereCondition = {
+        deletedAt: null,
+        ...commonQuery,
+      };
+    } else {
+      whereCondition = {
+        deletedAt: null,
+      };
+    }
 
-    
     const module = await models.Modules.findOne({
       where: {
         id,
@@ -571,14 +569,23 @@ export const getModule = async (
           as: "project",
           required: true,
           where: whereCondition,
+          attributes: ["id", "name"],
         },
         {
           model: models.TestCase,
           as: "testCases",
           required: false,
+          attributes: [
+            "id",
+            "testCaseIdentifier",
+            "title",
+            "expectedOutcome",
+            "status",
+            "testCaseType",
+          ],
           where: {
             deletedAt: null,
-          }
+          },
         },
       ],
     });
