@@ -502,6 +502,17 @@ export const deleteModule = async (
 
     await module.update({ deletedAt: new Date() });
 
+    // Soft deleting all associated TestCases of the module
+    await models.TestCase.update(
+      { deletedAt: new Date() },
+      {
+        where: {
+          moduleId: id,
+          deletedAt: null,
+        },
+      }
+    );
+
     return handleSuccess(
       res,
       CONSTANT.MODULE.MODULE_DELETE_SUCCESS,

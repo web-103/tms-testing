@@ -4,8 +4,10 @@ import { _statuscode } from "../utils/helper";
 import models from "../models";
 import { Sequelize, Op } from "sequelize";
 import {USERTYPES } from "../utils/constant";
+import { GetAllAuditTrailsRequestQuery, GetAllAuditTrailsResponse } from "interfaces/utility";
+import { ErrorResponse } from "types/auth";
 
-export const getAllAuditTrails = async (req: Request, res: Response) => {
+export const getAllAuditTrails = async (req: Request<{},{},{},GetAllAuditTrailsRequestQuery>, res: Response<GetAllAuditTrailsResponse | ErrorResponse>) => {
   try {
     const { actionType, search } = req.query;
     if (req.user.userType !== USERTYPES.SUPER_ADMIN) {

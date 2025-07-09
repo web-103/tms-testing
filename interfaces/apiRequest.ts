@@ -39,3 +39,12 @@ export class ApiRequestModel extends Model<ApiRequestAttributes> implements ApiR
     public readonly updatedAt!: Date;
     public deletedAt!: Date | null;
 }
+
+
+export interface CreateApiRequestResponse {
+    status: number;
+    success: boolean;
+    message: string;
+    data: Record<string, unknown>;
+    options: Record<string, unknown>;
+}

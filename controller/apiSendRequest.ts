@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import models from "../models";
-import { ApiRequestAttributes } from "../interfaces/apiRequest";
+import { ApiRequestAttributes, CreateApiRequestResponse } from "../interfaces/apiRequest";
 import {
   handleError,
   handleErrorAPIRunner,
@@ -13,10 +13,11 @@ import path from "path";
 import { _uploadLocal } from "./../utils/fileUpload";
 import axiosInstance from "./../utils/axiosInstance";
 import { AxiosResponse } from "axios";
+import { ErrorResponse } from "types/auth";
 
 export const createApiRequest = async (
   req: Request<{}, {}, ApiRequestAttributes>,
-  res: Response
+  res: Response<CreateApiRequestResponse | ErrorResponse>
 ) => {
   let insertedId: number | undefined;
 
@@ -181,20 +182,25 @@ function handleHttpError(
 ) {
   const responseTimeMs = endTime - startTime;
   const statusCode = err.response?.status ?? 500;
+  const payload = err.response?.data;
+
   const isHtml =
-    typeof err.response?.data === "string" &&
-    err.response.data.startsWith("<!DOCTYPE html>");
-  const responseDataSize = Buffer.byteLength(
-    JSON.stringify(err.response?.data),
-    "utf8"
-  );
+    typeof payload === "string" &&
+    payload.startsWith("<!DOCTYPE html>");
+
+  const safePayload =
+    typeof payload === "string"
+      ? payload
+      : JSON.stringify(payload ?? {});
+
+  const responseDataSize = Buffer.byteLength(safePayload, "utf8");
 
   return {
     response: {
       status: statusCode,
       api_send_requestId: insertedId,
       isHtml,
-      responsePayload: err.response?.data,
+      responsePayload: payload,
     },
     responseTimeMs,
     responseDataSize,
@@ -226,7 +232,7 @@ function handleInternalError(
 
 export const updateIsSaveRequest = async (
   req: Request<{ requesId: string }, {}, ApiRequestAttributes>,
-  res: Response
+  res: Response<CreateApiRequestResponse | ErrorResponse>
 ) => {
   const { requesId } = req.params;
   const { isSave } = req.body;
@@ -282,7 +288,7 @@ export const updateIsSaveRequest = async (
     "API request saved successfully",
     updatedCollection,
     {},
-    _statuscode.CREATED,
+    _statuscode.SUCCESS,
     "Update Api send request"
   );
 };

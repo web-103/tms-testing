@@ -30,3 +30,95 @@ export class PlanModel extends Model<IPlan, PlanAttributes> implements IPlan {
   public createdAt!: Date;
   public updatedAt!: Date;
 }
+
+export interface CreatePlanResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: Record<string, unknown>;
+  options: Record<string, unknown>;
+}export interface UpdatePlanResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: Record<string, unknown>;
+  options: Record<string, unknown>;
+}
+
+export interface DeletePlanResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: {
+    id: string;
+  };
+  options: Record<string, unknown>;
+}
+
+export interface PlanItem {
+  id: string;
+  name: string;
+  description: string;
+  isActive: boolean;
+  features: string;
+  numberOfQa: number;
+  numberOfDays: string;
+  organizationId: string;
+  createdBy: string;
+  price: string;
+  createdAt: string; // ISO timestamp
+}
+
+export interface PaginationMeta {
+  totalItems: number;
+  totalPages: number;
+  currentPage: number;
+  perPage: number;
+}
+
+export interface ListAllPlansData {
+  rows: PlanItem[];
+  pagination: PaginationMeta;
+}
+
+export interface ListAllPlansResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: ListAllPlansData;
+  options: Record<string, unknown>;
+}
+
+export interface PlanDetails {
+  id: string;
+  name: string;
+  description: string;
+  isActive: boolean;
+  features: string;
+  numberOfQa: number;
+  numberOfDays: string;
+  organizationId: string;
+  price: string;
+  createdAt: string; // ISO date string
+}
+
+export interface GetPlanByIdResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: PlanDetails;
+  options: Record<string, unknown>;
+}
+
+export interface PlanSummary {
+  id: string;
+  name: string;
+}
+
+export interface PlanListResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: PlanSummary[];
+  options: Record<string, unknown>;
+}
