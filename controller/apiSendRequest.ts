@@ -120,7 +120,10 @@ async function sendHttpRequest(
     if (headers["content-type"]?.startsWith("multipart/form-data")) {
       const form = await prepareFormData(req, headers);
       axiosConfig.data = form;
-      axiosConfig.headers = form.getHeaders();
+      axiosConfig.headers = {
+        ...headers,
+        ...form.getHeaders(),
+      };
     } else {
       axiosConfig.data = requestData.body;
     }
