@@ -3,14 +3,15 @@ import { Op, Sequelize } from "sequelize";
 import models from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, USERTYPES, _statuscode } from "../utils/constant";
-import { CollectionRequest } from "./../interfaces/collection";
+import { CollectionRequest, CreateCollectionResponse, DeleteCollectionResponse, GetCollectionsByProjectIdResponse, UpdateCollectionResponse } from "./../interfaces/collection";
 import { checkEnvironmentDuplicate, checkProjectPermission, findCollection, findProject } from "./../services/commonQueryServices";
-import { CollectionEnvironmentAttributes, CollectionEnvironmentRequest } from "./../interfaces/collectionEnvironment";
+import { CollectionEnvironmentAttributes, CollectionEnvironmentRequest, CreateCollectionEnvironmentResponse, DeleteCollectionEnvironmentResponse, GetAllCollectionEnvironmentsResponse, GetSingleCollectionEnvironmentResponse } from "./../interfaces/collectionEnvironment";
 import { createSearchCondition } from "../utils/helper";
+import { ErrorResponse } from "types/auth";
 
 export const createCollection = async (
   req: Request<{}, {}, CollectionRequest>,
-  res: Response
+  res: Response<CreateCollectionResponse | ErrorResponse>
 ) => {
   try {
     const { name, projectId } = req.body;
@@ -101,7 +102,7 @@ export const createCollection = async (
 
 export const updateCollection = async (
   req: Request<{ collectionId: string }, {}, CollectionRequest>,
-  res: Response
+  res: Response<UpdateCollectionResponse | ErrorResponse>
 ) => {
   try {
     const { name, projectId } = req.body;
@@ -172,7 +173,7 @@ export const updateCollection = async (
       "Collection update successfully",
       updatedCollection,
       {},
-      _statuscode.CREATED,
+      _statuscode.SUCCESS,
       "Update New Collection"
     );
   } catch (err: any) {
@@ -190,7 +191,7 @@ export const updateCollection = async (
 
 export const deleteCollection = async (
   req: Request<{ collectionId: string }, {}, CollectionRequest>,
-  res: Response
+  res: Response<DeleteCollectionResponse | ErrorResponse>
 ) => {
   try {
     const { collectionId } = req.params;
@@ -259,8 +260,8 @@ export const deleteCollection = async (
 };
 
 export const getCollectionsByProjectId = async (
-  req: Request,
-  res: Response
+  req: Request<{projectId:string},{},{},{search?:string}>,
+  res: Response<GetCollectionsByProjectIdResponse | ErrorResponse>
 ) => {
   try {
     const { projectId } = req.params;
@@ -378,10 +379,9 @@ export const getCollectionDetails = async (req: Request, res: Response) => {
     );
   }
 };
-
 export const createCollectionEnvironment = async (
   req: Request<{}, {}, CollectionEnvironmentRequest>,
-  res: Response
+  res: Response<CreateCollectionEnvironmentResponse | ErrorResponse>
 ) => {
   const action = 'Create New Collection Environment';
   try {
@@ -389,7 +389,10 @@ export const createCollectionEnvironment = async (
     const userId = req.user.id;
 
     await checkProjectPermission(projectId, req.user as any, action, res as any);
+    if (res.headersSent) return;
+
     await checkEnvironmentDuplicate(projectId, name, undefined, action, res as any);
+    if (res.headersSent) return;
 
     const newEnvironment = await models.CollectionEnvironment.create({
       name,
@@ -405,18 +408,18 @@ export const createCollectionEnvironment = async (
     console.error('Error creating collection environment:', err);
     return handleError(
       res,
-      `${CONSTANT.INTERNAL_SERVER_ERROR} - Create New Collection Environment`,
+      `${CONSTANT.INTERNAL_SERVER_ERROR} - ${action}`,
       req.body,
       { error: err.message },
       _statuscode.ERROR,
-      'Create New Collection Environment'
+      action
     );
   }
 };
 
 export const updateCollectionEnvironment = async (
   req: Request<{ id: string }, {}, CollectionEnvironmentRequest>,
-  res: Response
+  res: Response<CreateCollectionEnvironmentResponse | ErrorResponse>
 ) => {
   try {
     const action = 'Update Collection Environment';
@@ -491,7 +494,7 @@ export const updateCollectionEnvironment = async (
 
 export const deleteCollectionEnvironment = async (
   req: Request<{ id: string }, {}>,
-  res: Response
+  res: Response<DeleteCollectionEnvironmentResponse | ErrorResponse>
 ) => {
   const action = 'Delete Collection Environment';
   try {
@@ -552,7 +555,7 @@ export const deleteCollectionEnvironment = async (
 
 export const getAllCollectionEnvironments = async (
   req: Request<{ projectId: string }, {}>,
-  res: Response
+  res: Response<GetAllCollectionEnvironmentsResponse | ErrorResponse>
 ) => {
   try {
     const action = 'Get All Collection Environments';
@@ -601,7 +604,7 @@ export const getAllCollectionEnvironments = async (
 
 export const getSingleCollectionEnvironment = async (
   req: Request<{ id: string }, {}>,
-  res: Response
+  res: Response<GetSingleCollectionEnvironmentResponse | ErrorResponse>
 ) => {
   try {
     const action = 'Get Single Collection Environment';

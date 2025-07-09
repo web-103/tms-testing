@@ -12,10 +12,12 @@ import {
   SortOrder,
 } from "../utils/helper";
 import { Op, where, fn, col } from "sequelize";
+import { CreateTagResponse, DeleteTagResponse, GetTagByIdResponse, ListTagsQuery, ListTagsResponse } from "interfaces/tags";
+import { ErrorResponse } from "types/auth";
 
 export const createTag = async (
   req: Request<{}, {}, { value: string; isActive?: boolean }>,
-  res: Response
+  res: Response<CreateTagResponse | ErrorResponse>
 ) => {
   try {
     const { value, isActive } = req.body;
@@ -74,8 +76,8 @@ export const createTag = async (
 };
 
 export const listAllTags = async (
-  req: Request<{}, {}, {}, any>,
-  res: Response
+  req: Request<{}, {}, {}, ListTagsQuery>,
+  res: Response<ListTagsResponse | ErrorResponse>
 ) => {
   try {
     const { page, size, search, sortby, sortorder } = req.query;
@@ -136,7 +138,7 @@ export const listAllTags = async (
 
 export const getTagById = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<GetTagByIdResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -184,7 +186,7 @@ export const updateTag = async (
     {},
     { slug?: string; value?: string; isActive?: boolean }
   >,
-  res: Response
+  res: Response<CreateTagResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -245,7 +247,7 @@ export const updateTag = async (
 
 export const deleteTag = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<DeleteTagResponse | ErrorResponse>
 ) => {
   try {
     const tagId = +req.params.id;
