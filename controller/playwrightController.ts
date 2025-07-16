@@ -31,19 +31,19 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
     });
 
     const folder1 = path.resolve(__dirname, "../playwright/playwright-report");
-    const data = await execAsync("npx playwright show-report", {
-      cwd: folder,
+    console.log("folder1 ,", folder1);
+    execAsync("npx playwright show-report", {
+      cwd: folder1,
     });
     console.log("✅ Test run complete");
-    console.log("📄 stdout:", data);
+    // console.log("📄 stdout:", data);
     if (stderr) console.error("⚠️ stderr:", stderr);
 
     return handleSuccess(
       res,
       "PLAYWRIGHT_REPORT_SUCCESS",
       {
-        stdout,
-        stderr,
+        data: `${process.env.FRONTED_BASE_URL}/playwright-report`,
       },
       {},
       _statuscode.SUCCESS,
