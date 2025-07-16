@@ -15,6 +15,7 @@ import tagsRoutes from "./tagRoutes";
 import apiTestExecute from "./apiTestExecute";
 import encyptDetails from "./encryptRoutes";
 import utilityRoutes from "./utilityRoutes";
+import playwrightRoutes from "./playwrightRoute";
 
 const router: Router = express.Router();
 
@@ -34,5 +35,6 @@ router.use("/tags", tagsRoutes);
 router.use("/apiTestExecute", apiTestExecute);
 router.use("/encrypt", encyptDetails);
 router.use("/utils", utilityRoutes);
+router.use("/playwright", playwrightRoutes);
 
 export default router;
