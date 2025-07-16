@@ -1,28 +1,35 @@
 {
-	"EMAIL_ALREADY_EXIST": {
-		"page": "Register",
-		"context": "When user tries to register with an already registered email",
-		"message_type": "error",
-		"message_english": "Email already exists",
-		"message": "An account with this email already exists"
-	},
-	"SUCCESS_USER_REGISTER": {
-		"page": "Register",
-		"context": "User successfully registered",
-		"message_type": "success",
-		"message_english": "Registration successful",
-		"message": "You have successfully registered. Please check your email to verify your account."
-	},
-	"User registered successfully.": "User registered successfully.",
-	"Email verified successfully.": "Email verified successfully.",
-	"User login successful.": "User login successful.",
-	"Password reset link has been sent to your email.": "Password reset link has been sent to your email.",
-	"Password reset successfully.": "Password reset successfully.",
-	"ROLE_FETCH_SUCCESS": "ROLE_FETCH_SUCCESS",
-	"ROLE_UPDATE_SUCCESs": "ROLE_UPDATE_SUCCESs",
-	"ROLE_DELETE_SUCCESS": "ROLE_DELETE_SUCCESS",
-	"USER_CREATED_SUCCESS": "USER_CREATED_SUCCESS",
-	"USER_FETCH_SUCCESS": "USER_FETCH_SUCCESS",
-	"USER_UPDATE_SUCCESS": "USER_UPDATE_SUCCESS",
-	"USER_DELETE_SUCCESS": "USER_DELETE_SUCCESS"
+  "EMAIL_ALREADY_EXIST": {
+    "page": "Register",
+    "context": "When user tries to register with an already registered email",
+    "message_type": "error",
+    "message_english": "Email already exists",
+    "message": "An account with this email already exists"
+  },
+  "SUCCESS_USER_REGISTER": {
+    "page": "Register",
+    "context": "User successfully registered",
+    "message_type": "success",
+    "message_english": "Registration successful",
+    "message": "You have successfully registered. Please check your email to verify your account."
+  },
+  "PLAYWRIGHT_REPORT_SUCCESS": {
+    "page": "Create Playwright Report",
+    "context": "Playwright Report created",
+    "message_type": "success",
+    "message_english": "Playwright report created success",
+    "message": "Playwright report created success"
+  },
+  "User registered successfully.": "User registered successfully.",
+  "Email verified successfully.": "Email verified successfully.",
+  "User login successful.": "User login successful.",
+  "Password reset link has been sent to your email.": "Password reset link has been sent to your email.",
+  "Password reset successfully.": "Password reset successfully.",
+  "ROLE_FETCH_SUCCESS": "ROLE_FETCH_SUCCESS",
+  "ROLE_UPDATE_SUCCESs": "ROLE_UPDATE_SUCCESs",
+  "ROLE_DELETE_SUCCESS": "ROLE_DELETE_SUCCESS",
+  "USER_CREATED_SUCCESS": "USER_CREATED_SUCCESS",
+  "USER_FETCH_SUCCESS": "USER_FETCH_SUCCESS",
+  "USER_UPDATE_SUCCESS": "USER_UPDATE_SUCCESS",
+  "USER_DELETE_SUCCESS": "USER_DELETE_SUCCESS"
 }

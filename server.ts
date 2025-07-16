@@ -144,19 +144,4 @@ server.listen(app.get("port"), () => {
   ); // Log the server's running status
 });
 
-const { exec } = require("child_process");
-const fs = require("fs");
 
-const folder = path.resolve(__dirname, "./playwright");
-
-console.log("Resolved folder:", folder);
-console.log("Exists?", fs.existsSync(folder));
-
-exec("npx playwright test", { cwd: folder }, (err, stdout, stderr) => {
-  if (err) {
-    console.error("❌ Error:", err.message);
-    console.error("📄 stderr:", stderr);
-    return;
-  }
-  console.log("✅ stdout:", stdout);
-});
