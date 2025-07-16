@@ -20,3 +20,18 @@ export class RolePermissionModel
   public deletedAt!: Date | null;
   public permissionIds!: number[];
 }
+
+export interface AssignPermissionToRoleResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: Record<string, unknown>;
+  options: Record<string, unknown>;
+}
+export interface UpdateRolePermissionStatusResponse {
+  status: number;
+  success: boolean;
+  message: string;
+  data: Record<string, unknown>;
+  options: Record<string, unknown>;
+}

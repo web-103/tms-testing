@@ -15,10 +15,12 @@ import {
 } from "../types/plan";
 import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
+import { ErrorResponse } from "types/auth";
+import { CreatePlanResponse, DeletePlanResponse, GetPlanByIdResponse, ListAllPlansResponse, PlanListResponse, UpdatePlanResponse } from "interfaces/plan";
 
 export const createPlan = async (
   req: Request<{}, {}, CreatePlanRequest>,
-  res: Response
+  res: Response<CreatePlanResponse | ErrorResponse>
 ) => {
   try {
     const {
@@ -88,7 +90,7 @@ export const createPlan = async (
 
 export const listAllPlans = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<ListAllPlansResponse | ErrorResponse>
 ) => {
   try {
     const {
@@ -184,7 +186,7 @@ export const listAllPlans = async (
 
 export const planList = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<PlanListResponse | ErrorResponse>
 ) => {
   try {
     const user = await models.Users.findOne({
@@ -229,7 +231,7 @@ export const planList = async (
 
 export const getPlanById = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<GetPlanByIdResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -272,7 +274,7 @@ export const getPlanById = async (
 
 export const updatePlan = async (
   req: Request<{ id: string }, {}, UpdatePlanRequest>,
-  res: Response
+  res: Response<UpdatePlanResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;
@@ -335,7 +337,7 @@ export const updatePlan = async (
     return handleSuccess(
       res,
       CONSTANT.PLAN.PLAN_UPDATE_SUCCESS,
-      planResponse,
+      {},
       {},
       _statuscode.SUCCESS,
       "Update Plan"
@@ -355,7 +357,7 @@ export const updatePlan = async (
 
 export const deletePlan = async (
   req: Request<{ id: string }>,
-  res: Response
+  res: Response<DeletePlanResponse | ErrorResponse>
 ) => {
   try {
     const { id } = req.params;

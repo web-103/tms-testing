@@ -10,7 +10,7 @@ declare module "socket.io" {
 }
 
 async function initSocket(ioInstance: IOServer): Promise<IOServer> {
-  const ioData = ioInstance.of("/tms-one-api/socket.io");
+  const ioData = ioInstance.of(`/${process.env.SOCKET_URL}/socket.io`);
   authorizeSocket(ioData);
 
   ioData.on("connection", async (socket: Socket) => {

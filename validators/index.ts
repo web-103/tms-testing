@@ -44,7 +44,8 @@ import {
   updateTestCaseSchema,
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
-  acceptanceTestCaseSchema
+  acceptanceTestCaseSchema,
+  generateUITestCaseSchema
 } from "./testCaseValidator";
 
 import { createTagSchema, updateTagSchema } from "./tagValidators";
@@ -82,5 +83,6 @@ export {
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
   acceptanceTestCaseSchema,
-  connectedToJiraSchema
+  connectedToJiraSchema,
+  generateUITestCaseSchema
 };

@@ -84,6 +84,14 @@ class AIOutputValidationError(Exception):
 class InsufficientContentError(Exception):
     """Raised when AI output lacks required content"""
     pass
+
+class PlaywrightGenerationRequest(BaseModel):
+    """Request model for generating Playwright test code using LLM"""
+    test_steps: List[Dict] = Field(..., description="List of test steps with actions and selectors")
+    test_name: str = Field(default="test_automation", description="Name for the generated test")
+    language: str = Field(default="javascript", description="Target language (javascript/python)")
+    page_url: Optional[str] = Field(default=None, description="Base URL for the test")
+    additional_context: Optional[str] = Field(default=None, description="Additional context or requirements")
 # --- Core Logic for Test Case Generation ---
 def validate_bdd_output(structured_bdd: Dict) -> None:
     """
@@ -218,6 +226,64 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     """
     return prompt
 
+def create_playwright_prompt(test_steps: List[Dict], test_name: str, language: str, page_url: str = None, additional_context: str = None) -> str:
+    """Create a detailed prompt for LLM to generate Playwright code"""
+    
+    prompt = f"""You are an expert test automation engineer. Generate a complete Playwright test in {language} based on the following requirements:
+
+Test Name: {test_name}
+Target Language: {language}
+{"Base URL: " + page_url if page_url else ""}
+
+Test Steps:
+"""
+    
+    for i, step in enumerate(test_steps, 1):
+        action = step.get('action', '')
+        selector = step.get('selector', '')
+        text = step.get('text', '')
+        
+        prompt += f"{i}. Action: {action}\n"
+        prompt += f"   Selector: {selector}\n"
+        if text:
+            prompt += f"   Text/Value: {text}\n"
+        prompt += "\n"
+    
+    if additional_context:
+        prompt += f"Additional Context: {additional_context}\n\n"
+    
+    if language.lower() == "javascript":
+        prompt += """
+Requirements:
+- Use @playwright/test framework
+- Include proper async/await syntax
+- Add meaningful assertions and waits where appropriate
+- You must not add comments in the code
+- Use modern JavaScript best practices
+- Use expect() for assertions
+- Include proper test structure with describe/test blocks if needed
+
+Generate ONLY the test code without explanations or markdown formatting.
+"""
+    else:  # Python
+        prompt += """
+Requirements:
+- Use pytest with playwright.sync_api
+- Include proper imports (pytest, Page, expect)
+- Add meaningful assertions and waits where appropriate
+- Use Python best practices
+- You must not add docstrings and comments in the code
+- Use expect() for assertions
+- Follow PEP 8 style guidelines
+
+Generate ONLY the test code without explanations or markdown formatting.
+"""
+# - Include error handling where necessary
+# - Add comments for complex steps
+# - Include error handling where necessary
+# - Add docstrings and comments for complex steps
+# - Add docstrings and comments for complex steps
+    return prompt
 def parse_bdd_response(raw_response: str) -> Dict:
     """
     Process the AI-generated response into structured BDD format
@@ -1032,6 +1098,86 @@ def format_bdd_for_preview(bdd: Dict) -> str:
         
     return preview
 
+
+@app.post("/api/playwright/generate-llm")
+async def generate_playwright_test_with_llm(request: PlaywrightGenerationRequest):
+    """
+    API endpoint for generating Playwright test code using LLM
+    """
+    try:
+        if not request.test_steps:
+            raise HTTPException(
+                status_code=400, 
+                detail="No test steps provided"
+            )
+        
+        # Validate language
+        if request.language.lower() not in ["javascript", "python"]:
+            raise HTTPException(
+                status_code=400,
+                detail="Language must be 'javascript' or 'python'"
+            )
+        
+        # Create prompt for LLM
+        prompt = create_playwright_prompt(
+            test_steps=request.test_steps,
+            test_name=request.test_name,
+            language=request.language,
+            page_url=request.page_url,
+            additional_context=request.additional_context
+        )
+        
+        logger.info(f"Generating {request.language} code for test: {request.test_name}")
+        
+        # Generate code using LLM
+        # generated_code = await generate_code_with_llm(prompt)
+
+        try:
+            response = client.chat.completions.create(
+                model="gpt-4.1",  # or "gpt-3.5-turbo" for faster/cheaper option
+                messages=[
+                    {
+                        "role": "system", 
+                        "content": "You are an expert test automation engineer specializing in Playwright. Generate clean, production-ready test code."
+                    },
+                    {
+                        "role": "user", 
+                        "content": prompt
+                    }
+                ],
+                max_tokens=2000,
+                temperature=0.1,  # Low temperature for consistent code generation
+                top_p=0.9
+            )
+        
+            generated_code = response.choices[0].message.content.strip()
+        
+        except Exception as e:
+            logger.error(f"Error calling OpenAI API: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"LLM generation failed: {str(e)}")
+        
+        # Optional: Add some basic validation/cleanup
+        if not generated_code:
+            raise HTTPException(
+                status_code=500,
+                detail="LLM returned empty code"
+            )
+        
+        return {
+            "code": generated_code,
+            "language": request.language,
+            "test_name": request.test_name,
+            "step_count": len(request.test_steps)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generating Playwright code with LLM: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Error generating Playwright code: {str(e)}"
+        )
 @app.post("/api/test-structure/generate")
 async def generate_test_structure(request: TestStructureGenerationRequest):
     """
@@ -1262,5 +1408,5 @@ async def collect_feedback(request: FeedbackRequest):
 if __name__ == "__main__":
     import uvicorn
     
-    # port = int(os.environ.get("PORT", 8000))
-    uvicorn.run(app, host="0.0.0.0", port=8504)
+    uvicorn.run(app, host=os.getenv("UVICORN_HOST"), port=int(os.getenv("UVICORN_PORT")))
+    

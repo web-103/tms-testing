@@ -7,20 +7,23 @@ import {
   updateTestCase,
   deleteTestCase,
   viewTestCase,
-  importTestCasesFromCSV,
+  deleteTestCaseAttachment,
+  listTestCasesWithProjectId,
+} from "../controller/testCaseController";
+import {
+  acceptanceTestCase,
+  generateUIAutomationCode,
   generateTestCase,
   saveGeneratedTestCase,
-  deleteTestCaseAttachment,
-  listTestCasesManage,
-  listTestCasesWithProjectId,
-  acceptanceTestCase,
-} from "../controller/testCaseController";
+} from "../controller/aiIntegrationController";
+import { importTestCasesFromCSV } from "../controller/importTestCaseController";
 import {
   createTestCaseSchema,
   updateTestCaseSchema,
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
   acceptanceTestCaseSchema,
+  generateUITestCaseSchema,
 } from "../validators/index";
 const router = Router();
 
@@ -37,9 +40,6 @@ router.get("/list", authenticate(), listTestCases);
 
 // API 13.3
 router.get("/list/:projectId", authenticate(), listTestCasesWithProjectId);
-
-// API 13.4
-router.get("/list/manage", authenticate(), listTestCasesManage);
 
 // API 13.5
 router.put(
@@ -64,6 +64,13 @@ router.post(
   authenticate(),
   validateRequest(generateTestCaseSchema),
   generateTestCase
+);
+
+router.post(
+  "/generate-ui-automation-code",
+  authenticate(),
+  validateRequest(generateUITestCaseSchema),
+  generateUIAutomationCode
 );
 
 // API 13.10

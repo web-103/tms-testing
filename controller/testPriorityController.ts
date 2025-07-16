@@ -10,10 +10,12 @@ import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { CONSTANT } from "../utils/constant";
 import { PaginationParams } from "../types/plan";
+import { TestPriorityResponse } from "interfaces/typePriority";
+import { ErrorResponse } from "types/auth";
 
 export const listTestPriority = async (
   req: Request<{}, {}, {}, PaginationParams>,
-  res: Response
+  res: Response<TestPriorityResponse | ErrorResponse>
 ) => {
   try {
     const { page, size, search, sortby, sortorder } = req.query;
