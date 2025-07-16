@@ -13,6 +13,7 @@ export interface AuthenticatedSocket extends Socket {
  * @param io - The Socket.IO server instance
  */
 export function authorizeSocket(namespace: Namespace): void {
+  console.log("Authorizing Socket.IO connections...");
   namespace.use(async (socket: Socket, next) => {
     const authError = new Error("not authorized");
 

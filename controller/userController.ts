@@ -1748,6 +1748,7 @@ const assignPermissionsToSingleRole = async (role_id: number, slug: string) => {
  * @returns {Promise<void>}
  */
 export const addSocketIdToUser = async (socketId: string, userId: number) => {
+  console.log("Adding socketId to user:", { socketId, userId });
   if (!socketId || !userId) {
     console.error("Missing socketId or userId.");
     return;
@@ -1759,7 +1760,7 @@ export const addSocketIdToUser = async (socketId: string, userId: number) => {
         socketId: socketId,
       },
       {
-        where: { id: userId },
+        where: { id: +userId },
       }
     );
   } catch (error) {

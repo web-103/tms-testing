@@ -14,6 +14,8 @@ async function initSocket(ioInstance: IOServer): Promise<IOServer> {
   authorizeSocket(ioData);
 
   ioData.on("connection", async (socket: Socket) => {
+    console.log(`Client connected: ${socket.id}`);
+    console.log("Socket userId:", socket.userId);
     await addSocketIdToUser(socket.id, socket?.userId);
 
     if (socket.userId) {
