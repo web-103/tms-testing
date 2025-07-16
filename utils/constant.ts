@@ -367,7 +367,7 @@ export const AWS_CONFIG = {
   signatureVersion: "v4",
 };
 
-export const SOCKET_NAMESPACE = "/tms-one-api/socket.io";
+export const SOCKET_NAMESPACE = `/${process.env.SOCKET_URL}/socket.io`;
 
 export const FONT_FAMILY = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
 

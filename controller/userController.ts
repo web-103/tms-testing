@@ -360,9 +360,9 @@ async function handleEmailChangeIfNeeded(
   const exists = await models.Users.findOne({ where: { email: newEmail, deletedAt: null } });
   if (exists) throw new Error('EMAIL_ALREADY_EXISTS');
 
+  user.email = newEmail;
   // 3. set up verification
   const { confirmEmailToken, verificationTokenExpiryHours } = await sendVerificationEmail(user);
-  user.email                 = newEmail;
   user.isVerified            = false;
   user.verificationToken     = confirmEmailToken;
   user.verificationTokenExpiry = verificationTokenExpiryHours;
