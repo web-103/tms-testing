@@ -5,7 +5,7 @@ export default defineConfig({
   timeout: 30 * 1000,
   // fullyParallel: true,
   use: {
-    headless: false,
+    headless: true,
     screenshot: "on",
     video: "retain-on-failure",
   },
