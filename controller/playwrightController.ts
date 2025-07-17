@@ -33,7 +33,7 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
     const folder1 = path.resolve(__dirname, "../playwright/playwright-report");
     console.log("folder1 ,", folder1);
     execAsync(
-      "npx playwright show-report playwright/dist/playwright/playwright-report",
+      "npx playwright show-report dist/playwright/dist/playwright/playwright-report",
       {
         // cwd: folder1,
       }
