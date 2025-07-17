@@ -5,7 +5,7 @@
   "main": "server.ts",
   "scripts": {
     "start": "node ./dist/server.js",
-    "build": "tsc -p tsconfig.json && cp -R views dist/ && mkdir -p uploads && mkdir -p dist/playwright && cp -R playwright/. dist/playwright/",
+    "build": "tsc -p tsconfig.json && cp -R views dist/ && mkdir -p uploads && npx playwright install && mkdir -p dist/playwright && cp -R playwright/. dist/playwright/",
     "test": "echo \"Error: no test specified\" && exit 1",
     "copy-view": "cp -R views dist/"
   },
