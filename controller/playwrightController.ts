@@ -65,3 +65,28 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
     );
   }
 };
+
+export const addPlaywrightData = async (req: Request, res: Response) => {
+  try {
+    const body = req.body;
+    const folder = path.resolve(__dirname, `../playwright/${body.projectName}`);
+
+    console.log("Resolved folder:", folder);
+    if (!fs.existsSync(folder)) {
+      fs.mkdirSync(folder, { recursive: true });
+    }
+
+    console.log("Playwright data ", body);
+  } catch (error) {
+    console.log("error ", error);
+
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Create Role"
+    );
+  }
+};
