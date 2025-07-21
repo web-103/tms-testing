@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/authMiddleware";
-import { createPlaywrightReport } from "../controller/playwrightController";
+import {
+  addPlaywrightData,
+  createPlaywrightReport,
+} from "../controller/playwrightController";
 
 const router = Router();
 
