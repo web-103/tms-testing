@@ -35,6 +35,6 @@ router.use("/tags", tagsRoutes);
 router.use("/apiTestExecute", apiTestExecute);
 router.use("/encrypt", encyptDetails);
 router.use("/utils", utilityRoutes);
-router.use("/playwright", playwrightRoutes);
+router.use("/cicd", playwrightRoutes);
 
 export default router;
