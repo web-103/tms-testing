@@ -69,7 +69,7 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
 export const addPlaywrightData = async (req: Request, res: Response) => {
   try {
     const body = req.body;
-    const folder = path.resolve(__dirname, `../playwright/${body.projectName}`);
+    const folder = path.resolve(__dirname, `../playwright/${body.projectId}`);
 
     console.log("Resolved folder:", folder);
     if (!fs.existsSync(folder)) {
