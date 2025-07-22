@@ -17,36 +17,36 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
     if (!fs.existsSync(folder)) {
       return handleError(
         res,
-        "CICD folder not found.",
+        "Playwright folder not found.",
         {},
         {},
         _statuscode.BAD_REQUEST,
-        "Creating CICD report",
+        "Creating playwright report",
         {}
       );
     }
 
-    // const { stdout, stderr } = await execAsync("npx playwright test", {
-    //   cwd: folder,
-    // });
+    const { stdout, stderr } = await execAsync("npx playwright test", {
+      cwd: folder,
+    });
 
-    // const folder1 = path.resolve(__dirname, "../playwright/playwright-report");
-    // console.log("folder1 ,", folder1);
-    // execAsync(
-    //   "npx playwright show-report dist/playwright/dist/playwright/playwright-report",
-    //   {
-    //     // cwd: folder1,
-    //   }
-    // );
-    // console.log("✅ Test run complete");
-    // // console.log("📄 stdout:", data);
-    // if (stderr) console.error("⚠️ stderr:", stderr);
+    const folder1 = path.resolve(__dirname, "../playwright/playwright-report");
+    console.log("folder1 ,", folder1);
+    execAsync(
+      "npx playwright show-report dist/playwright/dist/playwright/playwright-report",
+      {
+        // cwd: folder1,
+      }
+    );
+    console.log("✅ Test run complete");
+    // console.log("📄 stdout:", data);
+    if (stderr) console.error("⚠️ stderr:", stderr);
 
     return handleSuccess(
       res,
-      "CICD_REPORT_SUCCESS",
+      "PLAYWRIGHT_REPORT_SUCCESS",
       {
-        data: "CICD success",
+        data: `${process.env.FRONTED_BASE_URL}/playwright-report`,
       },
       {},
       _statuscode.SUCCESS,
