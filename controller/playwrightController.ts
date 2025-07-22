@@ -69,14 +69,40 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
 export const addPlaywrightData = async (req: Request, res: Response) => {
   try {
     const body = req.body;
-    const folder = path.resolve(__dirname, `../playwright/${body.projectName}`);
+    const folder = path.resolve(__dirname, `../playwright/${body.projectId}`);
 
     console.log("Resolved folder:", folder);
     if (!fs.existsSync(folder)) {
       fs.mkdirSync(folder, { recursive: true });
     }
+    const subFolder = path.resolve(folder, `tests`);
+    if (!fs.existsSync(subFolder)) {
+      fs.mkdirSync(subFolder, { recursive: true });
+    }
 
-    console.log("Playwright data ", body);
+    // Create playwright.config.ts file
+    const sourceConfig = path.resolve(__dirname, `../playwright/playwright.config.ts`);
+    const targetConfig = path.resolve(folder, `playwright.config.ts`);
+
+    fs.copyFileSync(sourceConfig, targetConfig);
+
+    const randomString = Math.random().toString(36).substring(2, 8);
+    const specFileName = `${randomString}.spec.ts`;
+    const specFilePath = path.resolve(subFolder, specFileName);
+
+    const specContent = JSON.parse(body.content);
+
+    fs.writeFileSync(specFilePath, specContent.trim());
+
+
+    return handleSuccess(
+      res,
+      "PLAYWRIGHT_REPORT_SUCCESS",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      ""
+    );
   } catch (error) {
     console.log("error ", error);
 
