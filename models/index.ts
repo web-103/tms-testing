@@ -26,6 +26,8 @@ import SettingsModel from "./settings";
 import collectionEnvironment from "./collectionEnvironment";
 import jiraIntegration from "./jiraIntegration";
 import TestRunnerTestCaseHistory from "./testRunnerTestCaseHistory";
+import PlaywrightScriptModel from "./playwrightScript";
+import PlaywrightScriptTestModel from "./playwrightScriptTest";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -88,9 +90,26 @@ const DB: any = {
   Settings: SettingsModel(sequelize),
   CollectionEnvironment: collectionEnvironment(sequelize),
   JiraIntegration: jiraIntegration(sequelize),
+  PlaywrightScript: PlaywrightScriptModel(sequelize),
+  PlaywrightScriptTest: PlaywrightScriptTestModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
+
+DB.PlaywrightScript.hasMany(DB.PlaywrightScriptTest, {
+  as: "test_data",
+  foreignKey: "playwrightScriptId",
+});
+
+DB.PlaywrightScript.belongsTo(DB.Users, {
+  as: "created_user",
+  foreignKey: "createdBy",
+});
+
+DB.PlaywrightScript.belongsTo(DB.Projects, {
+  as: "project_details",
+  foreignKey: "projectId",
+});
 
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
