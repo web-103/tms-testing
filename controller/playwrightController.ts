@@ -270,3 +270,72 @@ export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
     );
   }
 };
+
+export const deletePlaywrightHistoryById = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const id = req.params.id;
+
+    const playwrightData = await models.PlaywrightScript.findOne({
+      where: {
+        id: id,
+        deletedAt: null,
+      },
+    });
+
+    if (!playwrightData) {
+      return handleError(
+        res,
+        "Playwright Data not found",
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Deleting playwright history",
+        {}
+      );
+    }
+
+    await models.PlaywrightScript.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    );
+
+    await models.PlaywrightScriptTest.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          playwrightScriptId: id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      "Playwright Deleted Success",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Deleting playwright history"
+    );
+  } catch (error) {
+    console.log("error in deleting playwright history ", error);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Deleting playwright history"
+    );
+  }
+};

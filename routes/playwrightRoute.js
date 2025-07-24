@@ -3,6 +3,7 @@ import { authenticate } from "../middlewares/authMiddleware";
 import {
   addPlaywrightData,
   createPlaywrightReport,
+  deletePlaywrightHistoryById,
   getPlaywrightCreationHistory,
   getPlaywrightHistoryById,
 } from "../controller/playwrightController";
@@ -20,6 +21,12 @@ router.get(
   "/getPlaywrightHistoryById/:id",
   authenticate(),
   getPlaywrightHistoryById
+);
+
+router.delete(
+  "/deletePlaywrightHistoryById/:id",
+  authenticate(),
+  deletePlaywrightHistoryById
 );
 
 export default router;
