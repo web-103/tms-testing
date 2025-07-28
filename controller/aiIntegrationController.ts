@@ -9,7 +9,7 @@ import axios from "axios";
 import { ErrorResponse } from "types/auth";
 import { AcceptanceTestCaseRequest, AcceptanceTestCaseResponse, AcceptanceTestErrorResponse, GenerateTestCaseRequest, GenerateTestCaseResponse, GenerateUIAutomationCodeRequest, GenerateUIAutomationCodeResponse, SaveGeneratedTestCaseResponse } from "interfaces/testCase";
 
-export const generateTestCase = async (req: Request<{},{},GenerateTestCaseRequest>, res: Response<GenerateTestCaseResponse | ErrorResponse>) => {
+export const generateTestCase = async (req: Request<{}, {}, GenerateTestCaseRequest>, res: Response<GenerateTestCaseResponse | ErrorResponse>) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
 
@@ -129,7 +129,7 @@ export const generateTestCase = async (req: Request<{},{},GenerateTestCaseReques
   }
 };
 
-export const generateUIAutomationCode = async (req: Request<{},{},GenerateUIAutomationCodeRequest>, res: Response<GenerateUIAutomationCodeResponse | ErrorResponse>) => {
+export const generateUIAutomationCode = async (req: Request<{}, {}, GenerateUIAutomationCodeRequest>, res: Response<GenerateUIAutomationCodeResponse | ErrorResponse>) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
     let response;
@@ -201,100 +201,111 @@ export const generateUIAutomationCode = async (req: Request<{},{},GenerateUIAuto
   }
 };
 
-export const saveGeneratedTestCase = async (req: Request<{},{},GeneratedTestCaseRequest>, res: Response<SaveGeneratedTestCaseResponse | ErrorResponse>) => {
+export const saveGeneratedTestCase = async (req: Request<{}, {}, GeneratedTestCaseRequest>, res: Response<SaveGeneratedTestCaseResponse | ErrorResponse>) => {
   try {
     const body: GeneratedTestCaseRequest = req.body;
+    const scenarios = body?.testCaseResult
+      .split(/\n\s*Scenario:/) // split at "Scenario:" lines
+      .slice(1) // remove the first item (Feature)
+      .map((part: string) => `Scenario:${part.trim()}`);
+    for (let i = 0; i < scenarios.length; i++) {
+      const element = scenarios[i];
+      const titleMatch = element.match(/Scenario:\s*(.+)/);
+      body.title = titleMatch
+        ? titleMatch[1].split("\n")[0].trim()
+        : "Untitled Scenario";
+      const isTestcaseExist = await models.TestCase.findOne({
+        where: {
+          title: body.title,
+          deletedAt: null,
+          moduleId: body.moduleId,
+        },
+      });
 
-    const isTestcaseExist = await models.TestCase.findOne({
-      where: {
-        title: body.title,
-        deletedAt: null,
-        moduleId: body.moduleId,
-      },
-    });
+      if (isTestcaseExist) {
+        return handleError(
+          res,
+          CONSTANT.TEST_CASE.TEST_CASE_ALREADY_EXISTS,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Generate Test Case"
+        );
+      }
 
-    if (isTestcaseExist) {
-      return handleError(
-        res,
-        CONSTANT.TEST_CASE.TEST_CASE_ALREADY_EXISTS,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Generate Test Case"
-      );
-    }
+      const existingModule = await models.Modules.findOne({
+        where: {
+          id: +body.moduleId,
+          deletedAt: null,
+        },
+        include: [{ model: models.Projects, as: "project" }],
+      });
 
-    const existingModule = await models.Modules.findOne({
-      where: {
-        id: +body.moduleId,
-        deletedAt: null,
-      },
-      include: [{ model: models.Projects, as: "project" }],
-    });
+      const countTestCase = await models.TestCase.findAndCountAll({
+        where: {
+          projectId: +existingModule.project.id,
+          deletedAt: null,
+        },
+        order: [["id", "DESC"]],
+      });
 
-    const countTestCase = await models.TestCase.findAndCountAll({
-      where: {
+      if (!existingModule) {
+        return handleError(
+          res,
+          CONSTANT.MODULE.MODULE_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.NOT_FOUND,
+          "Generate Test Case"
+        );
+      }
+
+      const initials = existingModule.project.name
+        .split(" ")
+        .filter((word) => word.trim().length > 0)
+        .map((word) => word[0].toUpperCase())
+        .join("");
+
+      const tempName = `${initials}-TC-temp`;
+      body.testCaseResult = element;
+      const testCase = await models.TestCase.create({
+        ...body,
+        testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+        moduleId: +existingModule.id,
         projectId: +existingModule.project.id,
-        deletedAt: null,
-      },
-      order: [["id", "DESC"]],
-    });
+        testCaseIdentifier: tempName,
+        createdBy: +req.user.id,
+      });
 
-    if (!existingModule) {
-      return handleError(
-        res,
-        CONSTANT.MODULE.MODULE_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.NOT_FOUND,
-        "Generate Test Case"
-      );
+      let finalName: string;
+      let moduleCode, scenarioCode;
+      moduleCode = existingModule.name.substring(0, 3).toUpperCase();
+
+      const length = Math.floor(Math.random() * 2) + 2;
+      scenarioCode = "";
+      for (let i = 0; i < length; i++) {
+        scenarioCode +=
+          CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
+      }
+
+      if (
+        !countTestCase ||
+        countTestCase.count === 0 ||
+        !countTestCase.rows[0]?.testCaseIdentifier
+      ) {
+        finalName = `TC-${moduleCode}-${scenarioCode}-001`;
+      } else {
+        const lastIdentifier = countTestCase.rows[0].testCaseIdentifier;
+        const parts = lastIdentifier.split("-");
+        const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
+        const nextNumber = lastNumber + 1;
+        const randomSuffix = String(nextNumber).padStart(3, "0");
+        finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
+      }
+      testCase.testCaseIdentifier = finalName;
+      await testCase.save();
     }
 
-    const initials = existingModule.project.name
-      .split(" ")
-      .filter((word) => word.trim().length > 0)
-      .map((word) => word[0].toUpperCase())
-      .join("");
-
-    const tempName = `${initials}-TC-temp`;
-
-    const testCase = await models.TestCase.create({
-      ...body,
-      testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
-      moduleId: +existingModule.id,
-      projectId: +existingModule.project.id,
-      testCaseIdentifier: tempName,
-      createdBy: +req.user.id,
-    });
-
-    let finalName: string;
-    let moduleCode, scenarioCode;
-    moduleCode = existingModule.name.substring(0, 3).toUpperCase();
-
-    const length = Math.floor(Math.random() * 2) + 2;
-    scenarioCode = "";
-    for (let i = 0; i < length; i++) {
-      scenarioCode +=
-        CONSTANT.letters[Math.floor(Math.random() * CONSTANT.letters.length)];
-    }
-
-    if (
-      !countTestCase ||
-      countTestCase.count === 0 ||
-      !countTestCase.rows[0]?.testCaseIdentifier
-    ) {
-      finalName = `TC-${moduleCode}-${scenarioCode}-001`;
-    } else {
-      const lastIdentifier = countTestCase.rows[0].testCaseIdentifier;
-      const parts = lastIdentifier.split("-");
-      const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
-      const nextNumber = lastNumber + 1;
-      const randomSuffix = String(nextNumber).padStart(3, "0");
-      finalName = `TC-${moduleCode}-${scenarioCode}-${randomSuffix}`;
-    }
-    testCase.testCaseIdentifier = finalName;
-    await testCase.save();
 
     return handleSuccess(
       res,
@@ -317,7 +328,7 @@ export const saveGeneratedTestCase = async (req: Request<{},{},GeneratedTestCase
   }
 };
 
-export const acceptanceTestCase = async (req: Request<{},{},AcceptanceTestCaseRequest>, res: Response<AcceptanceTestCaseResponse | ErrorResponse | AcceptanceTestErrorResponse>) => {
+export const acceptanceTestCase = async (req: Request<{}, {}, AcceptanceTestCaseRequest>, res: Response<AcceptanceTestCaseResponse | ErrorResponse | AcceptanceTestErrorResponse>) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
 
