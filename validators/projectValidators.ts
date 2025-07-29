@@ -9,9 +9,9 @@ export const globalValidationSchema = {
     "any.required": "Project name is required",
   }),
 
-  description: Joi.string().trim().max(500).optional().allow("").messages({
+  description: Joi.string().trim().max(5000).optional().allow("").messages({
     "string.base": "Description must be a text",
-    "string.max": "Description should be at most 500 characters",
+    "string.max": "Description should be at most 5000 characters",
   }),
 
   startDate: Joi.date().optional().iso().allow(null, "").messages({
