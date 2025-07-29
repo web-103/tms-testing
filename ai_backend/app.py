@@ -196,33 +196,92 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     tags_str = tags if tags else "None"
     
     prompt = f"""
-    You are an expert QA automation engineer. Based on the following acceptance criteria:
-    
-    {acceptance_criteria}
-    
-    Context Information:
-    {context_str}
-    Tags: {tags_str}
-    
-    Generate a complete BDD test case using Given-When-Then format.
-    Include:
-    1. Feature description
-    2. Scenario name
-    3. Given preconditions (all necessary setup steps)
-    4. When actions (user interactions)
-    5. Then expected outcomes (verifications)
-    6. Additional scenarios for edge cases if relevant
-    
-    Use "And" and "But" keywords when needed to extend Given, When, or Then statements.
-    Example:
-    - Given I am logged in
-      And I have admin privileges
-    - When I click the submit button
-      And I confirm the action
-    - Then I should see a success message
-      But I should not see any error messages
+    You are a senior QA automation engineer embedded in a cross-functional Agile team. Your task is to convert business requirements—provided as user stories, acceptance criteria, or product descriptions—into structured BDD-style test scenarios.
 
-    Format the response as valid Gherkin BDD syntax.
+    These scenarios must be:
+
+        1. Business-relevant (aligned with stakeholder intent),
+        2. Automation-ready (suitable for UI, API, or service-layer testing),
+        3. Implementation-agnostic (not tightly coupled to HTML, CSS, or code details),
+        4. Written in consistent, reusable Gherkin syntax
+    
+    Your Output Must Include:
+
+        1) A Feature title and a short feature description that captures the business value.
+        2) A set of Scenarios, each with a descriptive scenario name, covering:
+            - Positive flows (expected behaviour, happy paths)
+            - Negative flows (invalid input, validation errors, failed conditions, edge errors)
+            - Edge cases (limits, boundaries, atypical inputs)
+            - (Optional but encouraged): Scenarios for security, performance, or accessibility concerns when relevant.
+        3) Additionally, only include scenarios for:
+            i. Security — if the input includes security-relevant terms
+            (e.g., authentication, roles, access control, injection, encryption)
+            ii. Performance — if the input includes performance-related cues
+            (e.g., load, concurrency, response time, scalability)
+            iii. Accessibility — if the input references accessibility concerns
+            (e.g., keyboard navigation, screen readers, alt text, WCAG compliance).
+
+    Critical Behaviour Guideline:
+        Do not reuse canned or generic examples.
+        When security, performance, or accessibility cues are detected in the input, your generated scenario must be:
+            1) “Directly relevant to the specific concern mentioned”
+            2) “Adapted to the domain and context of the input”
+            3) “Focused on observable behaviour or risk being mitigated, not implementation”
+
+    Style Guidelines:
+        1) Use proper Gherkin syntax: Given, When, Then, with And / But where appropriate.
+        2) You may reference UI/API interactions (e.g., “submit the form”, “call the endpoint”), but avoid low-level details like selectors, payload structures, or backend implementations.
+        3) Focus on observable outcomes and user-perceivable effects.
+        4) Avoid overly technical or implementation-bound phrasing.
+        5) Write steps that are: 
+            - Concise
+            - Clear
+            - Reusable across tests
+    Input:
+    {acceptance_criteria}
+
+    Context (Optional):
+    {context_str}
+
+    Tags (Optional):
+    {tags_str}
+
+    
+    Output Format:
+        Feature: [Feature Title]
+        [One or two-line description capturing the business goal or system behaviour.]
+
+        Scenario: [Positive Flow Title]
+            Given ...
+            When ...
+            Then ...
+
+        Scenario: [Negative Flow Title]
+            Given ...
+            When ...
+            Then ...
+
+        Scenario: [Edge Case Title]
+            Given ...
+            When ...
+            Then ...
+
+        # Only include the following IF relevant terms appear in the input:
+
+        Scenario: [Security - Example: Unauthorised Access]
+            Given I am not logged in
+            When I attempt to access the admin dashboard
+            Then I should be redirected to the login page
+
+        Scenario: [Performance - Example: High Load Handling]
+            Given 100 users are simultaneously submitting the form
+            When all submissions are processed
+            Then the system should respond to each request within 2 seconds
+
+        Scenario: [Accessibility - Example: Keyboard Navigation]
+            Given I navigate to the form using only a keyboard
+            When I tab through the inputs
+            Then I should be able to reach and submit the form without using a mouse
     """
     return prompt
 
@@ -961,7 +1020,7 @@ async def generate_test_case(request: TestCaseGenerationRequest):
             response = client.chat.completions.create(
                 model=LLM_MODEL,
                 messages=[
-                    {"role": "system", "content": "You are a QA automation expert who specializes in writing BDD test cases."},
+                    {"role": "system", "content": "You are a senior QA automation engineer embedded in a cross-functional Agile team. Your task is to convert business requirements—provided as user stories, acceptance criteria, or product descriptions—into structured BDD-style test scenarios."}, # You are a Senior QA automation expert who specializes in writing BDD test cases.
                     {"role": "user", "content": prompt}
                 ],
                 temperature=0.5,
