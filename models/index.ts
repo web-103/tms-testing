@@ -88,7 +88,7 @@ const DB: any = {
   AuditTrail: AuditTrailModel(sequelize),
   Settings: SettingsModel(sequelize),
   CollectionEnvironment: collectionEnvironment(sequelize),
-  Defectmangement: DefectmangementModel(sequelize),
+  DefectManagement: DefectmangementModel(sequelize),
   JiraIntegration: jiraIntegration(sequelize),
   sequelize,
   Sequelize, //  library
