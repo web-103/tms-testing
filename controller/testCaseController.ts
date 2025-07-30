@@ -218,11 +218,9 @@ export const listTestCases = async (
       type,
     } = req.query;
 
-    const commonQuery = await commonProjectQuery(req.user.id);
-    const projectWhereCondition = {
+      const projectWhereCondition = {
       id: projectId,
       deletedAt: null,
-      ...commonQuery,
     };
 
     const projectExists = await models.Projects.findOne({
