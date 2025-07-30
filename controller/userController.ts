@@ -4,6 +4,7 @@ import {
   _getError,
   _statuscode,
   comparePassword,
+  createJiraWebhook,
   createSearchCondition,
   createUniqueIdentifier,
   encodeSignupData,
@@ -31,7 +32,7 @@ import axios from "axios";
 import { Op, Sequelize } from "sequelize";
 import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
-import { AuthUser, ChangePasswordRequest, ChangePasswordSuccessResponse, ConnectJiraIntegrationRequest, ConnectJiraIntegrationSuccessResponse, CreateUserRequest, CreateUserResponseData,  DeleteJiraIntegrationSuccessResponse, DeleteUserRequest, DeleteUserResponse, GenerateQAReportQuery, GenerateQAReportSuccessResponse, GetAllTagsResponse, GetAllUsersSuccessResponse, GetUserAPIResponse, GetUserRequest, IUser, ListJiraProjectsRequestBody, ListJiraProjectsSuccessResponse, ListJiraTicketsSuccessResponse, ListUsersResponse, OrganizationListResponse, ResendVerificationLinkRequest, ResendVerificationLinkSuccessResponse, SendSignUpLinkRequest, SendSignUpLinkResponse, UpdateJiraIntegrationSuccessResponse, UpdateUser, UpdateUserResponse, UserListResponse, UserModel } from "../interfaces/users";
+import { AuthUser, ChangePasswordRequest, ChangePasswordSuccessResponse, ConnectJiraIntegrationRequest, ConnectJiraIntegrationSuccessResponse, CreateUserRequest, CreateUserResponseData, DeleteJiraIntegrationSuccessResponse, DeleteUserRequest, DeleteUserResponse, GenerateQAReportQuery, GenerateQAReportSuccessResponse, GetAllTagsResponse, GetAllUsersSuccessResponse, GetUserAPIResponse, GetUserRequest, IUser, ListJiraProjectsRequestBody, ListJiraProjectsSuccessResponse, ListJiraTicketsSuccessResponse, ListUsersResponse, OrganizationListResponse, ResendVerificationLinkRequest, ResendVerificationLinkSuccessResponse, SendSignUpLinkRequest, SendSignUpLinkResponse, UpdateJiraIntegrationSuccessResponse, UpdateUser, UpdateUserResponse, UserListResponse, UserModel } from "../interfaces/users";
 import { ErrorResponse } from "types/auth";
 
 export const validateUserLimit = async (
@@ -96,7 +97,7 @@ export const validateUserLimit = async (
  * - Hashed password stored in DB
  * - role: 'user'
  */
-export const createUser = async (req: Request<{},{},CreateUserRequest>, res: Response<CreateUserResponseData | ErrorResponse>) => {
+export const createUser = async (req: Request<{}, {}, CreateUserRequest>, res: Response<CreateUserResponseData | ErrorResponse>) => {
   try {
     const {
       firstName,
@@ -269,14 +270,14 @@ export const createUser = async (req: Request<{},{},CreateUserRequest>, res: Res
  * @param req Request object with user ID in params and update data in body
  * @param res Response object
  */
-export const updateUser = async (req:Request, res: Response<UpdateUserResponse | ErrorResponse>) => {
+export const updateUser = async (req: Request, res: Response<UpdateUserResponse | ErrorResponse>) => {
   const { id } = req.params;
   let userToUpdate;
 
   try {
     const payload = req.body;
     const loggedInUser = await findLoggedInUser(+req.user.id);
-    userToUpdate       = await findAndAuthorizeTargetUser(id, req.user, loggedInUser);
+    userToUpdate = await findAndAuthorizeTargetUser(id, req.user, loggedInUser);
 
     await handleEmailChangeIfNeeded(payload, userToUpdate, loggedInUser, req.app.locals.io);
     await handleClientInfoSetting(payload.canEditClientInfo, req.user, res);
@@ -336,7 +337,7 @@ async function findAndAuthorizeTargetUser(
 
   // non-admin cannot update others
   if (!currentUser.isAdmin) {
-    const isSelf   = user.id === currentUser.id;
+    const isSelf = user.id === currentUser.id;
     const isClient = user.clientId === currentUser.id;
     if (!isSelf && !isClient) throw new Error('PERMISSION_DENIED');
   }
@@ -363,8 +364,8 @@ async function handleEmailChangeIfNeeded(
   user.email = newEmail;
   // 3. set up verification
   const { confirmEmailToken, verificationTokenExpiryHours } = await sendVerificationEmail(user);
-  user.isVerified            = false;
-  user.verificationToken     = confirmEmailToken;
+  user.isVerified = false;
+  user.verificationToken = confirmEmailToken;
   user.verificationTokenExpiry = verificationTokenExpiryHours;
 
   // 4. notify via websocket
@@ -462,7 +463,7 @@ function buildResponse(user: any, canEditClientInfo: boolean) {
  * @param req Request object with user ID in params
  * @param res Response object
  */
-export const deleteUser = async (req: Request<{ id: string },{},DeleteUserRequest>, res: Response<DeleteUserResponse | ErrorResponse>) => {
+export const deleteUser = async (req: Request<{ id: string }, {}, DeleteUserRequest>, res: Response<DeleteUserResponse | ErrorResponse>) => {
   try {
     const { id } = req.params;
     const ioRoot = req.app.locals.io;
@@ -569,7 +570,7 @@ export const deleteUser = async (req: Request<{ id: string },{},DeleteUserReques
  * @param req Request object with user ID in params
  * @param res Response object
  */
-export const getUser = async (req: Request<{id:string},{},GetUserRequest>, res: Response<GetUserAPIResponse | ErrorResponse>) => {
+export const getUser = async (req: Request<{ id: string }, {}, GetUserRequest>, res: Response<GetUserAPIResponse | ErrorResponse>) => {
   try {
     const { id } = req.params;
 
@@ -708,7 +709,7 @@ export const getUser = async (req: Request<{id:string},{},GetUserRequest>, res: 
   }
 };
 
-export const changePassword = async (req: Request<{},{},ChangePasswordRequest>, res: Response<ChangePasswordSuccessResponse | ErrorResponse>) => {
+export const changePassword = async (req: Request<{}, {}, ChangePasswordRequest>, res: Response<ChangePasswordSuccessResponse | ErrorResponse>) => {
   try {
     const body = req.body;
 
@@ -1054,7 +1055,7 @@ export const organizationList = async (
   }
 };
 
-export const generateQAReport = async (req: Request<{},{},{},GenerateQAReportQuery>, res: Response<GenerateQAReportSuccessResponse | ErrorResponse>) => {
+export const generateQAReport = async (req: Request<{}, {}, {}, GenerateQAReportQuery>, res: Response<GenerateQAReportSuccessResponse | ErrorResponse>) => {
   try {
     let baseCondition: { [key: string]: any } = {};
     const { projectId, clientId } = req.query;
@@ -1244,7 +1245,7 @@ export const getAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -1284,7 +1285,7 @@ export const getAllTags = async (
   }
 };
 
-export const sendSignUpLink = async (req: Request<{},{},SendSignUpLinkRequest>, res: Response<SendSignUpLinkResponse | ErrorResponse>) => {
+export const sendSignUpLink = async (req: Request<{}, {}, SendSignUpLinkRequest>, res: Response<SendSignUpLinkResponse | ErrorResponse>) => {
   try {
     const { email, planType, userType, roleId, planId } = req.body;
 
@@ -1318,9 +1319,8 @@ export const sendSignUpLink = async (req: Request<{},{},SendSignUpLinkRequest>, 
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
       : encodeSignupData(email, planType);
-    const signupLink = `${
-      process.env.FRONTED_BASE_URL
-    }/invite/${encodeURIComponent(encodedToken)}`;
+    const signupLink = `${process.env.FRONTED_BASE_URL
+      }/invite/${encodeURIComponent(encodedToken)}`;
 
     let isPlanExist;
     if (finalUserType === USERTYPES.CLIENT_ADMIN) {
@@ -1600,7 +1600,7 @@ export const generate_test_structure = async (req: Request, res: Response) => {
   }
 };
 
-export const resendVerificationLink = async (req: Request<{},{},ResendVerificationLinkRequest>, res: Response<ResendVerificationLinkSuccessResponse | ErrorResponse>) => {
+export const resendVerificationLink = async (req: Request<{}, {}, ResendVerificationLinkRequest>, res: Response<ResendVerificationLinkSuccessResponse | ErrorResponse>) => {
   try {
     const { email } = req.body;
     let confirmationLink;
@@ -1768,7 +1768,7 @@ export const addSocketIdToUser = async (socketId: string, userId: number) => {
   }
 };
 
-export const connectJiraIntegration = async (req: Request<{},{},ConnectJiraIntegrationRequest>, res: Response<ConnectJiraIntegrationSuccessResponse | ErrorResponse>) => {
+export const connectJiraIntegration = async (req: Request<{}, {}, ConnectJiraIntegrationRequest>, res: Response<ConnectJiraIntegrationSuccessResponse | ErrorResponse>) => {
   try {
     const { jiraEmail, jiraBaseUrl, jiraApiToken, projectId } = req.body;
 
@@ -1838,7 +1838,7 @@ export const connectJiraIntegration = async (req: Request<{},{},ConnectJiraInteg
   }
 };
 
-export const listJiraProjects = async (req: Request<{id:string},{},ListJiraProjectsRequestBody>, res: Response<ListJiraProjectsSuccessResponse | ErrorResponse>) => {
+export const listJiraProjects = async (req: Request<{ id: string }, {}, ListJiraProjectsRequestBody>, res: Response<ListJiraProjectsSuccessResponse | ErrorResponse>) => {
   try {
     const { id } = req.params;
     const { jiraProjectId } = req.body;
@@ -1876,6 +1876,11 @@ export const listJiraProjects = async (req: Request<{id:string},{},ListJiraProje
       { jiraProjectId: jiraProjectId },
       { where: { id: findJiraDetails.id } }
     );
+    try {
+      await createJiraWebhook(findJiraDetails, `${process.env.URL}/api/v1/utils/jira-webhook`, jiraProjectId)
+    } catch (error) {
+      console.log("🚀 ~ createJiraWebhook:", error)
+    }
 
     return handleSuccess(
       res,
@@ -1898,7 +1903,7 @@ export const listJiraProjects = async (req: Request<{id:string},{},ListJiraProje
   }
 };
 
-export const updateJiraIntegration = async (req: Request<{},{},ConnectJiraIntegrationRequest>, res: Response<UpdateJiraIntegrationSuccessResponse | ErrorResponse>) => {
+export const updateJiraIntegration = async (req: Request<{}, {}, ConnectJiraIntegrationRequest>, res: Response<UpdateJiraIntegrationSuccessResponse | ErrorResponse>) => {
   try {
     const { jiraEmail, jiraBaseUrl, jiraApiToken, projectId } = req.body;
     const userId = req.user.id;
@@ -1976,10 +1981,11 @@ export const updateJiraIntegration = async (req: Request<{},{},ConnectJiraIntegr
   }
 };
 
-export const listJiraTickets = async (req: Request<{},{},{},{jiraProjectId : string}>, res: Response<ListJiraTicketsSuccessResponse | ErrorResponse>) => {
+export const listJiraTickets = async (req: Request<{}, {}, {}, { jiraProjectId: string, projectId: string }>, res: Response<ListJiraTicketsSuccessResponse | ErrorResponse>) => {
   try {
     const jiraProjectId = req.query.jiraProjectId;
-    if (!jiraProjectId) {
+    const projectId = req.query.projectId;
+    if (!jiraProjectId && !projectId) {
       return handleError(
         res,
         "Project ID is required.",
@@ -1991,7 +1997,7 @@ export const listJiraTickets = async (req: Request<{},{},{},{jiraProjectId : str
     }
 
     const jiraConfig = await models.JiraIntegration.findOne({
-      where: { deletedAt: null, jiraProjectId },
+      where: { deletedAt: null, jiraProjectId, projectId },
     });
 
     if (!jiraConfig) {
@@ -2071,7 +2077,7 @@ export const listJiraTickets = async (req: Request<{},{},{},{jiraProjectId : str
   }
 };
 
-export const deleteJiraIntegration = async (req: Request<{projectId : string},{},{}>, res: Response<DeleteJiraIntegrationSuccessResponse | ErrorResponse>) => {
+export const deleteJiraIntegration = async (req: Request<{ projectId: string }, {}, {}>, res: Response<DeleteJiraIntegrationSuccessResponse | ErrorResponse>) => {
   try {
     const userId = req.user.id;
     const { projectId } = req.params;

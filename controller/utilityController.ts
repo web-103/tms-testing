@@ -3,11 +3,11 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
 import models from "../models";
 import { Sequelize, Op } from "sequelize";
-import {USERTYPES } from "../utils/constant";
+import { USERTYPES } from "../utils/constant";
 import { GetAllAuditTrailsRequestQuery, GetAllAuditTrailsResponse } from "interfaces/utility";
 import { ErrorResponse } from "types/auth";
 
-export const getAllAuditTrails = async (req: Request<{},{},{},GetAllAuditTrailsRequestQuery>, res: Response<GetAllAuditTrailsResponse | ErrorResponse>) => {
+export const getAllAuditTrails = async (req: Request<{}, {}, {}, GetAllAuditTrailsRequestQuery>, res: Response<GetAllAuditTrailsResponse | ErrorResponse>) => {
   try {
     const { actionType, search } = req.query;
     if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
@@ -24,10 +24,10 @@ export const getAllAuditTrails = async (req: Request<{},{},{},GetAllAuditTrailsR
 
     if (Array.isArray(actionType)) {
       actionTypeFilter = actionType;
-    } else if (actionType) {      
+    } else if (actionType) {
       actionTypeFilter = [actionType];
     }
-    
+
     const whereClause: any = {
       deletedAt: null,
       ...(actionTypeFilter && {
@@ -141,6 +141,46 @@ export const getAllAuditTrails = async (req: Request<{},{},{},GetAllAuditTrailsR
       {},
       _statuscode.SERVER_ERROR,
       "Get All Audit Trails"
+    );
+  }
+};
+
+export const postJiraWebhook = async (req: Request, res: Response) => {
+  try {
+    if (req.body.issue.key) {
+      const matchingRunners = await models.TestRunner.findAll({
+        where: {
+          jiraTickets: {
+            [Op.contains]: [req.body.issue.key],
+          },
+        },
+      });
+
+      for (const runner of matchingRunners) {
+        const updatedTickets = runner.jiraTickets.filter(t => t !== req.body.issue.key);
+        runner.jiraTickets = updatedTickets;
+        await runner.save();
+      }
+
+    }
+    return handleSuccess(
+      res,
+      "Jira Webhook fetched successfully",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Jira Webhook fetched successfully"
+    );
+  } catch (err: any) {
+    console.error("Error Jira Webhook fetched:", err);
+
+    return handleError(
+      res,
+      "Failed to fetch Jira Webhook",
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Jira Webhook fetched successfully"
     );
   }
 };
