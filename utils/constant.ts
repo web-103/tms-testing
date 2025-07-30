@@ -210,6 +210,19 @@ export const CONSTANT = {
   JIRA: {
     JIRA_REST_API_VERSION: "3",
   },
+  DEFECT: {
+    DEFECT_FETCH_SUCCESS: "Defects fetched successfully.",
+    DEFECT_FETCH_BY_ID_SUCCESS: "Defect fetched successfully.",
+    DEFECT_NOT_FOUND: "Defect not found.",
+    DEFECT_DELETE_SUCCESS: "Defect deleted successfully.",
+    DEFECT_DELETE_FAILED: "Failed to delete defect.",
+    DEFECT_ALREADY_EXISTS: "A defect with that title already exists.",
+    DEFECT_CREATION_SUCCESS: "Defect created successfully.",
+    DEFECT_CREATION_FAILED: "Failed to create defect.",
+    DEFECT_UPDATE_SUCCESS: "Defect updated successfully.",
+    DEFECT_UPDATE_FAILED: "Failed to update defect.",
+    DEFECT_LINKED_ENTITIES: "Defect has linked entities and cannot be deleted.",
+  },
 };
 
 export const USERTYPES = {

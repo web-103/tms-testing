@@ -45,10 +45,15 @@ import {
   generateTestCaseSchema,
   saveGeneratedTestCaseSchema,
   acceptanceTestCaseSchema,
-  generateUITestCaseSchema
+  generateUITestCaseSchema,
 } from "./testCaseValidator";
 
 import { createTagSchema, updateTagSchema } from "./tagValidators";
+
+import {
+  createDefectSchema,
+  updateDefectSchema,
+} from "../validators/defectManagementValidator";
 /**
  * Exporting All the Validation Schemas
  */
@@ -84,5 +89,7 @@ export {
   saveGeneratedTestCaseSchema,
   acceptanceTestCaseSchema,
   connectedToJiraSchema,
-  generateUITestCaseSchema
+  generateUITestCaseSchema,
+  createDefectSchema,
+  updateDefectSchema,
 };
