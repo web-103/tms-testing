@@ -11,6 +11,7 @@ import { TestResult } from "../types/jira";
 import models from "../models/index";
 import { handleErrorAPIRunner, handleSuccess } from "./responseHandler";
 import { Response } from "express";
+import { decrypt } from "./../config/decrypt";
 
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
@@ -318,7 +319,7 @@ export const buildJiraRichBody = (
       type: "paragraph",
       content: [{ text: `👤 Executed By: ${email}`, type: "text" }],
     },
-        {
+    {
       type: "paragraph",
       content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }],
     },
@@ -342,14 +343,14 @@ export const buildJiraRichBody = (
     {
       type: "paragraph",
       content: [
-        { text: `🔄 Skipped: ${result.skippedTestCase  ?? 0}`, type: "text" },
+        { text: `🔄 Skipped: ${result.skippedTestCase ?? 0}`, type: "text" },
       ],
     },
-      {
-        type: "paragraph",
-        content: [{ text: `⏸️ Not Run: ${result.notRunTestCase ?? 0}`, type: "text" }
+    {
+      type: "paragraph",
+      content: [{ text: `⏸️ Not Run: ${result.notRunTestCase ?? 0}`, type: "text" }
       ],
-      },
+    },
     {
       type: "paragraph",
       content: [
@@ -412,10 +413,10 @@ export const generateTestRunnerPdf = async (
   result: any,
   testRunnerName: string,
   email: string,
-    timeZone: string
+  timeZone: string
 ): Promise<Buffer> => {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ 
+    const doc = new PDFDocument({
       margin: 50,
       size: 'A4',
       info: {
@@ -438,28 +439,28 @@ export const generateTestRunnerPdf = async (
     };
 
 
-    addColoredRect(0, 0, doc.page.width, 80, '#0052CC'); 
+    addColoredRect(0, 0, doc.page.width, 80, '#0052CC');
     doc.fillColor('white')
-       .fontSize(24)
-       .text('TEST EXECUTION REPORT', 50, 25, { align: 'center' });
+      .fontSize(24)
+      .text('TEST EXECUTION REPORT', 50, 25, { align: 'center' });
 
     doc.fillColor('black');
 
     let yPosition = 100;
 
     doc.fontSize(16)
-       .fillColor('#0052CC')
-       .text('PROJECT INFORMATION', 50, yPosition);
-    
+      .fillColor('#0052CC')
+      .text('PROJECT INFORMATION', 50, yPosition);
+
     yPosition += 35;
-    
+
     doc.moveTo(50, yPosition - 10)
-       .lineTo(doc.page.width - 50, yPosition - 10)
-       .strokeColor('#E0E0E0')
-       .stroke();
+      .lineTo(doc.page.width - 50, yPosition - 10)
+      .strokeColor('#E0E0E0')
+      .stroke();
 
     doc.fillColor('black').fontSize(12);
-    
+
     const projectInfo = [
       { label: 'Project Name:', value: projectName },
       { label: 'Test Suite:', value: testRunnerName },
@@ -481,24 +482,24 @@ export const generateTestRunnerPdf = async (
 
     projectInfo.forEach((info, index) => {
       doc.fillColor('#666666')
-         .text(info.label, 50, yPosition, { width: 120 });
+        .text(info.label, 50, yPosition, { width: 120 });
       doc.fillColor('black')
-         .text(info.value, 180, yPosition, { width: 350 });
+        .text(info.value, 180, yPosition, { width: 350 });
       yPosition += 25;
     });
 
     yPosition += 30;
 
     doc.fontSize(16)
-       .fillColor('#0052CC')
-       .text('TEST RESULTS SUMMARY', 50, yPosition);
-    
+      .fillColor('#0052CC')
+      .text('TEST RESULTS SUMMARY', 50, yPosition);
+
     yPosition += 35;
-    
+
     doc.moveTo(50, yPosition - 10)
-       .lineTo(doc.page.width - 50, yPosition - 10)
-       .strokeColor('#E0E0E0')
-       .stroke();
+      .lineTo(doc.page.width - 50, yPosition - 10)
+      .strokeColor('#E0E0E0')
+      .stroke();
 
     yPosition += 15;
 
@@ -533,35 +534,35 @@ export const generateTestRunnerPdf = async (
       }
 
       doc.rect(cardX, cardY, cardWidth, cardHeight)
-         .fillAndStroke('#F8F9FA', '#E0E0E0');
+        .fillAndStroke('#F8F9FA', '#E0E0E0');
 
       doc.rect(cardX, cardY, 4, cardHeight)
-         .fill(item.color);
+        .fill(item.color);
 
       doc.fillColor('#666666')
-         .fontSize(10)
-         .text(item.label, cardX + 12, cardY + 12, { width: cardWidth - 20 });
+        .fontSize(10)
+        .text(item.label, cardX + 12, cardY + 12, { width: cardWidth - 20 });
 
       doc.fillColor('black')
-         .fontSize(20)
-         .text(item.value.toString(), cardX + 12, cardY + 30, { width: cardWidth - 20 });
+        .fontSize(20)
+        .text(item.value.toString(), cardX + 12, cardY + 30, { width: cardWidth - 20 });
 
       cardX += cardWidth + cardSpacing;
     });
 
     yPosition = cardY + cardHeight + 40;
-    
+
     yPosition += 35;
-    
+
     doc.moveTo(50, yPosition - 10)
-       .lineTo(doc.page.width - 50, yPosition - 10)
-       .strokeColor('#E0E0E0')
-       .stroke();
+      .lineTo(doc.page.width - 50, yPosition - 10)
+      .strokeColor('#E0E0E0')
+      .stroke();
 
     yPosition += 15;
 
     const progressBarHeight = 25;
-       
+
     yPosition += progressBarHeight + 25;
 
     let legendY = yPosition;
@@ -647,7 +648,7 @@ export const createErrorResponse = (
   endTime?: number
 ) => {
   const responseTimeMs = endTime && startTime ? endTime - startTime : 0;
-  const isHtml = typeof err.response?.data === "string" && 
+  const isHtml = typeof err.response?.data === "string" &&
     err.response?.data.startsWith("<!DOCTYPE html");
 
   const responsePayload = isHtml
@@ -675,4 +676,35 @@ export const createErrorResponse = (
     200,
     ""
   );
+}
+
+function getAuthHeaders(jiraUser) {
+  const decryptedToken = decrypt(jiraUser.jiraApiToken).data;
+  const token = `Basic ${Buffer.from(
+    `${jiraUser.jiraEmail}:${decryptedToken}`
+  ).toString("base64")}`
+  return {
+    Authorization: token,
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+}
+
+export const createJiraWebhook = async (jiraUser, callbackUrl, jiraProjectId) => {
+  const url = `${jiraUser.jiraBaseUrl}/rest/webhooks/1.0/webhook`;
+
+  const payload = {
+    name: "Issue Deleted Sync",
+    url: callbackUrl, // your backend endpoint
+    events: ["jira:issue_deleted"],
+    filters: {
+      "issue-related-events-section": `project = ${jiraProjectId}` // optional
+    },
+    excludeBody: false
+  };
+
+  const headers = getAuthHeaders(jiraUser);
+
+  const response = await axios.post(url, payload, { headers });
+  return response.data;
 }
