@@ -1,0 +1,324 @@
+import { Request, Response } from "express";
+import models from "../models";
+import { handleSuccess, handleError } from "../utils/responseHandler";
+import {
+  _getError,
+  _statuscode,
+  createSearchCondition,
+  generateOrderBy,
+  SortOrder,
+} from "../utils/helper";
+import { getPagination, getPaginationData } from "../utils/pagination";
+import { CONSTANT, PROJECT } from "../utils/constant";
+import { ErrorResponse } from "types/auth";
+import {
+  CreateDefectRequest,
+  UpdateDefectRequest,
+  ListDefectQuery,
+} from "types/defectManagement";
+import {
+  CreateDefectResponse,
+  GetDefectByIdResponse,
+  UpdateDefectResponse,
+  DeleteDefectResponse,
+  ListDefectsResponse,
+} from "interfaces/defectManagement";
+
+export const createDefect = async (
+  req: Request<{}, {}, CreateDefectRequest>,
+  res: Response<CreateDefectResponse | ErrorResponse>
+) => {
+  try {
+    const userId = req.user.id;
+    const {
+      title,
+      status,
+      description,
+      severity,
+      priority,
+      projectId,
+      assigneeId,
+    } = req.body;
+
+    const project = await models.Projects.findOne({
+      where: {
+        id: +projectId,
+        deletedAt: null,
+      },
+    });
+
+    if (!project) {
+      return handleError(
+        res,
+        PROJECT.PROJECT_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Defect"
+      );
+    }
+    const existingUser = await models.Users.findOne({
+      where: {
+        id: assigneeId,
+        deletedAt: null,
+      },
+    });
+
+    if (!existingUser) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Defect"
+      );
+    }
+
+    const defect = await models.DefectManagement.create({
+      title,
+      status,
+      description,
+      severity,
+      priority,
+      projectId,
+      assigneeId,
+      reportedBy: userId,
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_CREATION_SUCCESS,
+      defect,
+      {},
+      _statuscode.CREATED,
+      "Create Defect"
+    );
+  } catch (error) {
+    console.error("Create Defect Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Create Defect"
+    );
+  }
+};
+
+export const listAllDefects = async (
+  req: Request<{}, {}, {}, ListDefectQuery>,
+  res: Response<ListDefectsResponse | ErrorResponse>
+) => {
+  try {
+    const { page, size, status, severity, search, sortby, sortorder } =
+      req.query;
+    const { limit, offset } = getPagination(+page, +size);
+
+    let whereCondition: any = { deletedAt: null };
+
+    if (status) whereCondition.status = status;
+    if (severity) whereCondition.severity = severity;
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "title",
+        "description",
+      ]);
+      whereCondition = { ...whereCondition, ...searchValue };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any;
+
+    if (
+      sortByString === "title" ||
+      sortByString === "status" ||
+      sortByString === "severity"
+    ) {
+      orderby = [[sortByString, sortOrderString || SortOrder.DESC]];
+    } else {
+      orderby = await generateOrderBy({
+        sortBy: sortByString,
+        sortOrder: sortOrderString,
+        userFields: ["first_name", "last_name", "unique_identifier"],
+        modelAliasMap: {
+          user: models.Users,
+        },
+        fallbackSortFn: async () => [["createdAt", SortOrder.DESC]],
+      });
+    }
+
+    const defects = await models.DefectManagement.findAndCountAll({
+      where: whereCondition,
+      attributes: { exclude: ["deletedAt", "updatedAt"] },
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_FETCH_SUCCESS,
+      getPaginationData(defects, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "List Defects"
+    );
+  } catch (error) {
+    console.error("List Defects Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Defects"
+    );
+  }
+};
+
+export const getDefectById = async (
+  req: Request<{ id: string }>,
+  res: Response<GetDefectByIdResponse | ErrorResponse>
+) => {
+  try {
+    const { id } = req.params;
+    const defect = await models.DefectManagement.findOne({
+      where: { id, deletedAt: null },
+      attributes: { exclude: ["deletedAt", "updatedAt"] },
+    });
+
+    if (!defect) {
+      return handleError(
+        res,
+        CONSTANT.DEFECT.DEFECT_NOT_FOUND,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Get Defect"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_FETCH_BY_ID_SUCCESS,
+      defect,
+      {},
+      _statuscode.SUCCESS,
+      "Get Defect"
+    );
+  } catch (error) {
+    console.error("Get Defect Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get Defect"
+    );
+  }
+};
+
+export const updateDefect = async (
+  req: Request<{ id: string }, {}, UpdateDefectRequest>,
+  res: Response<UpdateDefectResponse | ErrorResponse>
+) => {
+  try {
+    const { id } = req.params;
+    const body = req.body;
+
+    const [affected, [updated]] = await models.DefectManagement.update(body, {
+      where: { id, deletedAt: null },
+      returning: true,
+    });
+
+    if (!affected) {
+      return handleError(
+        res,
+        CONSTANT.DEFECT.DEFECT_NOT_FOUND,
+        body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Defect"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_UPDATE_SUCCESS,
+      updated,
+      {},
+      _statuscode.SUCCESS,
+      "Update Defect"
+    );
+  } catch (error) {
+    console.error("Update Defect Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Update Defect"
+    );
+  }
+};
+
+export const deleteDefect = async (
+  req: Request<{ id: string }>,
+  res: Response<DeleteDefectResponse | ErrorResponse>
+) => {
+  try {
+    const { id } = req.params;
+
+    const [affected, [softDeleted]] = await models.DefectManagement.update(
+      { deletedAt: new Date() },
+      {
+        where: { id, deletedAt: null },
+        returning: true,
+      }
+    );
+
+    if (!affected) {
+      return handleError(
+        res,
+        CONSTANT.DEFECT.DEFECT_NOT_FOUND,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Defect"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_DELETE_SUCCESS,
+      { id: softDeleted.id },
+      {},
+      _statuscode.SUCCESS,
+      "Delete Defect"
+    );
+  } catch (error) {
+    console.error("Delete Defect Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete Defect"
+    );
+  }
+};

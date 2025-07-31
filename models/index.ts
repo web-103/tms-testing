@@ -26,6 +26,7 @@ import SettingsModel from "./settings";
 import collectionEnvironment from "./collectionEnvironment";
 import jiraIntegration from "./jiraIntegration";
 import TestRunnerTestCaseHistory from "./testRunnerTestCaseHistory";
+import DefectmangementModel from "./defectManagement";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -87,6 +88,7 @@ const DB: any = {
   AuditTrail: AuditTrailModel(sequelize),
   Settings: SettingsModel(sequelize),
   CollectionEnvironment: collectionEnvironment(sequelize),
+  DefectManagement: DefectmangementModel(sequelize),
   JiraIntegration: jiraIntegration(sequelize),
   sequelize,
   Sequelize, //  library

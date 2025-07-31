@@ -17,6 +17,7 @@ import encyptDetails from "./encryptRoutes";
 import utilityRoutes from "./utilityRoutes";
 import playwrightRoutes from "./playwrightRoute";
 import cicdroutes from "./cicdRoutes";
+import defectManagementRoutes from "./defectManagementRoutes";
 
 const router: Router = express.Router();
 
@@ -38,5 +39,6 @@ router.use("/encrypt", encyptDetails);
 router.use("/utils", utilityRoutes);
 router.use("/playwright", playwrightRoutes);
 router.use("/cicd", cicdroutes);
+router.use("/defect", defectManagementRoutes);
 
 export default router;

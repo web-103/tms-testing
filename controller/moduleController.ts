@@ -41,6 +41,7 @@ export const createModule = async (
         PROJECT.PROJECT_NOT_FOUND
       );
     }
+    
     const projectCount = await models.Modules.findAndCountAll({
       where: {
         projectId: +projectId,

@@ -837,6 +837,16 @@ export const getAllUsers = async (
         ? sortorder
         : SortOrder.DESC;
 
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+    if (sortField && sortDir) {
+      const sortFields: Record<string, any> = {
+        organizationId: Sequelize.literal(
+          `CAST(SUBSTRING("UserModel"."organization_id" FROM '\\d+$') AS INTEGER)`
+        ),
+      };
+      orderby = [[sortFields[sortField] || sortField, sortDir]];
+    }
+
     const users = await models.Users.findAndCountAll({
       where: whereCondition,
       attributes: [
@@ -860,7 +870,7 @@ export const getAllUsers = async (
       ],
       limit,
       offset,
-      order: [[sortField, sortDir]],
+      order: orderby,
       distinct: true,
     });
 
