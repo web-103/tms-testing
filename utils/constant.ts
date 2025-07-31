@@ -222,6 +222,9 @@ export const CONSTANT = {
     DEFECT_UPDATE_SUCCESS: "Defect updated successfully.",
     DEFECT_UPDATE_FAILED: "Failed to update defect.",
     DEFECT_LINKED_ENTITIES: "Defect has linked entities and cannot be deleted.",
+    DEFECT_PRIORITY_SUCCESS: "Defect priorities fetched successfully",
+    DEFECT_STATUS_SUCCESS: "Defect statuses fetched successfully",
+    DEFECT_SEVERITY_SUCCESS: "Defect severities fetched successfully",
   },
 };
 

@@ -325,13 +325,8 @@ async function findAndAuthorizeTargetUser(
   // base condition
   let whereCond: any = { id: targetId, deletedAt: null };
 
-  // restrict by role
-  if (currentUser.userType === USERTYPES.CLIENT_ADMIN) {
-    whereCond = { [Op.or]: [{ id: currentUser.id }, { clientId: currentUser.id }] };
-  } else if (currentUser.userType === USERTYPES.QA) {
-    whereCond.id = currentUser.id;
-  }
-
+  whereCond.id = targetId;
+  
   const user = await models.Users.findOne({ where: whereCond });
   if (!user) throw new Error('USER_NOT_FOUND'); // caught below
 

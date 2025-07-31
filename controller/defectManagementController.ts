@@ -322,3 +322,90 @@ export const deleteDefect = async (
     );
   }
 };
+
+export const listDefectPriority = async (req: Request, res: Response) => {
+  try {
+    const priorities = await models.DefectPriority.findAll({
+      where: { deletedAt: null },
+      attributes: ["id", "name", "slug"],
+      order: [["id", "ASC"]],
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_PRIORITY_SUCCESS,
+      priorities,
+      {},
+      _statuscode.SUCCESS,
+      "List Defect Priority"
+    );
+  } catch (error) {
+    console.error("List Defect Priority Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Defect Priority"
+    );
+  }
+};
+
+export const listDefectStatus = async (req: Request, res: Response) => {
+  try {
+    const statuses = await models.DefectStatus.findAll({
+      where: { deletedAt: null },
+      attributes: ["id", "name", "slug"],
+      order: [["id", "ASC"]],
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_STATUS_SUCCESS,
+      statuses,
+      {},
+      _statuscode.SUCCESS,
+      "List Defect Status"
+    );
+  } catch (error) {
+    console.error("List Defect Status Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Defect Status"
+    );
+  }
+};
+
+export const listDefectSeverity = async (req: Request, res: Response) => {
+  try {
+    const severities = await models.DefectSeverity.findAll({
+      where: { deletedAt: null },
+      attributes: ["id", "name", "slug"],
+      order: [["id", "ASC"]],
+    });
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_SEVERITY_SUCCESS,
+      severities,
+      {},
+      _statuscode.SUCCESS,
+      "List Defect Severity"
+    );
+  } catch (error) {
+    console.error("List Defect Severity Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "List Defect Severity"
+    );
+  }
+};
