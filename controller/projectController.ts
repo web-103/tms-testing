@@ -118,6 +118,9 @@ export const listProjects = async (
         ),
         uniqueIdentifier: Sequelize.literal(`"user"."unique_identifier"`),
         companyName: Sequelize.literal(`"user"."company_name"`),
+        organizationId: Sequelize.literal(
+          `CAST(SUBSTRING("ProjectModel"."organization_id" FROM '\\d+$') AS INTEGER)`
+        ),
       };
       orderby = [[sortFields[sortByString] || sortByString, sortOrderString]];
     }
