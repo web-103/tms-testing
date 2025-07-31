@@ -5,6 +5,9 @@ import {
   getDefectById,
   updateDefect,
   deleteDefect,
+  listDefectPriority,
+  listDefectStatus,
+  listDefectSeverity,
 } from "../controller/defectManagementController";
 import { authenticate } from "../middlewares/authMiddleware";
 import { createDefectSchema, updateDefectSchema } from "../validators/index";
@@ -20,6 +23,10 @@ router.post(
 );
 
 router.get("/", authenticate(), listAllDefects);
+
+router.get("/priority", authenticate(), listDefectPriority);
+router.get("/status", authenticate(), listDefectStatus);
+router.get("/severity", authenticate(), listDefectSeverity);
 
 router.get("/:id", authenticate(), getDefectById);
 

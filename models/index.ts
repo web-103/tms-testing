@@ -27,6 +27,9 @@ import collectionEnvironment from "./collectionEnvironment";
 import jiraIntegration from "./jiraIntegration";
 import TestRunnerTestCaseHistory from "./testRunnerTestCaseHistory";
 import DefectmangementModel from "./defectManagement";
+import DefectPriorityModel from "./defectPriority";
+import DefectStatusModel from "./defectStatus";
+import DefectSeverityModel from "./defectSeverity";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -89,6 +92,9 @@ const DB: any = {
   Settings: SettingsModel(sequelize),
   CollectionEnvironment: collectionEnvironment(sequelize),
   DefectManagement: DefectmangementModel(sequelize),
+  DefectPriority: DefectPriorityModel(sequelize),
+  DefectSeverity: DefectSeverityModel(sequelize),
+  DefectStatus: DefectStatusModel(sequelize),
   JiraIntegration: jiraIntegration(sequelize),
   sequelize,
   Sequelize, //  library
