@@ -30,6 +30,8 @@ import DefectmangementModel from "./defectManagement";
 import DefectPriorityModel from "./defectPriority";
 import DefectStatusModel from "./defectStatus";
 import DefectSeverityModel from "./defectSeverity";
+import PlaywrightScriptModel from "./playwrightScript";
+import PlaywrightScriptTestModel from "./playwrightScriptTest";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -96,9 +98,26 @@ const DB: any = {
   DefectSeverity: DefectSeverityModel(sequelize),
   DefectStatus: DefectStatusModel(sequelize),
   JiraIntegration: jiraIntegration(sequelize),
+  PlaywrightScript: PlaywrightScriptModel(sequelize),
+  PlaywrightScriptTest: PlaywrightScriptTestModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
+
+DB.PlaywrightScript.hasMany(DB.PlaywrightScriptTest, {
+  as: "test_data",
+  foreignKey: "playwrightScriptId",
+});
+
+DB.PlaywrightScript.belongsTo(DB.Users, {
+  as: "created_user",
+  foreignKey: "createdBy",
+});
+
+DB.PlaywrightScript.belongsTo(DB.Projects, {
+  as: "project_details",
+  foreignKey: "projectId",
+});
 
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
