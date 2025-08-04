@@ -399,15 +399,29 @@ export const viewTestCase = async (
   try {
     const { id } = req.params;
 
-    const commonQuery = await commonProjectQuery(req.user.id);
+    let commonQuery 
 
     let whereCondition = {};
 
     if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
-      whereCondition = {
-        deletedAt: null,
-        ...commonQuery,
-      };
+       if (req.user.userType === USERTYPES.ADMIN) {
+        const loggedInuser = await models.Users.findByPk(+req.user.id, {
+          attributes: ["id", "clientId"],
+        });
+
+        commonQuery = await commonProjectQuery(loggedInuser.clientId);
+
+        whereCondition = {
+          deletedAt: null,
+          ...commonQuery,
+        };
+      } else {
+        commonQuery = await commonProjectQuery(req.user.id);
+        whereCondition = {
+          deletedAt: null,
+          ...commonQuery,
+        };
+      }
     } else {
       whereCondition = {
         deletedAt: null,

@@ -301,6 +301,7 @@ export const login = async (
         lastName: user.lastName,
         roleId: user.roleId,
         userType: user.userType,
+        clientId: user.clientId,
       },
       permissions: { permissions, role },
     };

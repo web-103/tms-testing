@@ -134,6 +134,11 @@ export interface UserItem {
   settings: UserSettings | null;
 }
 
+export interface LoggedInUser {
+  id: string;
+  clientId: string;
+}
+
 export interface ListUsersResponse {
   status: number;
   success: boolean;

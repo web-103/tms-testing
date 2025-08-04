@@ -32,7 +32,40 @@ import axios from "axios";
 import { Op, Sequelize } from "sequelize";
 import { encrypt } from "../config/encrypt";
 import { decrypt } from "../config/decrypt";
-import { AuthUser, ChangePasswordRequest, ChangePasswordSuccessResponse, ConnectJiraIntegrationRequest, ConnectJiraIntegrationSuccessResponse, CreateUserRequest, CreateUserResponseData, DeleteJiraIntegrationSuccessResponse, DeleteUserRequest, DeleteUserResponse, GenerateQAReportQuery, GenerateQAReportSuccessResponse, GetAllTagsResponse, GetAllUsersSuccessResponse, GetUserAPIResponse, GetUserRequest, IUser, ListJiraProjectsRequestBody, ListJiraProjectsSuccessResponse, ListJiraTicketsSuccessResponse, ListUsersResponse, OrganizationListResponse, ResendVerificationLinkRequest, ResendVerificationLinkSuccessResponse, SendSignUpLinkRequest, SendSignUpLinkResponse, UpdateJiraIntegrationSuccessResponse, UpdateUser, UpdateUserResponse, UserListResponse, UserModel } from "../interfaces/users";
+import {
+  AuthUser,
+  ChangePasswordRequest,
+  ChangePasswordSuccessResponse,
+  ConnectJiraIntegrationRequest,
+  ConnectJiraIntegrationSuccessResponse,
+  CreateUserRequest,
+  CreateUserResponseData,
+  DeleteJiraIntegrationSuccessResponse,
+  DeleteUserRequest,
+  DeleteUserResponse,
+  GenerateQAReportQuery,
+  GenerateQAReportSuccessResponse,
+  GetAllTagsResponse,
+  GetAllUsersSuccessResponse,
+  GetUserAPIResponse,
+  GetUserRequest,
+  IUser,
+  ListJiraProjectsRequestBody,
+  ListJiraProjectsSuccessResponse,
+  ListJiraTicketsSuccessResponse,
+  ListUsersResponse,
+  LoggedInUser,
+  OrganizationListResponse,
+  ResendVerificationLinkRequest,
+  ResendVerificationLinkSuccessResponse,
+  SendSignUpLinkRequest,
+  SendSignUpLinkResponse,
+  UpdateJiraIntegrationSuccessResponse,
+  UpdateUser,
+  UpdateUserResponse,
+  UserListResponse,
+  UserModel,
+} from "../interfaces/users";
 import { ErrorResponse } from "types/auth";
 
 export const validateUserLimit = async (
@@ -97,7 +130,10 @@ export const validateUserLimit = async (
  * - Hashed password stored in DB
  * - role: 'user'
  */
-export const createUser = async (req: Request<{}, {}, CreateUserRequest>, res: Response<CreateUserResponseData | ErrorResponse>) => {
+export const createUser = async (
+  req: Request<{}, {}, CreateUserRequest>,
+  res: Response<CreateUserResponseData | ErrorResponse>
+) => {
   try {
     const {
       firstName,
@@ -270,7 +306,10 @@ export const createUser = async (req: Request<{}, {}, CreateUserRequest>, res: R
  * @param req Request object with user ID in params and update data in body
  * @param res Response object
  */
-export const updateUser = async (req: Request, res: Response<UpdateUserResponse | ErrorResponse>) => {
+export const updateUser = async (
+  req: Request,
+  res: Response<UpdateUserResponse | ErrorResponse>
+) => {
   const { id } = req.params;
   let userToUpdate;
 
@@ -279,7 +318,12 @@ export const updateUser = async (req: Request, res: Response<UpdateUserResponse 
     const loggedInUser = await findLoggedInUser(+req.user.id);
     userToUpdate = await findAndAuthorizeTargetUser(id, req.user, loggedInUser);
 
-    await handleEmailChangeIfNeeded(payload, userToUpdate, loggedInUser, req.app.locals.io);
+    await handleEmailChangeIfNeeded(
+      payload,
+      userToUpdate,
+      loggedInUser,
+      req.app.locals.io
+    );
     await handleClientInfoSetting(payload.canEditClientInfo, req.user, res);
     await handlePlanUpdate(payload.planId, id, res);
 
@@ -294,7 +338,7 @@ export const updateUser = async (req: Request, res: Response<UpdateUserResponse 
       buildResponse(userToUpdate, payload.canEditClientInfo),
       {},
       _statuscode.SUCCESS,
-      'Update User'
+      "Update User"
     );
   } catch (err: any) {
     console.error("Error updating user:", err);
@@ -326,15 +370,15 @@ async function findAndAuthorizeTargetUser(
   let whereCond: any = { id: targetId, deletedAt: null };
 
   whereCond.id = targetId;
-  
+
   const user = await models.Users.findOne({ where: whereCond });
-  if (!user) throw new Error('USER_NOT_FOUND'); // caught below
+  if (!user) throw new Error("USER_NOT_FOUND"); // caught below
 
   // non-admin cannot update others
   if (!currentUser.isAdmin) {
     const isSelf = user.id === currentUser.id;
     const isClient = user.clientId === currentUser.id;
-    if (!isSelf && !isClient) throw new Error('PERMISSION_DENIED');
+    if (!isSelf && !isClient) throw new Error("PERMISSION_DENIED");
   }
 
   return user;
@@ -350,15 +394,22 @@ async function handleEmailChangeIfNeeded(
   if (!oldEmail || !newEmail || oldEmail === newEmail) return;
 
   // 1. notify old address
-  sendEmail('USER_EMAIL_CHANGED', { firstname: user.firstName, oldEmail, new_email: newEmail }, 'Email Changed');
+  sendEmail(
+    "USER_EMAIL_CHANGED",
+    { firstname: user.firstName, oldEmail, new_email: newEmail },
+    "Email Changed"
+  );
 
   // 2. check duplicate
-  const exists = await models.Users.findOne({ where: { email: newEmail, deletedAt: null } });
-  if (exists) throw new Error('EMAIL_ALREADY_EXISTS');
+  const exists = await models.Users.findOne({
+    where: { email: newEmail, deletedAt: null },
+  });
+  if (exists) throw new Error("EMAIL_ALREADY_EXISTS");
 
   user.email = newEmail;
   // 3. set up verification
-  const { confirmEmailToken, verificationTokenExpiryHours } = await sendVerificationEmail(user);
+  const { confirmEmailToken, verificationTokenExpiryHours } =
+    await sendVerificationEmail(user);
   user.isVerified = false;
   user.verificationToken = confirmEmailToken;
   user.verificationTokenExpiry = verificationTokenExpiryHours;
@@ -366,33 +417,37 @@ async function handleEmailChangeIfNeeded(
   // 4. notify via websocket
   if (payload.email && user.socketId) {
     const ns = ioRoot.of(SOCKET_NAMESPACE);
-    ns.to(user.socketId).emit('unauthorised', {
+    ns.to(user.socketId).emit("unauthorised", {
       data: {
-        eventType: 'email_changed',
+        eventType: "email_changed",
         email: payload.email,
         oldEmail,
-        changedBy: `${loggedInUser.firstName} ${loggedInUser.lastName}`
+        changedBy: `${loggedInUser.firstName} ${loggedInUser.lastName}`,
       },
-      logout: true
+      logout: true,
     });
   }
 
   // 5. audit trail
   await models.AuditTrail.create({
-    actionType: 'changeEmail',
+    actionType: "changeEmail",
     actionMadeBy: loggedInUser.id,
     actionTakenFor: user.id,
     oldEmail,
     newEmail,
-    actionReason: 'User email update'
+    actionReason: "User email update",
   });
 }
 
-async function handleClientInfoSetting(canEdit: boolean, currentUser: any, res: Response) {
+async function handleClientInfoSetting(
+  canEdit: boolean,
+  currentUser: any,
+  res: Response
+) {
   if (canEdit == null || !currentUser.isAdmin) return;
   const [record, created] = await models.Settings.findOrCreate({
     where: { userId: currentUser.id },
-    defaults: { userId: currentUser.id, canEditClientInfo: canEdit }
+    defaults: { userId: currentUser.id, canEditClientInfo: canEdit },
   });
   if (!created) {
     record.canEditClientInfo = canEdit;
@@ -407,28 +462,34 @@ async function handlePlanUpdate(planId: number, userId: string, res: Response) {
     { deletedAt: new Date() },
     { where: { userId, deletedAt: null } }
   );
-  const plan = await models.Plan.findOne({ where: { id: planId, deletedAt: null } });
-  if (!plan) throw new Error('PLAN_NOT_FOUND');
+  const plan = await models.Plan.findOne({
+    where: { id: planId, deletedAt: null },
+  });
+  if (!plan) throw new Error("PLAN_NOT_FOUND");
   await models.UserPlans.create({
     userId: +userId,
     planId: plan.id,
     isActive: true,
     numberOfDays: plan.numberOfDays,
-    numberOfQa: plan.numberOfQa
+    numberOfQa: plan.numberOfQa,
   });
 }
 
 function applySimpleUpdates(payload: any, user: any) {
   const fields = [
-    'firstName', 'lastName',
-    'userType', 'phoneNumber',
-    'companyName', 'industry',
-    'planType', 'roleId'
+    "firstName",
+    "lastName",
+    "userType",
+    "phoneNumber",
+    "companyName",
+    "industry",
+    "planType",
+    "roleId",
   ];
   for (const key of fields) {
     if (payload[key] !== undefined) user[key] = payload[key];
   }
-  if (typeof payload.isActive === 'boolean') user.isActive = payload.isActive;
+  if (typeof payload.isActive === "boolean") user.isActive = payload.isActive;
 }
 
 function ensureUniqueIdentifier(user: any) {
@@ -449,7 +510,7 @@ function buildResponse(user: any, canEditClientInfo: boolean) {
     companyName: user.companyName,
     industry: user.industry,
     planType: user.planType,
-    canEditClientInfo
+    canEditClientInfo,
   };
 }
 
@@ -587,7 +648,10 @@ export const deleteUser = async (
  * @param req Request object with user ID in params
  * @param res Response object
  */
-export const getUser = async (req: Request<{ id: string }, {}, GetUserRequest>, res: Response<GetUserAPIResponse | ErrorResponse>) => {
+export const getUser = async (
+  req: Request<{ id: string }, {}, GetUserRequest>,
+  res: Response<GetUserAPIResponse | ErrorResponse>
+) => {
   try {
     const { id } = req.params;
 
@@ -726,7 +790,10 @@ export const getUser = async (req: Request<{ id: string }, {}, GetUserRequest>, 
   }
 };
 
-export const changePassword = async (req: Request<{}, {}, ChangePasswordRequest>, res: Response<ChangePasswordSuccessResponse | ErrorResponse>) => {
+export const changePassword = async (
+  req: Request<{}, {}, ChangePasswordRequest>,
+  res: Response<ChangePasswordSuccessResponse | ErrorResponse>
+) => {
   try {
     const body = req.body;
 
@@ -837,8 +904,17 @@ export const getAllUsers = async (
     const { limit, offset } = getPagination(+page, +size);
     const whereCondition = { deletedAt: null };
 
+    const loggedInuser = await models.Users.findByPk(+req.user.id, {
+      attributes: ["id", "clientId"],
+    });
+
     // Handle filters in one place
-    handleFilters(req, whereCondition, { userType, search, clientId });
+    handleFilters(req, whereCondition, {
+      userType,
+      search,
+      clientId,
+      loggedInuser,
+    });
 
     // Handle projectId filter if provided
     if (projectId) {
@@ -1082,7 +1158,10 @@ export const organizationList = async (
   }
 };
 
-export const generateQAReport = async (req: Request<{}, {}, {}, GenerateQAReportQuery>, res: Response<GenerateQAReportSuccessResponse | ErrorResponse>) => {
+export const generateQAReport = async (
+  req: Request<{}, {}, {}, GenerateQAReportQuery>,
+  res: Response<GenerateQAReportSuccessResponse | ErrorResponse>
+) => {
   try {
     let baseCondition: { [key: string]: any } = {};
     const { projectId, clientId } = req.query;
@@ -1272,7 +1351,7 @@ export const getAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -1312,7 +1391,10 @@ export const getAllTags = async (
   }
 };
 
-export const sendSignUpLink = async (req: Request<{}, {}, SendSignUpLinkRequest>, res: Response<SendSignUpLinkResponse | ErrorResponse>) => {
+export const sendSignUpLink = async (
+  req: Request<{}, {}, SendSignUpLinkRequest>,
+  res: Response<SendSignUpLinkResponse | ErrorResponse>
+) => {
   try {
     const { email, planType, userType, roleId, planId } = req.body;
 
@@ -1346,8 +1428,9 @@ export const sendSignUpLink = async (req: Request<{}, {}, SendSignUpLinkRequest>
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
       : encodeSignupData(email, planType);
-    const signupLink = `${process.env.FRONTED_BASE_URL
-      }/invite/${encodeURIComponent(encodedToken)}`;
+    const signupLink = `${
+      process.env.FRONTED_BASE_URL
+    }/invite/${encodeURIComponent(encodedToken)}`;
 
     let isPlanExist;
     if (finalUserType === USERTYPES.CLIENT_ADMIN) {
@@ -1627,7 +1710,10 @@ export const generate_test_structure = async (req: Request, res: Response) => {
   }
 };
 
-export const resendVerificationLink = async (req: Request<{}, {}, ResendVerificationLinkRequest>, res: Response<ResendVerificationLinkSuccessResponse | ErrorResponse>) => {
+export const resendVerificationLink = async (
+  req: Request<{}, {}, ResendVerificationLinkRequest>,
+  res: Response<ResendVerificationLinkSuccessResponse | ErrorResponse>
+) => {
   try {
     const { email } = req.body;
     let confirmationLink;
@@ -1795,7 +1881,10 @@ export const addSocketIdToUser = async (socketId: string, userId: number) => {
   }
 };
 
-export const connectJiraIntegration = async (req: Request<{}, {}, ConnectJiraIntegrationRequest>, res: Response<ConnectJiraIntegrationSuccessResponse | ErrorResponse>) => {
+export const connectJiraIntegration = async (
+  req: Request<{}, {}, ConnectJiraIntegrationRequest>,
+  res: Response<ConnectJiraIntegrationSuccessResponse | ErrorResponse>
+) => {
   try {
     const { jiraEmail, jiraBaseUrl, jiraApiToken, projectId } = req.body;
 
@@ -1865,7 +1954,10 @@ export const connectJiraIntegration = async (req: Request<{}, {}, ConnectJiraInt
   }
 };
 
-export const listJiraProjects = async (req: Request<{ id: string }, {}, ListJiraProjectsRequestBody>, res: Response<ListJiraProjectsSuccessResponse | ErrorResponse>) => {
+export const listJiraProjects = async (
+  req: Request<{ id: string }, {}, ListJiraProjectsRequestBody>,
+  res: Response<ListJiraProjectsSuccessResponse | ErrorResponse>
+) => {
   try {
     const { id } = req.params;
     const { jiraProjectId } = req.body;
@@ -1904,9 +1996,13 @@ export const listJiraProjects = async (req: Request<{ id: string }, {}, ListJira
       { where: { id: findJiraDetails.id } }
     );
     try {
-      await createJiraWebhook(findJiraDetails, `${process.env.URL}/api/v1/utils/jira-webhook`, jiraProjectId)
+      await createJiraWebhook(
+        findJiraDetails,
+        `${process.env.URL}/api/v1/utils/jira-webhook`,
+        jiraProjectId
+      );
     } catch (error) {
-      console.log("🚀 ~ createJiraWebhook:", error)
+      console.log("🚀 ~ createJiraWebhook:", error);
     }
 
     return handleSuccess(
@@ -1930,7 +2026,10 @@ export const listJiraProjects = async (req: Request<{ id: string }, {}, ListJira
   }
 };
 
-export const updateJiraIntegration = async (req: Request<{}, {}, ConnectJiraIntegrationRequest>, res: Response<UpdateJiraIntegrationSuccessResponse | ErrorResponse>) => {
+export const updateJiraIntegration = async (
+  req: Request<{}, {}, ConnectJiraIntegrationRequest>,
+  res: Response<UpdateJiraIntegrationSuccessResponse | ErrorResponse>
+) => {
   try {
     const { jiraEmail, jiraBaseUrl, jiraApiToken, projectId } = req.body;
     const userId = req.user.id;
@@ -2008,7 +2107,10 @@ export const updateJiraIntegration = async (req: Request<{}, {}, ConnectJiraInte
   }
 };
 
-export const listJiraTickets = async (req: Request<{}, {}, {}, { jiraProjectId: string, projectId: string }>, res: Response<ListJiraTicketsSuccessResponse | ErrorResponse>) => {
+export const listJiraTickets = async (
+  req: Request<{}, {}, {}, { jiraProjectId: string; projectId: string }>,
+  res: Response<ListJiraTicketsSuccessResponse | ErrorResponse>
+) => {
   try {
     const jiraProjectId = req.query.jiraProjectId;
     const projectId = req.query.projectId;
@@ -2104,7 +2206,10 @@ export const listJiraTickets = async (req: Request<{}, {}, {}, { jiraProjectId: 
   }
 };
 
-export const deleteJiraIntegration = async (req: Request<{ projectId: string }, {}, {}>, res: Response<DeleteJiraIntegrationSuccessResponse | ErrorResponse>) => {
+export const deleteJiraIntegration = async (
+  req: Request<{ projectId: string }, {}, {}>,
+  res: Response<DeleteJiraIntegrationSuccessResponse | ErrorResponse>
+) => {
   try {
     const userId = req.user.id;
     const { projectId } = req.params;
@@ -2152,7 +2257,12 @@ export const deleteJiraIntegration = async (req: Request<{ projectId: string }, 
 function handleFilters(
   req,
   whereCondition,
-  filters: { userType: string; search: string; clientId: string }
+  filters: {
+    userType: string;
+    search: string;
+    clientId: string;
+    loggedInuser: LoggedInUser;
+  }
 ) {
   let userTypeArray: string[] = [];
 
@@ -2194,6 +2304,14 @@ function handleFilters(
   ].includes(req.user.userType);
   if (isClientAdminOrAdmin) {
     whereCondition.client_id = req.user.id;
+  }
+
+  if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    whereCondition.client_id = req.user.id;
+  }
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    whereCondition.client_id = filters.loggedInuser.clientId;
   }
 
   if (
