@@ -8,23 +8,23 @@ import {
   UpdateRolePermissionRequest,
   PaginationParams,
 } from "../types/rolePermission";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "types/auth";
-import { AssignPermissionToRoleResponse, UpdateRolePermissionStatusResponse } from "interfaces/rolePermission";
+import {
+  AssignPermissionToRoleResponse,
+  UpdateRolePermissionStatusResponse,
+} from "interfaces/rolePermission";
+import { Op } from "sequelize";
 
 export const assignPermissionToRole = async (
-  req: Request<
-    {},
-    {},
-    CreateRolePermissionRequest
-  >,
+  req: Request<{}, {}, CreateRolePermissionRequest>,
   res: Response<AssignPermissionToRoleResponse | ErrorResponse>
 ) => {
   try {
     await models.RolePermissions.create({
       roleId: req.body.roleId,
-      permissionIds: req.body.permissionIds
-    })
+      permissionIds: req.body.permissionIds,
+    });
 
     return handleSuccess(
       res,
@@ -76,7 +76,7 @@ export const getRolePermissions = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -200,7 +200,6 @@ export const updateRolePermissionStatus = async (
       }
     );
 
-
     return handleSuccess(
       res,
       CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_UPDATE_SUCCESS,
@@ -301,6 +300,72 @@ export const getRolePermissionByRoleId = async (
       {},
       _statuscode.SERVER_ERROR,
       "Delete RolePermission"
+    );
+  }
+};
+
+export const getRolePermission = async (req: Request, res: Response) => {
+  try {
+    if (req.user.userType == USERTYPES.SUPER_ADMIN) {
+      return handleSuccess(
+        res,
+        "Permissions by role id success",
+        {},
+        {},
+        _statuscode.SUCCESS,
+        ""
+      );
+    }
+
+    const rolePermissions = await models.RolePermissions.findOne({
+      where: { roleId: +req.user.roleId, deletedAt: null },
+      attributes: {
+        exclude: ["updatedAt", "deletedAt", "createdAt"],
+      },
+    });
+
+    if (!rolePermissions) {
+      return handleError(
+        res,
+        "No role permissions found",
+        {},
+        {},
+        404,
+        "Not Found"
+      );
+    }
+
+    const permissions = await models.Permissions.findAll({
+      where: {
+        id: {
+          [Op.in]: rolePermissions.permissionIds,
+        },
+      },
+      attributes: ["id", "displayName", "routeName", "subModuleName"],
+    });
+
+    const role = await models.Roles.findOne({
+      where: { id: +req.user.roleId },
+      attributes: ["id", "name", "slug"],
+    });
+
+    handleSuccess(
+      res,
+      "Permissions by role id success",
+      { permissions, role },
+      {},
+      _statuscode.SUCCESS,
+      ""
+    );
+  } catch (err: unknown) {
+    console.error("Error Get Role Permission By Role Id:", err);
+    handleError(
+      res,
+      CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_BY_ID_SUCCESS,
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      ""
     );
   }
 };

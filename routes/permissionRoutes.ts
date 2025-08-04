@@ -12,7 +12,7 @@ import {
   updatePermissionSchema,
 } from "../validators/index";
 import { validateRequest } from "../middlewares/validationMiddleware";
-import { getRolePermissionByRoleId } from "../controller/rolePermissionController";
+import { getRolePermission, getRolePermissionByRoleId } from "../controller/rolePermissionController";
 
 const router = Router();
 
@@ -47,5 +47,7 @@ router.get(
   authenticate(),
   getRolePermissionByRoleId
 );
+
+router.get("/getRolePermission/me", authenticate(), getRolePermission);
 
 export default router;

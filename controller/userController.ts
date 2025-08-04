@@ -458,17 +458,35 @@ function buildResponse(user: any, canEditClientInfo: boolean) {
  * @param req Request object with user ID in params
  * @param res Response object
  */
-export const deleteUser = async (req: Request<{ id: string }, {}, DeleteUserRequest>, res: Response<DeleteUserResponse | ErrorResponse>) => {
+export const deleteUser = async (
+  req: Request<{ id: string }, {}, DeleteUserRequest>,
+  res: Response<DeleteUserResponse | ErrorResponse>
+) => {
   try {
     const { id } = req.params;
     const ioRoot = req.app.locals.io;
     const ioNs = ioRoot.of(SOCKET_NAMESPACE);
 
-    const whereCondition: any = {
-      id,
-      deletedAt: null,
-      clientId: req.user.id,
-    };
+    const loggedInUser = await models.Users.findOne({
+      where: {
+        id: +req.user.id,
+      },
+    });
+
+    let whereCondition;
+
+    if (loggedInUser.userType === USERTYPES.SUPER_ADMIN) {
+      whereCondition = {
+        id,
+        deletedAt: null,
+      };
+    } else if (loggedInUser.userType === USERTYPES.CLIENT_ADMIN) {
+      whereCondition = {
+        id,
+        deletedAt: null,
+        clientId: req.user.id,
+      };
+    }
 
     const user = await models.Users.findOne({ where: whereCondition });
 
@@ -483,12 +501,6 @@ export const deleteUser = async (req: Request<{ id: string }, {}, DeleteUserRequ
       );
     }
 
-    const loggedInUser = await models.Users.findOne({
-      where: {
-        id: req.user.id,
-      },
-    });
-
     if (user.userType === USERTYPES.CLIENT_ADMIN) {
       const usersToDelete = await models.Users.findAll({
         where: {
@@ -502,6 +514,16 @@ export const deleteUser = async (req: Request<{ id: string }, {}, DeleteUserRequ
         {
           where: {
             clientId: id,
+            deletedAt: null,
+          },
+        }
+      );
+
+      await models.Projects.update(
+        { deletedAt: new Date() },
+        {
+          where: {
+            createdBy: +id,
             deletedAt: null,
           },
         }
