@@ -15,12 +15,12 @@ export interface DefectmangementAttributes {
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date | null;
+  indexing?: number | null;
 }
 
 export class DefectmangementModel
   extends Model<DefectmangementAttributes>
-  implements DefectmangementAttributes
-{
+  implements DefectmangementAttributes {
   public id!: number;
   public title: string;
   public status: "New" | "In-progress" | "Retest" | "Closed" | "Fixed";
@@ -35,6 +35,7 @@ export class DefectmangementModel
   public readonly createdAt!: Date;
   public readonly updatedAt!: Date;
   public deletedAt!: Date | null;
+  public indexing!: number | null;
 }
 
 export interface CreateApiRequestResponse {

@@ -62,6 +62,9 @@ export const globalDefectValidationSchema = {
     "string.base": "Environment must be a string",
     "string.max": "Environment should be at most 255 characters",
   }),
+  indexing: Joi.number().optional().allow(null).messages({
+    "number.base": "Indexing must be a number",
+  }),
 };
 
 // Create Defect Schema
@@ -84,8 +87,6 @@ export const updateDefectSchema = Joi.object({
   severity: globalDefectValidationSchema.severity.optional(),
   priority: globalDefectValidationSchema.priority.optional(),
   projectId: globalDefectValidationSchema.projectId.optional(),
-  assignUser: globalDefectValidationSchema.assignUser.optional(),
-  environment: globalDefectValidationSchema.environment.optional(),
 })
   .min(1)
   .messages({

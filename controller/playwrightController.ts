@@ -1,11 +1,15 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { AUTH } from "../utils/constant";
-import { _statuscode } from "../utils/helper";
-import { exec } from "child_process";
+import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
+import { exec, execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { promisify } from "util";
+import models from "../models/index";
+import { getPagination, getPaginationData } from "../utils/pagination";
+import { sendUIAutomationTestResult } from "./../services/emailService";
+import archiver from "archiver";
 
 const execAsync = promisify(exec);
 
@@ -81,8 +85,11 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     }
 
     // Create playwright.config.ts file
-    const sourceConfig = path.resolve(__dirname, `../playwright/playwright.config.ts`);
-    const targetConfig = path.resolve(folder, `playwright.config.ts`);
+    const sourceConfig = path.resolve(
+      __dirname,
+      `../playwright/playwright.config.js`
+    );
+    const targetConfig = path.resolve(folder, `playwright.config.js`);
 
     fs.copyFileSync(sourceConfig, targetConfig);
 
@@ -94,6 +101,33 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
 
     fs.writeFileSync(specFilePath, specContent.trim());
 
+    const created = await models.PlaywrightScript.create({
+      projectId: atob(body.projectId),
+      createdBy: +req.user.id,
+      fileName: specFileName,
+      filePath: specFilePath,
+      isDeleted: false,
+      language: body.language,
+      script: body.content,
+      title: body.test_name,
+      urlLink: body.page_url,
+    });
+
+    if (body.test_steps && body.test_steps.length > 0) {
+      const fullData = [];
+      for (let index = 0; index < body.test_steps.length; index++) {
+        const element = body.test_steps[index];
+        fullData.push({
+          playwrightScriptId: created.id,
+          action: element.action,
+          selector: element.selector,
+          assertOption: element?.text,
+          isDeleted: false,
+        });
+      }
+
+      await models.PlaywrightScriptTest.bulkCreate(fullData);
+    }
 
     return handleSuccess(
       res,
@@ -114,5 +148,279 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       _statuscode.SERVER_ERROR,
       "Create Role"
     );
+  }
+};
+
+export const getPlaywrightCreationHistory = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const { page, size, search, sortby, sortorder, projectId } = req.query;
+    const { limit, offset } = getPagination(+page, +size);
+
+    let whereCondition: { [key: string]: any } = {
+      deletedAt: null,
+      createdBy: req.user.id,
+    };
+
+    if (projectId) {
+      whereCondition = {
+        ...whereCondition,
+        projectId: atob(projectId as any),
+      };
+    }
+
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchValue = createSearchCondition(search.trim(), [
+        "title",
+        "urlLink"
+      ]);
+      whereCondition = {
+        ...whereCondition,
+        ...searchValue,
+      };
+    }
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder | null =
+      typeof sortorder === "string" &&
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : null;
+
+    let orderby: any = [["createdAt", SortOrder.DESC]];
+
+    if (sortByString && sortOrderString) {
+      orderby = [[sortByString, sortOrderString]];
+    }
+
+    const createHistory = await models.PlaywrightScript.findAndCountAll({
+      where: whereCondition,
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    return handleSuccess(
+      res,
+      "PLAYWRIGHT_REPORT_SUCCESS",
+      getPaginationData({ ...createHistory }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      ""
+    );
+  } catch (error) {
+    console.log("error in creating playwright history ", error);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Getting playwright history"
+    );
+  }
+};
+
+export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id;
+
+    const playwrightData = await models.PlaywrightScript.findOne({
+      where: {
+        id: id,
+        deletedAt: null,
+      },
+      include: [
+        {
+          model: models.PlaywrightScriptTest,
+          as: "test_data",
+        },
+        {
+          model: models.Users,
+          as: "created_user",
+        },
+        {
+          model: models.Projects,
+          as: "project_details",
+        },
+      ],
+    });
+    return handleSuccess(
+      res,
+      "PLAYWRIGHT_REPORT_SUCCESS",
+      playwrightData,
+      {},
+      _statuscode.SUCCESS,
+      ""
+    );
+  } catch (error) {
+    console.log("error in creating playwright history ", error);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Getting playwright history"
+    );
+  }
+};
+
+export const deletePlaywrightHistoryById = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const id = req.params.id;
+
+    const playwrightData = await models.PlaywrightScript.findOne({
+      where: {
+        id: id,
+        deletedAt: null,
+      },
+    });
+
+    if (!playwrightData) {
+      return handleError(
+        res,
+        "Playwright Data not found",
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Deleting playwright history",
+        {}
+      );
+    }
+
+    await models.PlaywrightScript.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    );
+
+    await models.PlaywrightScriptTest.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          playwrightScriptId: id,
+        },
+      }
+    );
+
+    handleSuccess(
+      res,
+      "Playwright Deleted Success",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Deleting playwright history"
+    );
+  } catch (error) {
+    console.log("error in deleting playwright history ", error);
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Deleting playwright history"
+    );
+  }
+};
+
+export const zipPlaywrightReport = async (reportDir: string, outputZipPath: string): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    const output = fs.createWriteStream(outputZipPath);
+    const archive = archiver("zip", { zlib: { level: 9 } });
+
+    output.on("close", () => {
+      console.log(`✅ Zipped report: ${outputZipPath} (${archive.pointer()} bytes)`);
+      resolve();
+    });
+
+    archive.on("error", (err) => reject(err));
+
+    archive.pipe(output);
+    archive.directory(reportDir, false); // include all files in root
+    archive.finalize();
+  });
+};
+
+
+export const runPlaywright = async (req: Request, res: Response) => {
+  const id = req.params.id;
+  const historyIds = req.body.ids;
+  const email = req.user.email;
+  const rootPath = process.cwd();
+  const testFolder = path.join(rootPath, "dist", "playwright", id);
+  console.log("🚀 ~ runPlaywright ~ testFolder:", testFolder)
+  const testFolderdir = path.join(rootPath, "dist", "playwright");
+
+
+  try {
+    const command1 = 'npm install';
+    console.log("🚀 ~ runPlaywright ~ command1:", command1);
+    const { stdout: installOut } = await execAsync(command1, { cwd: testFolderdir });
+    console.log("🚀 ~ npm install output:", installOut);
+
+    handleSuccess(
+      res,
+      "PLAYWRIGHT_REPORT_SUCCESS",
+      { output: "" },
+      {},
+      _statuscode.SUCCESS,
+      ""
+    );
+    let fileArgs = "";
+    if (Array.isArray(historyIds) && historyIds.length > 0) {
+      const scripts = await models.PlaywrightScript.findAll({
+        where: { id: historyIds },
+        raw: true,
+      });
+
+      const filePaths = scripts
+        .map(script => script.fileName?.trim())
+        .filter(name => !!name)
+        .map(name => `tests/${name}`);
+
+      if (filePaths.length > 0) {
+        fileArgs = filePaths.join(" ");
+      }
+    }
+    const testCommand = `npx playwright test ${fileArgs}`;
+    console.log("▶️ Running:", testCommand);
+    try {
+      const { stdout: testOutput } = await execAsync(testCommand, { cwd: testFolder });
+      console.log("✅ Test output:\n", testOutput);
+    } catch (err: any) {
+      console.error("❌ Test run error:", err.message);
+    }
+
+    const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
+    const zipPath = path.join(testFolder, "report.zip");
+    await zipPlaywrightReport(reportDir, zipPath);
+
+    const newUser = await models.Users.findOne({
+      where: { email, deletedAt: null },
+    });
+
+    const userEmail = await sendUIAutomationTestResult(newUser, `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`, zipPath);
+    console.log("🚀 ~ runPlaywright ~ userEmail:", userEmail);
+
+    return true;
+  } catch (error: any) {
+    console.error("Error running commands:", error);
+    return res.status(500).json({ error: error.stderr || error.message });
   }
 };
