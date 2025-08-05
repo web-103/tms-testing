@@ -1,3 +1,6 @@
+import dotenv from "dotenv";
+
+dotenv.config();
 export const CONSTANT = {
   letters: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   INTERNAL_SERVER_ERROR: "Internal server error.",
