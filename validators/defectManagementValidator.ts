@@ -15,7 +15,7 @@ export const globalDefectValidationSchema = {
   }),
 
   status: Joi.string()
-    .valid("New", "In-progress", "Closed", "Retest")
+    .valid("New", "In-progress", "Closed", "Retest", "Fixed")
     .required()
     .messages({
       "any.only": "Status must be one of: New, In-progress, Closed, Retest",
@@ -41,8 +41,26 @@ export const globalDefectValidationSchema = {
     "any.required": "Project ID is required",
   }),
 
-  assigneeId: Joi.number().optional().allow(null).messages({
-    "number.base": "Assignee ID must be a number",
+  assignUser: Joi.array()
+    .items(
+      Joi.number().integer().messages({
+        "number.base": "Each assigned user must be a number",
+        "number.integer": "Each assigned user must be an integer",
+      })
+    )
+    .optional()
+    .messages({
+      "array.base": "Assign User must be an array of user IDs",
+    }),
+
+  defectIdentifier: Joi.string().trim().max(255).optional().messages({
+    "string.base": "Defect Identifier must be a string",
+    "string.max": "Defect Identifier should be at most 255 characters",
+  }),
+
+  environment: Joi.string().trim().max(255).optional().messages({
+    "string.base": "Environment must be a string",
+    "string.max": "Environment should be at most 255 characters",
   }),
 };
 
@@ -54,7 +72,8 @@ export const createDefectSchema = Joi.object({
   severity: globalDefectValidationSchema.severity,
   priority: globalDefectValidationSchema.priority,
   projectId: globalDefectValidationSchema.projectId,
-  assigneeId: globalDefectValidationSchema.assigneeId,
+  assignUser: globalDefectValidationSchema.assignUser.optional(),
+  environment: globalDefectValidationSchema.environment.optional(),
 });
 
 // Update Defect Schema – all fields optional, but at least one required
@@ -65,7 +84,8 @@ export const updateDefectSchema = Joi.object({
   severity: globalDefectValidationSchema.severity.optional(),
   priority: globalDefectValidationSchema.priority.optional(),
   projectId: globalDefectValidationSchema.projectId.optional(),
-  assigneeId: globalDefectValidationSchema.assigneeId.optional(),
+  assignUser: globalDefectValidationSchema.assignUser.optional(),
+  environment: globalDefectValidationSchema.environment.optional(),
 })
   .min(1)
   .messages({

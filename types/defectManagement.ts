@@ -5,23 +5,27 @@ export interface CreateDefectRequest {
   status: "Open" | "In Progress" | "Resolved" | "Closed";
   priority: "Low" | "Medium" | "High";
   projectId: number;
-  assigneeId?: number;
+  assignUser?: number[];
+  defectIdentifier?: string;
+  environment?: string;
 }
 
 export interface UpdateDefectRequest {
   title?: string;
   description?: string;
   severity?: "Low" | "Medium" | "High" | "Critical";
-  status?: "Open" | "In Progress" | "Resolved" | "Closed";
+  status?: "Open" | "In Progress" | "Resolved" | "Closed" | "Fixed";
   priority?: "Low" | "Medium" | "High";
-  assigneeId?: number;
+  assignUser?: number[];
+  defectIdentifier?: string;
+  environment?: string;
 }
 
 export interface ListDefectQuery {
   page?: number;
   size?: number;
   severity?: "Low" | "Medium" | "High" | "Critical";
-  status?: "Open" | "In Progress" | "Resolved" | "Closed";
+  status?: "Open" | "In Progress" | "Resolved" | "Closed" | "Fixed";
   search?: string;
   sortby?: string;
   sortorder?: "ASC" | "DESC";

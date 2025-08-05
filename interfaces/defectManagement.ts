@@ -3,12 +3,14 @@ import { Model } from "sequelize";
 export interface DefectmangementAttributes {
   id?: number;
   title: string;
-  status: "New" | "In-progress" | "Retest" | "Closed";
+  status: "New" | "In-progress" | "Retest" | "Closed" | "Fixed";
   description: string;
   severity?: "Minor" | "Major" | "Critical";
   priority?: "Low" | "Medium" | "High";
   projectId: number;
-  assigneeId: number;
+  environment: string;
+  defectIdentifier: string;
+  assignUser: number[];
   reportedBy: number;
   createdAt?: Date;
   updatedAt?: Date;
@@ -21,12 +23,14 @@ export class DefectmangementModel
 {
   public id!: number;
   public title: string;
-  public status: "New" | "In-progress" | "Retest" | "Closed";
+  public status: "New" | "In-progress" | "Retest" | "Closed" | "Fixed";
   public description: string;
   public severity?: "Minor" | "Major" | "Critical";
   public priority?: "Low" | "Medium" | "High";
   public projectId: number;
-  public assigneeId: number;
+  public environment: string;
+  public defectIdentifier: string;
+  public assignUser: number[];
   public reportedBy: number;
   public readonly createdAt!: Date;
   public readonly updatedAt!: Date;
@@ -46,7 +50,9 @@ export interface Defect {
   title: string;
   description: string;
   severity: "Low" | "Medium" | "High" | "Critical";
-  status: "Open" | "In Progress" | "Resolved" | "Closed";
+  status: "Open" | "In Progress" | "Resolved" | "Closed" | "Fixed";
+  enviornment: string
+  defectIdentifier: string
   createdAt: string;
   updatedAt: string;
 }

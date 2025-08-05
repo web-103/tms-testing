@@ -37,7 +37,8 @@ export const createDefect = async (
       severity,
       priority,
       projectId,
-      assigneeId,
+      assignUser,
+      environment,
     } = req.body;
 
     const project = await models.Projects.findOne({
@@ -57,22 +58,56 @@ export const createDefect = async (
         "Create Defect"
       );
     }
-    const existingUser = await models.Users.findOne({
-      where: {
-        id: assigneeId,
-        deletedAt: null,
-      },
+
+    if (Array.isArray(assignUser)) {
+      const users = await models.Users.findAll({
+        where: {
+          id: assignUser,
+          deletedAt: null,
+        },
+      });
+
+      if (users.length !== assignUser.length) {
+        return handleError(
+          res,
+          CONSTANT.USER.USER_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Create Defect"
+        );
+      }
+    }
+
+    const initials = project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
+
+    let paddedInitials = initials;
+    if (paddedInitials.length < 3) {
+      const nameNoSpaces = project.name.replace(/\s+/g, "").toUpperCase();
+      paddedInitials = (
+        paddedInitials + nameNoSpaces.slice(initials.length)
+      ).slice(0, 3);
+    }
+
+    const lastDefect = await models.DefectManagement.findOne({
+      where: { projectId, deletedAt: null },
+      order: [["createdAt", "DESC"]],
+      attributes: ["defectIdentifier"],
     });
 
-    if (!existingUser) {
-      return handleError(
-        res,
-        CONSTANT.USER.USER_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Create Defect"
-      );
+    let finalDefectIdentifier: string;
+    if (!lastDefect || !lastDefect.defectIdentifier) {
+      finalDefectIdentifier = `DEF-${paddedInitials}-001`;
+    } else {
+      const parts = lastDefect.defectIdentifier.split("-");
+      const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
+      const nextNumber = lastNumber + 1;
+      const paddedNumber = String(nextNumber).padStart(3, "0");
+      finalDefectIdentifier = `DEF-${paddedInitials}-${paddedNumber}`;
     }
 
     const defect = await models.DefectManagement.create({
@@ -82,8 +117,10 @@ export const createDefect = async (
       severity,
       priority,
       projectId,
-      assigneeId,
+      assignUser,
       reportedBy: userId,
+      defectIdentifier: finalDefectIdentifier,
+      environment,
     });
 
     return handleSuccess(
@@ -131,7 +168,6 @@ export const listAllDefects = async (
 
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
-
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
       (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
@@ -167,10 +203,43 @@ export const listAllDefects = async (
       distinct: true,
     });
 
+    const userIds = new Set<number>();
+    defects.rows.forEach((defect) => {
+      if (Array.isArray(defect.assignUser)) {
+        defect.assignUser.forEach((id: number) => userIds.add(id));
+      }
+    });
+
+    const assignees = await models.Users.findAll({
+      where: {
+        id: [...userIds],
+      },
+      attributes: [
+        "id",
+        "first_name",
+        "last_name",
+        "unique_identifier",
+        "email",
+      ],
+    });
+
+    const assigneeMap = new Map<string, any>();
+    assignees.forEach((user) => assigneeMap.set(String(user.id), user));
+
+    const enrichedDefects = defects.rows.map((defect) => {
+      const assignees = (defect.assignUser || []).map(
+        (userId: number) => assigneeMap.get(String(userId)) || null
+      );
+      return {
+        ...defect.toJSON(),
+        assignUserDetails: assignees,
+      };
+    });
+
     return handleSuccess(
       res,
       CONSTANT.DEFECT.DEFECT_FETCH_SUCCESS,
-      getPaginationData(defects, +page, limit),
+      getPaginationData({ ...defects, rows: enrichedDefects }, +page, limit),
       {},
       _statuscode.SUCCESS,
       "List Defects"
