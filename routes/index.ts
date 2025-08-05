@@ -18,6 +18,7 @@ import utilityRoutes from "./utilityRoutes";
 import playwrightRoutes from "./playwrightRoute";
 import cicdroutes from "./cicdRoutes";
 import defectManagementRoutes from "./defectManagementRoutes";
+import wikiPageRoutes from "./wikiPagesRoutes";
 
 const router: Router = express.Router();
 
@@ -40,5 +41,6 @@ router.use("/utils", utilityRoutes);
 router.use("/playwright", playwrightRoutes);
 router.use("/cicd", cicdroutes);
 router.use("/defect", defectManagementRoutes);
+router.use("/wiki-page", wikiPageRoutes);
 
 export default router;

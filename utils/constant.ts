@@ -226,6 +226,18 @@ export const CONSTANT = {
     DEFECT_STATUS_SUCCESS: "Defect statuses fetched successfully",
     DEFECT_SEVERITY_SUCCESS: "Defect severities fetched successfully",
   },
+  WIKI: {
+    WIKI_FETCH_SUCCESS: "Wiki pages fetched successfully.",
+    WIKI_FETCH_BY_ID_SUCCESS: "Wiki page fetched successfully.",
+    WIKI_FETCH_FAILED: "Failed to fetch wiki pages.",
+    WIKI_NOT_FOUND: "Wiki page not found.",
+    WIKI_DELETE_SUCCESS: "Wiki page deleted successfully.",
+    WIKI_DELETE_FAILED: "Failed to delete wiki page.",
+    WIKI_ALREADY_EXISTS: "A wiki page with that title already exists.",
+    WIKI_CREATION_SUCCESS: "Wiki page created successfully.",
+    WIKI_UPDATE_SUCCESS: "Wiki page updated successfully.",
+    WIKI_CREATION_FAILED: "Wiki page creation failed.",
+  },
 };
 
 export const USERTYPES = {

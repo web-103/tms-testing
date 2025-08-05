@@ -30,6 +30,7 @@ import DefectmangementModel from "./defectManagement";
 import DefectPriorityModel from "./defectPriority";
 import DefectStatusModel from "./defectStatus";
 import DefectSeverityModel from "./defectSeverity";
+import WikiPageModel from "./wikipage";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -92,6 +93,7 @@ const DB: any = {
   Settings: SettingsModel(sequelize),
   CollectionEnvironment: collectionEnvironment(sequelize),
   DefectManagement: DefectmangementModel(sequelize),
+  WikiPages: WikiPageModel(sequelize),
   DefectPriority: DefectPriorityModel(sequelize),
   DefectSeverity: DefectSeverityModel(sequelize),
   DefectStatus: DefectStatusModel(sequelize),
