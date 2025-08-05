@@ -101,7 +101,6 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
 
     fs.writeFileSync(specFilePath, specContent.trim());
 
-    console.log("hihjijiljljlk ", body);
     const created = await models.PlaywrightScript.create({
       projectId: atob(body.projectId),
       createdBy: +req.user.id,
