@@ -1,0 +1,90 @@
+import { PlaywrightScriptModel } from "../interfaces/playwrightScript";
+import { DataTypes, Sequelize } from "sequelize";
+
+export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
+  PlaywrightScriptModel.init(
+    {
+      id: {
+        type: DataTypes.BIGINT,
+        autoIncrement: true,
+        primaryKey: true,
+      },
+      createdBy: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "created_by",
+        defaultValue: false,
+      },
+      fileName: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        field: "file_name",
+        defaultValue: null,
+      },
+      filePath: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        defaultValue: null,
+        field: "file_path",
+      },
+      isDeleted: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: false,
+        field: "is_deleted",
+      },
+      language: {
+        type: DataTypes.ENUM("JavaScript", "Python"),
+        allowNull: true,
+        field: "language",
+        defaultValue: "Javascript",
+      },
+      projectId: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "project_id",
+        defaultValue: false,
+      },
+      script: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        defaultValue: null,
+      },
+      title: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+        defaultValue: null,
+      },
+      urlLink: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        defaultValue: null,
+        field: "url_link",
+      },
+      createdAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        field: "created_at",
+      },
+      updatedAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        field: "updated_at",
+      },
+      deletedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        field: "deleted_at",
+      },
+    },
+    {
+      sequelize,
+      tableName: "playwright_script",
+      timestamps: false,
+    }
+  );
+
+  return PlaywrightScriptModel;
+}

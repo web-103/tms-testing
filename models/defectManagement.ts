@@ -73,7 +73,12 @@ export default function (sequelize: Sequelize): typeof DefectmangementModel {
                 type: DataTypes.DATE,
                 allowNull: true,
                 field: 'deleted_at',
-            }
+            },
+            indexing: {
+                type: DataTypes.BIGINT,
+                allowNull: false,
+                defaultValue: 0,
+            },
         }, {
         sequelize,
         tableName: 'defect_management',

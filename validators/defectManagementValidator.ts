@@ -44,6 +44,9 @@ export const globalDefectValidationSchema = {
   assigneeId: Joi.number().optional().allow(null).messages({
     "number.base": "Assignee ID must be a number",
   }),
+  indexing: Joi.number().optional().allow(null).messages({
+    "number.base": "Indexing must be a number",
+  }),
 };
 
 // Create Defect Schema
@@ -55,6 +58,7 @@ export const createDefectSchema = Joi.object({
   priority: globalDefectValidationSchema.priority,
   projectId: globalDefectValidationSchema.projectId,
   assigneeId: globalDefectValidationSchema.assigneeId,
+  indexing: globalDefectValidationSchema.assigneeId
 });
 
 // Update Defect Schema – all fields optional, but at least one required
@@ -66,6 +70,7 @@ export const updateDefectSchema = Joi.object({
   priority: globalDefectValidationSchema.priority.optional(),
   projectId: globalDefectValidationSchema.projectId.optional(),
   assigneeId: globalDefectValidationSchema.assigneeId.optional(),
+  indexing: globalDefectValidationSchema.assigneeId.optional(),
 })
   .min(1)
   .messages({
