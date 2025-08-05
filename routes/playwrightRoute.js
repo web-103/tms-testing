@@ -6,6 +6,7 @@ import {
   deletePlaywrightHistoryById,
   getPlaywrightCreationHistory,
   getPlaywrightHistoryById,
+  runPlaywright,
 } from "../controller/playwrightController";
 
 const router = Router();
@@ -28,5 +29,7 @@ router.delete(
   authenticate(),
   deletePlaywrightHistoryById
 );
+
+router.post("/run-tests/:id", authenticate(), runPlaywright);
 
 export default router;
