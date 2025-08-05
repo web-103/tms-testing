@@ -370,13 +370,11 @@ export const runPlaywright = async (req: Request, res: Response) => {
 
 
   try {
-    // First command: Run in root directory
     const command1 = 'npm install';
     console.log("🚀 ~ runPlaywright ~ command1:", command1);
-    const stdout1 = execSync(command1, { cwd: testFolderdir, encoding: 'utf8' });
-    console.log("🚀 ~ runPlaywright ~ command1 output:", stdout1);
+    const { stdout: installOut } = await execAsync(command1, { cwd: testFolderdir });
+    console.log("🚀 ~ npm install output:", installOut);
 
-    // Second command: Run in testFolder
     handleSuccess(
       res,
       "PLAYWRIGHT_REPORT_SUCCESS",
@@ -404,13 +402,12 @@ export const runPlaywright = async (req: Request, res: Response) => {
     const testCommand = `npx playwright test ${fileArgs}`;
     console.log("▶️ Running:", testCommand);
     try {
-      const output = execSync(testCommand, { cwd: testFolder, encoding: 'utf8' });
-      console.log("✅ Test output:\n", output);
+      const { stdout: testOutput } = await execAsync(testCommand, { cwd: testFolder });
+      console.log("✅ Test output:\n", testOutput);
     } catch (err: any) {
       console.error("❌ Test run error:", err.message);
     }
 
-    // Step 4: Zip the report
     const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
     const zipPath = path.join(testFolder, "report.zip");
     await zipPlaywrightReport(reportDir, zipPath);
@@ -420,9 +417,9 @@ export const runPlaywright = async (req: Request, res: Response) => {
     });
 
     const userEmail = await sendUIAutomationTestResult(newUser, `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`, zipPath);
-    console.log("🚀 ~ runPlaywright ~ userEmail:", userEmail)
-    // Send success response
-    return true
+    console.log("🚀 ~ runPlaywright ~ userEmail:", userEmail);
+
+    return true;
   } catch (error: any) {
     console.error("Error running commands:", error);
     return res.status(500).json({ error: error.stderr || error.message });
