@@ -96,7 +96,24 @@ export const listAllTags = async (
     });
 
     if (req.user.userType === USERTYPES.ADMIN) {
-      whereCondition.createdBy = `${loggedInuser.clientId}`;
+      whereCondition.createdBy = {
+        [Op.in]: [+loggedInuser.clientId, +req.user.id],
+      };
+    } else if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      const adminUsers = await models.Users.findAll({
+        where: {
+          clientId: req.user.id,
+          deletedAt: null,
+          userType: USERTYPES.ADMIN,
+        },
+        attributes: ["id"],
+      });
+
+      const adminUserIds = adminUsers.map((user) => user.id);
+
+      whereCondition.createdBy = {
+        [Op.in]: [req.user.id, ...adminUserIds],
+      };
     }
 
     if (typeof search === "string" && search.trim() !== "") {
@@ -158,7 +175,7 @@ export const getTagById = async (
     const { id } = req.params;
 
     const tag = await models.Tags.findOne({
-      where: { id: +id, deletedAt: null, createdBy: +req.user.id },
+      where: { id: +id, deletedAt: null },
       attributes: { exclude: ["updatedAt", "deletedAt"] },
     });
 
@@ -208,7 +225,7 @@ export const updateTag = async (
     const updateData = req.body;
 
     const existingTag = await models.Tags.findOne({
-      where: { id, deletedAt: null, createdBy: userId },
+      where: { id, deletedAt: null },
     });
 
     if (!existingTag) {
@@ -223,7 +240,7 @@ export const updateTag = async (
     }
 
     const [affectedCount, [updatedTag]] = await models.Tags.update(updateData, {
-      where: { id, deletedAt: null, createdBy: userId },
+      where: { id, deletedAt: null },
       returning: true,
     });
 

@@ -182,6 +182,70 @@ export const getRolePermissionById = async (
   }
 };
 
+const handleRolePermission = async (roleId: string) => {
+  const clientAdmins = await models.Users.findAll({
+    where: {
+      roleId,
+      deletedAt: null,
+      userType: USERTYPES.CLIENT_ADMIN,
+    },
+  });
+
+  for (const clientAdmin of clientAdmins) {
+    const clientAdminPermissionsEntry = await models.RolePermissions.findOne({
+      where: {
+        roleId: clientAdmin.roleId,
+        deletedAt: null,
+      },
+    });
+
+    if (!clientAdminPermissionsEntry) continue;
+
+    const clientAdminPermissions = clientAdminPermissionsEntry.permissionIds;
+
+    const adminUsers = await models.Users.findAll({
+      where: {
+        clientId: clientAdmin.id,
+        deletedAt: null,
+        userType: USERTYPES.ADMIN,
+      },
+    });
+
+    for (const adminUser of adminUsers) {
+      const adminPermissionEntry = await models.RolePermissions.findOne({
+        where: {
+          roleId: adminUser.roleId,
+          deletedAt: null,
+        },
+      });
+
+      if (!adminPermissionEntry) continue;
+
+      const adminPermissions = adminPermissionEntry.permissionIds;
+
+      const filteredPermissions = adminPermissions.filter((perm: number) =>
+        clientAdminPermissions.includes(perm)
+      );
+
+      if (filteredPermissions.length !== adminPermissions.length) {
+        await models.RolePermissions.update(
+          { permissionIds: filteredPermissions },
+          {
+            where: {
+              roleId: adminUser.roleId,
+            },
+          }
+        );
+
+        console.log(
+          `Updated permissions for adminUser ${adminUser.email}:`,
+          filteredPermissions
+        );
+      }
+    }
+  }
+};
+
 export const updateRolePermissionStatus = async (
   req: Request<{ roleId: string }, {}, UpdateRolePermissionRequest>,
   res: Response<UpdateRolePermissionStatusResponse | ErrorResponse>
@@ -199,6 +263,8 @@ export const updateRolePermissionStatus = async (
         },
       }
     );
+
+    await handleRolePermission(roleId);
 
     return handleSuccess(
       res,
