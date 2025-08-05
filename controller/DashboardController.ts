@@ -35,6 +35,13 @@ export const getDashboardCounts = async (req: Request, res: Response<GetDashboar
       case "client_admin":
         dashboardData = await getClientAdminDashboard(req.user.id);
         break;
+
+      case "admin":
+        const loggedInuser = await models.Users.findByPk(+req.user.id, {
+          attributes: ["id", "clientId"],
+        });
+        dashboardData = await getClientAdminDashboard(loggedInuser.clientId);
+        break;
     }
 
     return handleSuccess(
@@ -102,7 +109,7 @@ async function getClientAdminDashboard(userId) {
 }
 
 export const getDashboardProjectCounts = async (
-  req: Request<{id:string},{},{}>,
+  req: Request<{ id: string }, {}, {}>,
   res: Response<GetDashboardProjectCountsResponse | ErrorResponse>
 ) => {
   const projectId = req.params.id;
@@ -111,11 +118,27 @@ export const getDashboardProjectCounts = async (
     deletedAt: null,
   };
 
+  let userId;
+
+  if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    userId = req.user.id;
+  } else if (req.user.userType === USERTYPES.ADMIN) {
+    const loggedInuser = await models.Users.findByPk(+req.user.id, {
+      attributes: ["id", "clientId"],
+    });
+
+    if (req.user.userType === USERTYPES.ADMIN) {
+      userId = loggedInuser.clientId;
+    }
+  } else {
+    userId = req.user.id;
+  }
+
   const projectWhereCondition = { ...baseProjectCondition };
   const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
 
   if (!isSuperAdmin) {
-    const projectAccessCondition = await commonProjectQuery(req.user.id);
+    const projectAccessCondition = await commonProjectQuery(userId);
     Object.assign(projectWhereCondition, projectAccessCondition);
   }
 
@@ -140,12 +163,15 @@ export const getDashboardProjectCounts = async (
 
     let totalQAUsersCount = 0;
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    if (
+      req.user.userType === USERTYPES.CLIENT_ADMIN ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
       const project = await models.Projects.findOne({
         where: {
           deletedAt: null,
           id: projectId,
-          createdBy: req.user.id,
+          createdBy: userId,
         },
         attributes: ["assignUser"],
       });

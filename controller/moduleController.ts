@@ -5,7 +5,17 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
-import { ModuleRequest, UpdateModuleRequest, ListModuleResponse, CreateModuleResponse, ListModuleDropdownRequestQuery, ListModuleDropdownResponse, UpdateModuleResponse, DeleteModuleSuccessResponse, GetModuleByIdResponse} from "../types/module";
+import {
+  ModuleRequest,
+  UpdateModuleRequest,
+  ListModuleResponse,
+  CreateModuleResponse,
+  ListModuleDropdownRequestQuery,
+  ListModuleDropdownResponse,
+  UpdateModuleResponse,
+  DeleteModuleSuccessResponse,
+  GetModuleByIdResponse,
+} from "../types/module";
 import {
   createSearchCondition,
   generateOrderBy,
@@ -41,7 +51,7 @@ export const createModule = async (
         PROJECT.PROJECT_NOT_FOUND
       );
     }
-    
+
     const projectCount = await models.Modules.findAndCountAll({
       where: {
         projectId: +projectId,
@@ -160,7 +170,17 @@ export const listModule = async (
       };
     }
 
-    const commonQuery = await commonProjectQuery(req.user.id);
+    let commonQuery;
+
+    if (req.user.userType === USERTYPES.ADMIN) {
+      const loggedInuser = await models.Users.findByPk(+req.user.id, {
+        attributes: ["id", "clientId"],
+      });
+
+      commonQuery = await commonProjectQuery(loggedInuser.clientId);
+    } else {
+      commonQuery = await commonProjectQuery(req.user.id);
+    }
 
     let projectWhereCondition;
 
@@ -215,7 +235,7 @@ export const listModule = async (
         //     )`),
         //     "testSuitesCount",
         //   ],
-        // ], 
+        // ],
       },
       include: [
         {
@@ -256,7 +276,10 @@ export const listModule = async (
   }
 };
 
-export const listModuleDropdown = async (req: Request<{}, {}, {}, ListModuleDropdownRequestQuery>, res: Response<ListModuleDropdownResponse | ErrorResponse>) => {
+export const listModuleDropdown = async (
+  req: Request<{}, {}, {}, ListModuleDropdownRequestQuery>,
+  res: Response<ListModuleDropdownResponse | ErrorResponse>
+) => {
   try {
     const { search } = req.query;
     let whereCondition: {
@@ -542,7 +565,17 @@ export const getModule = async (
   try {
     const { id } = req.params;
 
-    const commonQuery = await commonProjectQuery(req.user.id);
+    let commonQuery;
+
+    if (req.user.userType === USERTYPES.ADMIN) {
+      const loggedInuser = await models.Users.findByPk(+req.user.id, {
+        attributes: ["id", "clientId"],
+      });
+
+      commonQuery = await commonProjectQuery(loggedInuser.clientId);
+    } else {
+      commonQuery = await commonProjectQuery(req.user.id);
+    }
 
     let whereCondition;
 

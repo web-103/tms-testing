@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 
 import {
@@ -12,7 +12,13 @@ import {
   SortOrder,
 } from "../utils/helper";
 import { Op, where, fn, col } from "sequelize";
-import { CreateTagResponse, DeleteTagResponse, GetTagByIdResponse, ListTagsQuery, ListTagsResponse } from "interfaces/tags";
+import {
+  CreateTagResponse,
+  DeleteTagResponse,
+  GetTagByIdResponse,
+  ListTagsQuery,
+  ListTagsResponse,
+} from "interfaces/tags";
 import { ErrorResponse } from "types/auth";
 
 export const createTag = async (
@@ -85,6 +91,14 @@ export const listAllTags = async (
 
     let whereCondition: any = { deletedAt: null, createdBy: +req.user.id };
 
+    const loggedInuser = await models.Users.findByPk(+req.user.id, {
+      attributes: ["id", "clientId"],
+    });
+
+    if (req.user.userType === USERTYPES.ADMIN) {
+      whereCondition.createdBy = `${loggedInuser.clientId}`;
+    }
+
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), ["value"]);
       whereCondition = {
@@ -97,7 +111,7 @@ export const listAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 

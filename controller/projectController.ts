@@ -80,11 +80,15 @@ export const listProjects = async (
     const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
     const isClientAdmin = req.user.userType === USERTYPES.CLIENT_ADMIN;
     const isQA = req.user.userType === USERTYPES.QA;
+    const isAdmin = req.user.userType === USERTYPES.ADMIN;
 
     let whereCondition: { [key: string]: any } = { deletedAt: null };
 
     // User-based access control
     if (isClientAdmin) whereCondition.createdBy = req.user.id;
+
+    const user = await models.Users.findByPk(+req.user.id);
+    if (isAdmin) whereCondition.createdBy = +user.clientId;
     if (isQA) whereCondition.assignUser = { [Op.contains]: [req.user.id] };
     if (organizationId) whereCondition.organizationId = organizationId;
     if (isSuperAdmin && clientId) whereCondition.createdBy = clientId;
@@ -399,7 +403,14 @@ export const updateProject = async (
       deletedAt: null,
     };
     if (req.user.userType != USERTYPES.SUPER_ADMIN) {
-      whereCondition.createdBy = req.user.id;
+      if (req.user.userType === USERTYPES.ADMIN) {
+        const loggedInuser = await models.Users.findByPk(+req.user.id, {
+          attributes: ["id", "clientId"],
+        });
+        whereCondition.createdBy = loggedInuser.clientId;
+      } else {
+        whereCondition.createdBy = req.user.id;
+      }
     }
     const project = await models.Projects.findOne({
       where: { id, ...whereCondition },
