@@ -316,7 +316,7 @@ export const updateUser = async (
   try {
     const payload = req.body;
     const loggedInUser = await findLoggedInUser(+req.user.id);
-    userToUpdate = await findAndAuthorizeTargetUser(id, req.user, loggedInUser);
+    userToUpdate = await findAndAuthorizeTargetUser(id);
 
     await handleEmailChangeIfNeeded(
       payload,
@@ -361,25 +361,14 @@ async function findLoggedInUser(loggedInUserId: number) {
   return models.Users.findOne({ where: { id: loggedInUserId } });
 }
 
-async function findAndAuthorizeTargetUser(
-  targetId: string,
-  currentUser: AuthUser,
-  loggedInUser: AuthUser
-) {
+async function findAndAuthorizeTargetUser(targetId: string) {
   // base condition
   let whereCond: any = { id: targetId, deletedAt: null };
 
   whereCond.id = targetId;
 
   const user = await models.Users.findOne({ where: whereCond });
-  if (!user) throw new Error("USER_NOT_FOUND"); // caught below
-
-  // non-admin cannot update others
-  if (!currentUser.isAdmin) {
-    const isSelf = user.id === currentUser.id;
-    const isClient = user.clientId === currentUser.id;
-    if (!isSelf && !isClient) throw new Error("PERMISSION_DENIED");
-  }
+  if (!user) throw new Error("USER_NOT_FOUND");
 
   return user;
 }
@@ -534,18 +523,30 @@ export const deleteUser = async (
       },
     });
 
-    let whereCondition;
+    let whereCondition: any = {
+      id,
+      deletedAt: null,
+    };
 
     if (loggedInUser.userType === USERTYPES.SUPER_ADMIN) {
-      whereCondition = {
-        id,
-        deletedAt: null,
-      };
     } else if (loggedInUser.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition = {
-        id,
-        deletedAt: null,
-        clientId: req.user.id,
+      const adminUsers = await models.Users.findAll({
+        where: {
+          clientId: req.user.id,
+          deletedAt: null,
+          userType: USERTYPES.ADMIN,
+        },
+        attributes: ["id"],
+      });
+
+      const adminUserIds = adminUsers.map((user) => user.id);
+
+      whereCondition.clientId = {
+        [Op.in]: [req.user.id, ...adminUserIds],
+      };
+    } else if (loggedInUser.userType === USERTYPES.ADMIN) {
+      whereCondition.clientId = {
+        [Op.in]: [loggedInUser.clientId, req.user.id],
       };
     }
 
@@ -664,9 +665,24 @@ export const getUser = async (
         deletedAt: null,
       };
     }
+
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      const adminUsers = await models.Users.findAll({
+        where: {
+          clientId: req.user.id,
+          deletedAt: null,
+          userType: USERTYPES.ADMIN,
+        },
+        attributes: ["id"],
+      });
+
+      const adminUserIds = adminUsers.map((user) => user.id);
       whereCondition = {
-        [Op.or]: [{ id: req.user.id }, { clientId: req.user.id }],
+        [Op.or]: [
+          { id: req.user.id },
+          { clientId: req.user.id },
+          { clientId: { [Op.in]: adminUserIds } },
+        ],
       };
     }
 
@@ -909,7 +925,7 @@ export const getAllUsers = async (
     });
 
     // Handle filters in one place
-    handleFilters(req, whereCondition, {
+    await handleFilters(req, whereCondition, {
       userType,
       search,
       clientId,
@@ -2254,7 +2270,7 @@ export const deleteJiraIntegration = async (
   }
 };
 
-function handleFilters(
+async function handleFilters(
   req,
   whereCondition,
   filters: {
@@ -2298,20 +2314,36 @@ function handleFilters(
   }
 
   // User visibility
-  const isClientAdminOrAdmin = [
-    USERTYPES.CLIENT_ADMIN,
-    USERTYPES.ADMIN,
-  ].includes(req.user.userType);
-  if (isClientAdminOrAdmin) {
-    whereCondition.client_id = req.user.id;
-  }
+  // const isClientAdminOrAdmin = [
+  //   USERTYPES.CLIENT_ADMIN,
+  //   USERTYPES.ADMIN,
+  // ].includes(req.user.userType);
+
+  // if (isClientAdminOrAdmin) {
+  //   whereCondition.client_id = req.user.id;
+  // }
 
   if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-    whereCondition.client_id = req.user.id;
+    const adminUsers = await models.Users.findAll({
+      where: {
+        clientId: req.user.id,
+        deletedAt: null,
+        userType: USERTYPES.ADMIN,
+      },
+      attributes: ["id"],
+    });
+
+    const adminUserIds = adminUsers.map((user) => user.id);
+
+    whereCondition.client_id = {
+      [Op.in]: [req.user.id, ...adminUserIds],
+    };
   }
 
   if (req.user.userType === USERTYPES.ADMIN) {
-    whereCondition.client_id = filters.loggedInuser.clientId;
+    whereCondition.client_id = {
+      [Op.in]: [filters.loggedInuser.clientId, req.user.id],
+    };
   }
 
   if (

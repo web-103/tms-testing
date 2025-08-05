@@ -189,6 +189,32 @@ export const listModule = async (
         deletedAt: null,
         ...commonQuery,
       };
+
+      const adminUsers = await models.Users.findAll({
+        where: {
+          clientId: req.user.id,
+          deletedAt: null,
+          userType: USERTYPES.ADMIN,
+        },
+        attributes: ["id"],
+      });
+
+      const adminUserIds = adminUsers.map((user) => user.id);
+      const userIds = [req.user.id, ...adminUserIds];
+
+      commonQuery = await commonProjectQuery(req.user.id);
+
+      projectWhereCondition = {
+        deletedAt: null,
+        [Op.or]: [
+          {
+            createdBy: {
+              [Op.in]: userIds,
+            },
+          },
+          ...commonQuery[Op.or].filter((q) => !q.createdBy),
+        ],
+      };
     } else {
       projectWhereCondition = {
         deletedAt: null,
@@ -566,24 +592,48 @@ export const getModule = async (
     const { id } = req.params;
 
     let commonQuery;
-
-    if (req.user.userType === USERTYPES.ADMIN) {
-      const loggedInuser = await models.Users.findByPk(+req.user.id, {
-        attributes: ["id", "clientId"],
-      });
-
-      commonQuery = await commonProjectQuery(loggedInuser.clientId);
-    } else {
-      commonQuery = await commonProjectQuery(req.user.id);
-    }
-
     let whereCondition;
 
-    if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       whereCondition = {
         deletedAt: null,
         ...commonQuery,
       };
+
+      const adminUsers = await models.Users.findAll({
+        where: {
+          clientId: req.user.id,
+          deletedAt: null,
+          userType: USERTYPES.ADMIN,
+        },
+        attributes: ["id"],
+      });
+
+      const adminUserIds = adminUsers.map((user) => user.id);
+      const userIds = [req.user.id, ...adminUserIds];
+
+      commonQuery = await commonProjectQuery(req.user.id);
+
+      whereCondition = {
+        deletedAt: null,
+        [Op.or]: [
+          {
+            createdBy: {
+              [Op.in]: userIds,
+            },
+          },
+          ...commonQuery[Op.or].filter((q) => !q.createdBy),
+        ],
+      };
+
+      console.dir(whereCondition, { depth: null });
+    } else if (req.user.userType === USERTYPES.ADMIN) {
+      whereCondition = { deletedAt: null };
+    } else {
+      commonQuery = await commonProjectQuery(req.user.id);
+    }
+
+    if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
     } else {
       whereCondition = {
         deletedAt: null,
