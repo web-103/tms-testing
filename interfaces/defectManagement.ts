@@ -10,7 +10,7 @@ export interface DefectmangementAttributes {
   projectId: number;
   environment: string;
   defectIdentifier: string;
-  assignUser: number[];
+  assignUser: number;
   reportedBy: number;
   createdAt?: Date;
   updatedAt?: Date;
@@ -30,7 +30,7 @@ export class DefectmangementModel
   public projectId: number;
   public environment: string;
   public defectIdentifier: string;
-  public assignUser: number[];
+  public assignUser: number;
   public reportedBy: number;
   public readonly createdAt!: Date;
   public readonly updatedAt!: Date;

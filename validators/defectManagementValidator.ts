@@ -41,17 +41,17 @@ export const globalDefectValidationSchema = {
     "any.required": "Project ID is required",
   }),
 
-  assignUser: Joi.array()
-    .items(
-      Joi.number().integer().messages({
-        "number.base": "Each assigned user must be a number",
-        "number.integer": "Each assigned user must be an integer",
-      })
-    )
-    .optional()
-    .messages({
-      "array.base": "Assign User must be an array of user IDs",
-    }),
+  assignUser: Joi.number().integer().required().messages({
+    "number.base": "Assign user must be a number",
+    "number.integer": "Assign user must be an integer",
+    "any.required": "Assign user is required",
+  }),
+
+  reportedBy: Joi.number().integer().required().messages({
+    "number.base": "Reported By must be a number",
+    "number.integer": "Reported By ID must be an integer",
+    "any.required": "Reported By is required",
+  }),
 
   defectIdentifier: Joi.string().trim().max(255).optional().messages({
     "string.base": "Defect Identifier must be a string",
@@ -77,6 +77,7 @@ export const createDefectSchema = Joi.object({
   projectId: globalDefectValidationSchema.projectId,
   assignUser: globalDefectValidationSchema.assignUser.optional(),
   environment: globalDefectValidationSchema.environment.optional(),
+  reportedBy: globalDefectValidationSchema.reportedBy.optional(),
 });
 
 // Update Defect Schema – all fields optional, but at least one required
@@ -87,6 +88,7 @@ export const updateDefectSchema = Joi.object({
   severity: globalDefectValidationSchema.severity.optional(),
   priority: globalDefectValidationSchema.priority.optional(),
   projectId: globalDefectValidationSchema.projectId.optional(),
+  reportedBy: globalDefectValidationSchema.reportedBy.optional(),
 })
   .min(1)
   .messages({

@@ -29,7 +29,6 @@ export const createDefect = async (
   res: Response<CreateDefectResponse | ErrorResponse>
 ) => {
   try {
-    const userId = req.user.id;
     const {
       title,
       status,
@@ -39,6 +38,7 @@ export const createDefect = async (
       projectId,
       assignUser,
       environment,
+      reportedBy,
     } = req.body;
 
     const project = await models.Projects.findOne({
@@ -59,24 +59,40 @@ export const createDefect = async (
       );
     }
 
-    if (Array.isArray(assignUser)) {
-      const users = await models.Users.findAll({
-        where: {
-          id: assignUser,
-          deletedAt: null,
-        },
-      });
+    const user = await models.Users.findOne({
+      where: {
+        id: assignUser,
+        deletedAt: null,
+      },
+    });
 
-      if (users.length !== assignUser.length) {
-        return handleError(
-          res,
-          CONSTANT.USER.USER_NOT_FOUND,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Create Defect"
-        );
-      }
+    if (!user) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Defect"
+      );
+    }
+
+    const reportedByUser = await models.Users.findOne({
+      where: {
+        id: +reportedBy,
+        deletedAt: null,
+      },
+    });
+
+    if (!reportedByUser) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Defect"
+      );
     }
 
     const initials = project.name
@@ -118,7 +134,7 @@ export const createDefect = async (
       priority,
       projectId,
       assignUser,
-      reportedBy: userId,
+      reportedBy,
       defectIdentifier: finalDefectIdentifier,
       environment,
     });
@@ -201,45 +217,25 @@ export const listAllDefects = async (
       offset,
       order: orderby,
       distinct: true,
-    });
-
-    const userIds = new Set<number>();
-    defects.rows.forEach((defect) => {
-      if (Array.isArray(defect.assignUser)) {
-        defect.assignUser.forEach((id: number) => userIds.add(id));
-      }
-    });
-
-    const assignees = await models.Users.findAll({
-      where: {
-        id: [...userIds],
-      },
-      attributes: [
-        "id",
-        "first_name",
-        "last_name",
-        "unique_identifier",
-        "email",
+      include: [
+        {
+          model: models.Users,
+          as: "assignee",
+          attributes: [
+            "id",
+            "first_name",
+            "last_name",
+            "unique_identifier",
+            "email",
+          ],
+        },
       ],
-    });
-
-    const assigneeMap = new Map<string, any>();
-    assignees.forEach((user) => assigneeMap.set(String(user.id), user));
-
-    const enrichedDefects = defects.rows.map((defect) => {
-      const assignees = (defect.assignUser || []).map(
-        (userId: number) => assigneeMap.get(String(userId)) || null
-      );
-      return {
-        ...defect.toJSON(),
-        assignUserDetails: assignees,
-      };
     });
 
     return handleSuccess(
       res,
       CONSTANT.DEFECT.DEFECT_FETCH_SUCCESS,
-      getPaginationData({ ...defects, rows: enrichedDefects }, +page, limit),
+      getPaginationData({ ...defects }, +page, limit),
       {},
       _statuscode.SUCCESS,
       "List Defects"
@@ -266,6 +262,19 @@ export const getDefectById = async (
     const defect = await models.DefectManagement.findOne({
       where: { id, deletedAt: null },
       attributes: { exclude: ["deletedAt", "updatedAt"] },
+       include: [
+        {
+          model: models.Users,
+          as: "assignee",
+          attributes: [
+            "id",
+            "first_name",
+            "last_name",
+            "unique_identifier",
+            "email",
+          ],
+        },
+      ],
     });
 
     if (!defect) {

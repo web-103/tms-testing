@@ -5,7 +5,8 @@ export interface CreateDefectRequest {
   status: "Open" | "In Progress" | "Resolved" | "Closed";
   priority: "Low" | "Medium" | "High";
   projectId: number;
-  assignUser?: number[];
+  assignUser?: number;
+  reportedBy?: number;
   defectIdentifier?: string;
   environment?: string;
 }
@@ -16,7 +17,8 @@ export interface UpdateDefectRequest {
   severity?: "Low" | "Medium" | "High" | "Critical";
   status?: "Open" | "In Progress" | "Resolved" | "Closed" | "Fixed";
   priority?: "Low" | "Medium" | "High";
-  assignUser?: number[];
+  assignUser?: number;
+  reportedBy?: number;
   defectIdentifier?: string;
   environment?: string;
 }

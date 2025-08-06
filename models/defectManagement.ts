@@ -39,9 +39,13 @@ export default function (sequelize: Sequelize): typeof DefectmangementModel {
         },
       },
       assignUser: {
-        type: DataTypes.ARRAY(DataTypes.INTEGER),
+        type: DataTypes.BIGINT,
         allowNull: true,
-        field: "assign_user",
+        field: "assignee_id",
+        references: {
+          model: "users",
+          key: "id",
+        },
       },
       reportedBy: {
         type: DataTypes.BIGINT,
