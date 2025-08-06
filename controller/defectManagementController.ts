@@ -264,7 +264,7 @@ export const getDefectById = async (
     const defect = await models.DefectManagement.findOne({
       where: { id, deletedAt: null },
       attributes: { exclude: ["deletedAt", "updatedAt"] },
-       include: [
+      include: [
         {
           model: models.Users,
           as: "assignee",
@@ -356,15 +356,15 @@ export const getDashboardDetails = async (
       }),
       models.DefectManagement.findAll({
         attributes: [
-          "assigneeId",
+          "assignee_id",
           [Sequelize.fn("COUNT", Sequelize.col("DefectmangementModel.id")), "count"]
         ],
         where: { deletedAt: null, projectId: +projectId },
-        group: ["assigneeId", "users.id", "users.first_name", "users.last_name"],
+        group: ["assignee_id", "assignee.id", "assignee.first_name", "assignee.last_name"],
         include: [
           {
             model: models.Users,
-            as: "users",
+            as: "assignee",
             attributes: ["id", "firstName", "lastName"]
           }
         ],
@@ -379,8 +379,8 @@ export const getDashboardDetails = async (
     const total = Object.values(statusCounts).reduce((a, b) => a + b, 0);
 
     const assignInPercentage = assign.map((row) => {
-      const fullName = row["users.firstName"]
-        ? `${row["users.firstName"]} ${row["users.lastName"]}`.trim()
+      const fullName = row["assignee.firstName"]
+        ? `${row["assignee.firstName"]} ${row["assignee.lastName"]}`.trim()
         : "Unassigned";
       return {
         name: fullName,
