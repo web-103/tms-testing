@@ -3,7 +3,7 @@ import { _statuscode, USERTYPES } from "./../utils/constant";
 import models from "../models";
 import { handleError } from "./../utils/responseHandler";
 import { UserModel } from "./../interfaces/users";
-import { Response } from 'express';
+import { Response } from "express";
 import { NotificationRequest } from "interfaces/notifications";
 
 export const findCollection = async (projectId, name, userId) => {
@@ -48,7 +48,7 @@ export const allowAccess = async (
     if (users && users.userType === USERTYPES.SUPER_ADMIN) {
       console.log(userId, "/", users.clientId, "super");
     } else if (users && users.userType === USERTYPES.CLIENT_ADMIN) {
-      console.log(userId, "/", users.clientId,);
+      console.log(userId, "/", users.clientId);
     } else {
       whereCondition.assignUser = {
         [Op.contains]: [userId],
@@ -68,7 +68,7 @@ export const commonProjectQuery = async (userId) => {
         },
       },
     ],
-  }
+  };
 };
 
 export const findCollectionEnvironment = async (
@@ -79,7 +79,7 @@ export const findCollectionEnvironment = async (
   const where: any = {
     project_id: projectId,
     name,
-    deleted_at: null
+    deleted_at: null,
   };
   if (excludeId) {
     where.id = { [Op.ne]: excludeId };
@@ -91,7 +91,7 @@ export const checkEnvironmentDuplicate = async (
   projectId: number,
   name: string,
   excludeId?: number,
-  action: string = 'Check Duplicate',
+  action: string = "Check Duplicate",
   res?: Response // Explicitly type as express.Response
 ) => {
   const where: any = { project_id: projectId, name, deleted_at: null };
@@ -99,7 +99,14 @@ export const checkEnvironmentDuplicate = async (
 
   const existing = await models.CollectionEnvironment.findOne({ where });
   if (existing && res) {
-    return handleError(res, 'Collection environment with the same name already exists', {}, {}, _statuscode.BAD_REQUEST, action);
+    return handleError(
+      res,
+      "Collection environment with the same name already exists",
+      {},
+      {},
+      _statuscode.BAD_REQUEST,
+      action
+    );
   }
   return existing;
 };
@@ -121,7 +128,7 @@ export const checkProjectPermission = async (
   if (!project) {
     return handleError(
       res,
-      'Project not found or unauthorized',
+      "Project not found or unauthorized",
       {},
       {},
       _statuscode.SUCCESS,
@@ -131,13 +138,13 @@ export const checkProjectPermission = async (
   return project;
 };
 
-export const createNotification = async (
-  obj: NotificationRequest
-) => {
-  await models.NotificationModel.create({
-    obj
+export const createNotification = async (obj: NotificationRequest) => {
+  await models.Notification.create({
+    fromUserId: obj.fromUserId,
+    toUserId: obj.toUserId,
+    notificationType: obj.notificationType,
+    defectId: obj.defectId,
+    notificationMessage: obj.notificationMessage,
   });
   return true;
 };
-
-

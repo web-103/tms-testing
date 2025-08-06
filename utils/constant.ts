@@ -388,6 +388,10 @@ export const roleSlug = {
   ADMIN: "admin",
 };
 
+export const NOTIFICATION_TYPE = {
+  DEFECT: "defect",
+};
+
 export const restrictedModulesByRole = {
   [roleSlug.QA]: ["Role", "Permission", "RolePermission", "Plans"],
   [roleSlug.ADMIN]: ["Plans"],

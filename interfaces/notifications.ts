@@ -1,41 +1,42 @@
 // src/interfaces/collection.ts
-import { Model } from 'sequelize';
+import { Model } from "sequelize";
 
 export interface NotificationAttributes {
-    id?: number;
-    fromUserId: number;      // ID of the user who triggered the notification
-    toUserId: number;        // ID of the user who receives the notification
-    defectId?: number | null; // Associated defect/ticket (nullable)
-    notificationType: string; // e.g., 'assigned', 'comment', 'status_update'
-    isRead?: boolean;         // default: false
-    created_at?: Date;
-    updated_at?: Date;
-    deleted_at?: Date | null;
-    createdBy: number;      // ID of the user who created the notification
+  id?: number;
+  fromUserId: number; // ID of the user who triggered the notification
+  toUserId: number; // ID of the user who receives the notification
+  defectId?: number | null; // Associated defect/ticket (nullable)
+  notificationType: string; // e.g., 'assigned', 'comment', 'status_update'
+  notificationMessage: string;
+  isRead?: boolean; // default: false
+  createdAt?: Date;
+  updatedAt?: Date;
+  deletedAt?: Date | null;
 }
 
-
-export class NotificationModel extends Model<NotificationAttributes> implements NotificationAttributes {
-    public id?: number;
-    public fromUserId: number;      // ID of the user who triggered the notification
-    public toUserId: number;        // ID of the user who receives the notification
-    public defectId?: number | null; // Associated defect/ticket (nullable)
-    public notificationType: string; // e.g., 'assigned', 'comment', 'status_update'
-    public isRead?: boolean;         // default: false
-    public created_at?: Date;
-    public updated_at?: Date;
-    public deleted_at?: Date | null;
-    public createdBy: number;      // ID of the user who created the notification
+export class NotificationModel
+  extends Model<NotificationAttributes>
+  implements NotificationAttributes
+{
+  public id?: number;
+  public fromUserId: number; // ID of the user who triggered the notification
+  public toUserId: number; // ID of the user who receives the notification
+  public defectId?: number | null; // Associated defect/ticket (nullable)
+  public notificationType: string; // e.g., 'assigned', 'comment', 'status_update'
+  public notificationMessage: string;
+  public isRead?: boolean; // default: false
+  public createdAt?: Date;
+  public updatedAt?: Date;
+  public deletedAt?: Date | null;
 }
 
 export interface NotificationRequest {
-    fromUserId: number;
-    toUserId: number;
-    notificationType: string;
-    defectId: number;
-    createdBy: number;
+  fromUserId: number;
+  toUserId: number;
+  notificationType: string;
+  notificationMessage: string;
+  defectId: number;
 }
-
 
 // export interface CreateCollectionResponse {
 //     status: number;
@@ -44,8 +45,6 @@ export interface NotificationRequest {
 //     data: CollectionModel;
 //     options: Record<string, any>;
 // }
-
-
 
 // export interface ApiResponse<T> {
 //     status: number;
@@ -75,7 +74,6 @@ export interface NotificationRequest {
 //     isSave: boolean;
 // }
 
-
 // export interface CollectionResponseModel {
 //     id: number;
 //     name: string;
@@ -88,7 +86,6 @@ export interface NotificationRequest {
 // }
 
 // export type GetCollectionsByProjectIdResponse = ApiResponse<CollectionResponseModel[]>;
-
 
 // export interface UpdatedCollection {
 //     id: number;

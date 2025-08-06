@@ -1,6 +1,6 @@
 // src/models/collection.model.ts
-import { NotificationModel } from '../interfaces/notifications';
-import { DataTypes, Sequelize } from 'sequelize';
+import { NotificationModel } from "../interfaces/notifications";
+import { DataTypes, Sequelize } from "sequelize";
 
 export default function (sequelize: Sequelize): typeof NotificationModel {
   NotificationModel.init(
@@ -35,15 +35,32 @@ export default function (sequelize: Sequelize): typeof NotificationModel {
         defaultValue: false,
         field: "is_read",
       },
-      createdBy: {
-        type: DataTypes.INTEGER,
+      notificationMessage: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "notification_message",
+      },
+      createdAt: {
+        type: DataTypes.DATE,
         allowNull: false,
-        field: "created_by",
-      }
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        field: "created_at",
+      },
+      updatedAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        field: "updated_at",
+      },
+      deletedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        field: "deleted_at",
+      },
     },
     {
       sequelize,
-      tableName: 'notifications',
+      tableName: "notifications",
       timestamps: true,
     }
   );

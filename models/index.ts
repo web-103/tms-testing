@@ -33,6 +33,7 @@ import DefectSeverityModel from "./defectSeverity";
 import PlaywrightScriptModel from "./playwrightScript";
 import PlaywrightScriptTestModel from "./playwrightScriptTest";
 import WikiPageModel from "./wikipage";
+import NotificationModel from "./notification";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -95,6 +96,7 @@ const DB: any = {
   Settings: SettingsModel(sequelize),
   CollectionEnvironment: collectionEnvironment(sequelize),
   DefectManagement: DefectmangementModel(sequelize),
+  Notification: NotificationModel(sequelize),
   WikiPages: WikiPageModel(sequelize),
   DefectPriority: DefectPriorityModel(sequelize),
   DefectSeverity: DefectSeverityModel(sequelize),

@@ -9,7 +9,7 @@ import {
   SortOrder,
 } from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT, PROJECT } from "../utils/constant";
+import { CONSTANT, NOTIFICATION_TYPE, PROJECT } from "../utils/constant";
 import { ErrorResponse } from "types/auth";
 import {
   CreateDefectRequest,
@@ -26,7 +26,8 @@ import {
 import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { Sequelize } from "sequelize";
-
+import { createNotification } from "../services/commonQueryServices";
+import { NotificationRequest } from "../interfaces/notifications";
 
 export const createDefect = async (
   req: Request<{}, {}, CreateDefectRequest>,
@@ -149,6 +150,18 @@ export const createDefect = async (
         },
         mailsSubject.DEFECT_ASSIGNMENT_MAIL
       );
+
+      const message = `Defect ${defect.defectIdentifier} has been assigned to ${assignedUser.firstName} by ${reportedByUser.firstName} ${reportedByUser.lastName}.`;
+
+      const notificationData: NotificationRequest = {
+        fromUserId: +req.user.id,
+        toUserId: assignedUser.id,
+        notificationType: NOTIFICATION_TYPE.DEFECT,
+        defectId: defect.id,
+        notificationMessage: message,
+      };
+
+      await createNotification(notificationData);
     }
 
     return handleSuccess(
@@ -177,11 +190,23 @@ export const listAllDefects = async (
   res: Response<ListDefectsResponse | ErrorResponse>
 ) => {
   try {
-    const { page, size, status, severity, search, sortby, sortorder } =
-      req.query;
+    const {
+      page,
+      size,
+      status,
+      severity,
+      search,
+      sortby,
+      sortorder,
+      projectId,
+    } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: any = { deletedAt: null };
+
+    if (projectId) {
+      whereCondition.projectId = projectId;
+    }
 
     if (status) whereCondition.status = status;
     if (severity) whereCondition.severity = severity;
@@ -198,7 +223,7 @@ export const listAllDefects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -338,7 +363,6 @@ function mapCountsToObject(
   return result;
 }
 
-
 export const getDashboardDetails = async (
   req: Request<{ projectId: string }>,
   res: Response<GetDefectByIdResponse | ErrorResponse>
@@ -347,19 +371,28 @@ export const getDashboardDetails = async (
     const { projectId } = req.params;
     const [statusRaw, priorityRaw, severityRaw, assign] = await Promise.all([
       models.DefectManagement.findAll({
-        attributes: ["status", [Sequelize.fn("COUNT", Sequelize.col("status")), "count"]],
+        attributes: [
+          "status",
+          [Sequelize.fn("COUNT", Sequelize.col("status")), "count"],
+        ],
         where: { deletedAt: null, projectId: +projectId },
         group: ["status"],
         raw: true,
       }),
       models.DefectManagement.findAll({
-        attributes: ["priority", [Sequelize.fn("COUNT", Sequelize.col("priority")), "count"]],
+        attributes: [
+          "priority",
+          [Sequelize.fn("COUNT", Sequelize.col("priority")), "count"],
+        ],
         where: { deletedAt: null, projectId: +projectId },
         group: ["priority"],
         raw: true,
       }),
       models.DefectManagement.findAll({
-        attributes: ["severity", [Sequelize.fn("COUNT", Sequelize.col("severity")), "count"]],
+        attributes: [
+          "severity",
+          [Sequelize.fn("COUNT", Sequelize.col("severity")), "count"],
+        ],
         where: { deletedAt: null, projectId: +projectId },
         group: ["severity"],
         raw: true,
@@ -367,24 +400,44 @@ export const getDashboardDetails = async (
       models.DefectManagement.findAll({
         attributes: [
           "assignee_id",
-          [Sequelize.fn("COUNT", Sequelize.col("DefectmangementModel.id")), "count"]
+          [
+            Sequelize.fn("COUNT", Sequelize.col("DefectmangementModel.id")),
+            "count",
+          ],
         ],
         where: { deletedAt: null, projectId: +projectId },
-        group: ["assignee_id", "assignee.id", "assignee.first_name", "assignee.last_name"],
+        group: [
+          "assignee_id",
+          "assignee.id",
+          "assignee.first_name",
+          "assignee.last_name",
+        ],
         include: [
           {
             model: models.Users,
             as: "assignee",
-            attributes: ["id", "firstName", "lastName"]
-          }
+            attributes: ["id", "firstName", "lastName"],
+          },
         ],
         raw: true,
       }),
     ]);
 
-    const statusCounts = mapCountsToObject(statusRaw, ["New", "In-progress", "Retest", "Closed", "Fixed"], "status");
-    const priorityCounts = mapCountsToObject(priorityRaw, ["High", "Medium", "Low"], "priority");
-    const severityCounts = mapCountsToObject(severityRaw, ["Critical", "Major", "Minor"], "severity");
+    const statusCounts = mapCountsToObject(
+      statusRaw,
+      ["New", "In-progress", "Retest", "Closed", "Fixed"],
+      "status"
+    );
+    const priorityCounts = mapCountsToObject(
+      priorityRaw,
+      ["High", "Medium", "Low"],
+      "priority"
+    );
+    const severityCounts = mapCountsToObject(
+      severityRaw,
+      ["Critical", "Major", "Minor"],
+      "severity"
+    );
 
     const total = Object.values(statusCounts).reduce((a, b) => a + b, 0);
 
@@ -394,7 +447,7 @@ export const getDashboardDetails = async (
         : "Unassigned";
       return {
         name: fullName,
-        percentage: Math.round((row.count / total) * 100)
+        percentage: Math.round((row.count / total) * 100),
       };
     });
 
@@ -409,7 +462,7 @@ export const getDashboardDetails = async (
         statusCounts,
         priorityCounts,
         severityCounts,
-        assignInPercentage
+        assignInPercentage,
       },
       {},
       _statuscode.SUCCESS,
@@ -468,6 +521,13 @@ export const updateDefect = async (
       );
     }
 
+    const loggedInUser = await models.Users.findOne({
+      where: {
+        id: +req.user.id,
+        deletedAt: null,
+      },
+    });
+
     let assignedUser;
     if (req.body.assignUser) {
       assignedUser = await models.Users.findOne({
@@ -503,11 +563,23 @@ export const updateDefect = async (
           },
           mailsSubject.DEFECT_ASSIGNMENT_MAIL
         );
+
+        const message = `Defect ${defect.defectIdentifier} has been assigned to ${assignedUser.firstName} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
+
+        const notificationData: NotificationRequest = {
+          fromUserId: +req.user.id,
+          toUserId: assignedUser.id,
+          notificationType: NOTIFICATION_TYPE.DEFECT,
+          defectId: defect.id,
+          notificationMessage: message,
+        };
+
+        await createNotification(notificationData);
       }
     }
 
     if (
-      req.user.id === defect.assignedUser &&
+      +req.user.id === +defect.assignedUser &&
       req.body.status &&
       defect.status !== req.body.status
     ) {
@@ -544,6 +616,20 @@ export const updateDefect = async (
         },
         mailsSubject.DEFECT_STATUS_CHANGE
       );
+    }
+
+    if (req.body.status && defect.status !== req.body.status) {
+      const message = `Defect ${defect.defectIdentifier} status has been assigned from ${defect.status} to ${req.body.status} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
+
+      const notificationData: NotificationRequest = {
+        fromUserId: +req.user.id,
+        toUserId: assignedUser.id,
+        notificationType: NOTIFICATION_TYPE.DEFECT,
+        defectId: defect.id,
+        notificationMessage: message,
+      };
+
+      await createNotification(notificationData);
     }
 
     const [affected, [updated]] = await models.DefectManagement.update(body, {
