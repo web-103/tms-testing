@@ -324,7 +324,6 @@ export const mails = {
   </body>
 </html>`,
 
-
   USER_EMAIL_CHANGED: `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -380,11 +379,219 @@ export const mails = {
   </body>
 </html>
 `,
+
+  DEFECT_ASSIGNMENT_MAIL: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>New Defect Assigned</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+</head>
+<body style="
+    margin:0;
+    padding:0;
+    background-color:#f4f6f8;
+    font-family: ${FONT_FAMILY};
+    color:#333;
+">
+  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+    <tr>
+      <td align="center" style="padding:40px 20px;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+               style="max-width:700px; background-color:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,0.05);">
+          <tr>
+            <td style="padding:32px 24px;">
+              <p style="font-size:14pt; line-height:1.6; margin:0 0 16px;">
+                <strong>Hello {{firstname}},</strong>
+              </p>
+              <p style="font-size:13pt; line-height:1.6; margin:0 0 24px;">
+                You have been assigned a new defect in the <strong>{{projectName}}</strong> project.
+              </p>
+
+              <table style="border-collapse:collapse; width:100%; margin-bottom:24px;">
+               <tr>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;"><strong>Defect Status</strong></td>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">{{defectStatus}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;"><strong>Defect ID</strong></td>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">{{defectIdentifier}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;"><strong>Title</strong></td>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">{{defectTitle}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;"><strong>Project</strong></td>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">{{projectName}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;"><strong>Assigned By</strong></td>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">{{assignedBy}}</td>
+                </tr>
+              </table>
+
+              <div style="text-align:center; margin-bottom:32px;">
+                <a
+                  href="{{defectLink}}"
+                  style="
+                    background-color:#0078d4;
+                    color:#fff;
+                    text-decoration:none;
+                    padding:10px 15px;
+                    border-radius:50px;
+                    font-size:12pt;
+                    font-weight:600;
+                    display:inline-block;
+                    transition:background-color 0.3s ease;
+                    box-shadow:0 2px 6px rgba(22,119,255,0.3);
+                  "
+                >
+                  View Defect
+                </a>
+              </div>
+
+              <p style="font-size:13pt; line-height:1.6; margin:0;">
+                If you have any questions, please reach out to our support team at
+                <a href="mailto:support@tmsone.app" style="color:#0078d4; text-decoration:underline;">support@tmsone.app</a>.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td align="center">
+              <span style="
+                display:block;
+                padding:16px;
+                border-top:2px solid #88888863;
+                font-size:11px;
+                line-height:1.4;
+                max-width:640px;
+                margin:0 auto;
+                color:#666;
+              ">
+                This message, including any attachments, is confidential and intended solely for you. If you are not the intended recipient, please delete it and notify us immediately.
+              </span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`,
+  DEFECT_STATUS_CHANGE_MAIL: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Defect Status Updated</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+</head>
+<body style="
+    margin:0;
+    padding:0;
+    background-color:#f4f6f8;
+    font-family: ${FONT_FAMILY};
+    color:#333;
+">
+  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+    <tr>
+      <td align="center" style="padding:40px 20px;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+               style="max-width:700px; background-color:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,0.05);">
+          <tr>
+            <td style="padding:32px 24px;">
+              <p style="font-size:14pt; line-height:1.6; margin:0 0 16px;">
+                <strong>Hello {{firstname}},</strong>
+              </p>
+              <p style="font-size:13pt; line-height:1.6; margin:0 0 24px;">
+                The status of a defect in the <strong>{{projectName}}</strong> project has just changed.
+              </p>
+
+              <table style="border-collapse:collapse; width:100%; margin-bottom:24px;">
+                <tr>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">
+                    <strong>Defect ID</strong>
+                  </td>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">
+                    {{defectIdentifier}}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">
+                    <strong>Title</strong>
+                  </td>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">
+                    {{defectTitle}}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">
+                    <strong>New Status</strong>
+                  </td>
+                  <td style="padding:8px; border:1px solid #ccc; font-size:13pt; line-height:1.6;">
+                    {{defectStatus}}
+                  </td>
+                </tr>
+              </table>
+
+              <div style="text-align:center; margin-bottom:32px;">
+                <a
+                  href="{{defectLink}}"
+                  style="
+                    background-color:#0078d4;
+                    color:#fff;
+                    text-decoration:none;
+                    padding:10px 15px;
+                    border-radius:50px;
+                    font-size:12pt;
+                    font-weight:600;
+                    display:inline-block;
+                    transition:background-color 0.3s ease;
+                    box-shadow:0 2px 6px rgba(22,119,255,0.3);
+                  "
+                >
+                  View Defect
+                </a>
+              </div>
+
+              <p style="font-size:13pt; line-height:1.6; margin:0;">
+                If you have any questions, please contact
+                <a href="mailto:support@tmsone.app" style="color:#0078d4; text-decoration:underline;">
+                  support@tmsone.app
+                </a>.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td align="center">
+              <span style="
+                display:block;
+                padding:16px;
+                border-top:2px solid #88888863;
+                font-size:11px;
+                line-height:1.4;
+                max-width:640px;
+                margin:0 auto;
+                color:#666;
+              ">
+                This message and any attachments are confidential and intended solely for you.
+              </span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
 };
 export const mailsSubject = {
   FORGOT_PASSWORD: "TMS ONE – Password Reset Request",
   VERIFY_MAIL: "Verify Your TMS ONE Account",
   SET_PASSWORD: "You're Invited to Join TMS ONE",
-  USER_INVITE:"You're Invited to Get Started with TMS ONE",
-  EMAIL_CHANGED:"Your Email Has been changed"
+  USER_INVITE: "You're Invited to Get Started with TMS ONE",
+  EMAIL_CHANGED: "Your Email Has been changed",
+  DEFECT_ASSIGNMENT_MAIL: "New Defect Assigned to You in TMS ONE",
+  DEFECT_STATUS_CHANGE: "TMS ONE – Defect Status Updated",
 };

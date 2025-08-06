@@ -23,6 +23,8 @@ import {
   DeleteDefectResponse,
   ListDefectsResponse,
 } from "interfaces/defectManagement";
+import { sendEmail } from "../services/emailService";
+import { mails, mailsSubject } from "../services/emailTemplate";
 import { Sequelize } from "sequelize";
 
 
@@ -40,7 +42,6 @@ export const createDefect = async (
       projectId,
       assignUser,
       environment,
-      reportedBy,
     } = req.body;
 
     const project = await models.Projects.findOne({
@@ -61,41 +62,33 @@ export const createDefect = async (
       );
     }
 
-    const user = await models.Users.findOne({
-      where: {
-        id: assignUser,
-        deletedAt: null,
-      },
-    });
+    let assignedUser;
+    if (assignUser) {
+      assignedUser = await models.Users.findOne({
+        where: {
+          id: assignUser,
+          deletedAt: null,
+        },
+      });
 
-    if (!user) {
-      return handleError(
-        res,
-        CONSTANT.USER.USER_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Create Defect"
-      );
+      if (!assignedUser) {
+        return handleError(
+          res,
+          CONSTANT.USER.USER_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Create Defect"
+        );
+      }
     }
 
     const reportedByUser = await models.Users.findOne({
       where: {
-        id: +reportedBy,
+        id: +req.user.id,
         deletedAt: null,
       },
     });
-
-    if (!reportedByUser) {
-      return handleError(
-        res,
-        CONSTANT.USER.USER_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Create Defect"
-      );
-    }
 
     const initials = project.name
       .split(" ")
@@ -136,10 +129,27 @@ export const createDefect = async (
       priority,
       projectId,
       assignUser,
-      reportedBy,
+      reportedBy: +req.user.id,
       defectIdentifier: finalDefectIdentifier,
       environment,
     });
+
+    if (assignUser) {
+      sendEmail(
+        mails.DEFECT_ASSIGNMENT_MAIL,
+        {
+          firstname: assignedUser.firstName,
+          defectTitle: title,
+          defectIdentifier: finalDefectIdentifier,
+          defectStatus: defect.status,
+          projectName: project.name,
+          email: assignedUser.email,
+          assignedBy: `${reportedByUser.firstName} ${reportedByUser.lastName}`,
+          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+        },
+        mailsSubject.DEFECT_ASSIGNMENT_MAIL
+      );
+    }
 
     return handleSuccess(
       res,
@@ -425,6 +435,116 @@ export const updateDefect = async (
   try {
     const { id } = req.params;
     const body = req.body;
+
+    const defect = await models.DefectManagement.findOne({
+      where: { id, deletedAt: null },
+      include: [
+        {
+          model: models.Projects,
+          as: "project",
+          attributes: ["id", "name"],
+        },
+        {
+          model: models.Users,
+          as: "assignee",
+          attributes: ["id", "firstName", "lastName", "email"],
+        },
+        {
+          model: models.Users,
+          as: "reporter",
+          attributes: ["id", "firstName", "lastName", "email"],
+        },
+      ],
+    });
+
+    if (!defect) {
+      return handleError(
+        res,
+        CONSTANT.DEFECT.DEFECT_NOT_FOUND,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Get Defect"
+      );
+    }
+
+    let assignedUser;
+    if (req.body.assignUser) {
+      assignedUser = await models.Users.findOne({
+        where: {
+          id: +req.body.assignUser,
+          deletedAt: null,
+        },
+      });
+
+      if (!assignedUser) {
+        return handleError(
+          res,
+          CONSTANT.USER.USER_NOT_FOUND,
+          req.body,
+          {},
+          _statuscode.BAD_REQUEST,
+          "Create Defect"
+        );
+      }
+
+      if (+defect.assignUser !== +req.body.assignUser) {
+        sendEmail(
+          mails.DEFECT_ASSIGNMENT_MAIL,
+          {
+            firstname: assignedUser.firstName,
+            defectTitle: defect.title,
+            defectIdentifier: defect.defectIdentifier,
+            defectStatus: defect.status,
+            projectName: defect.project.name,
+            email: assignedUser.email,
+            assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
+            defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+          },
+          mailsSubject.DEFECT_ASSIGNMENT_MAIL
+        );
+      }
+    }
+
+    if (
+      req.user.id === defect.assignedUser &&
+      req.body.status &&
+      defect.status !== req.body.status
+    ) {
+      sendEmail(
+        mails.DEFECT_STATUS_CHANGE_MAIL,
+        {
+          firstname: defect.reporter.firstName,
+          defectTitle: defect.title,
+          defectIdentifier: defect.defectIdentifier,
+          defectStatus: defect.status,
+          projectName: defect.project.name,
+          email: defect.reporter.email,
+          assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
+          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+        },
+        mailsSubject.DEFECT_STATUS_CHANGE
+      );
+    } else if (
+      +req.user.id === +defect.reportedBy &&
+      req.body.status &&
+      defect.status !== req.body.status
+    ) {
+      sendEmail(
+        mails.DEFECT_STATUS_CHANGE_MAIL,
+        {
+          firstname: assignedUser.firstName,
+          defectTitle: defect.title,
+          defectIdentifier: defect.defectIdentifier,
+          defectStatus: defect.status,
+          projectName: defect.project.name,
+          email: assignedUser.email,
+          assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
+          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+        },
+        mailsSubject.DEFECT_STATUS_CHANGE
+      );
+    }
 
     const [affected, [updated]] = await models.DefectManagement.update(body, {
       where: { id, deletedAt: null },
