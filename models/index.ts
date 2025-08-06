@@ -303,4 +303,14 @@ DB.DefectManagement.belongsTo(DB.Users, {
   as: "assignee",
 });
 
+DB.DefectManagement.belongsTo(DB.Projects, {
+  foreignKey: "project_id",
+  as: "project",
+});
+
+DB.DefectManagement.belongsTo(DB.Users, {
+  foreignKey: "reported_by",
+  as: "reporter",
+});
+
 export default DB;

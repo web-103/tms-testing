@@ -89,6 +89,8 @@ export const updateDefectSchema = Joi.object({
   priority: globalDefectValidationSchema.priority.optional(),
   projectId: globalDefectValidationSchema.projectId.optional(),
   reportedBy: globalDefectValidationSchema.reportedBy.optional(),
+  assignUser: globalDefectValidationSchema.assignUser.optional(),
+  environment: globalDefectValidationSchema.environment.optional(),
 })
   .min(1)
   .messages({
