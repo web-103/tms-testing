@@ -9,20 +9,25 @@ import {
   SortOrder,
 } from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT, NOTIFICATION_TYPE, PROJECT } from "../utils/constant";
-import { ErrorResponse } from "types/auth";
+import {
+  CONSTANT,
+  NOTIFICATION_TYPE,
+  PROJECT,
+  SOCKET_NAMESPACE,
+} from "../utils/constant";
+import { ErrorResponse } from "../types/auth";
 import {
   CreateDefectRequest,
   UpdateDefectRequest,
   ListDefectQuery,
-} from "types/defectManagement";
+} from "../types/defectManagement";
 import {
   CreateDefectResponse,
   GetDefectByIdResponse,
   UpdateDefectResponse,
   DeleteDefectResponse,
   ListDefectsResponse,
-} from "interfaces/defectManagement";
+} from "../interfaces/defectManagement";
 import { sendEmail } from "../services/emailService";
 import { mails, mailsSubject } from "../services/emailTemplate";
 import { Sequelize } from "sequelize";
@@ -33,6 +38,8 @@ export const createDefect = async (
   req: Request<{}, {}, CreateDefectRequest>,
   res: Response<CreateDefectResponse | ErrorResponse>
 ) => {
+  const ioRoot = req.app.locals.io;
+  const ioNs = ioRoot.of(SOCKET_NAMESPACE);
   try {
     const {
       title,
@@ -162,6 +169,24 @@ export const createDefect = async (
       };
 
       await createNotification(notificationData);
+
+      if (assignedUser.socketId) {
+        const unreadCount = await models.Notification.count({
+          where: {
+            toUserId: +assignedUser.id,
+            isRead: false,
+            deletedAt: null,
+          },
+        });
+
+        ioNs.to(assignedUser.socketId).emit("defect", {
+          data: {
+            eventType: "defect_changed",
+            message: message,
+            count: unreadCount,
+          },
+        });
+      }
     }
 
     return handleSuccess(
@@ -223,7 +248,7 @@ export const listAllDefects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -485,6 +510,9 @@ export const updateDefect = async (
   req: Request<{ id: string }, {}, UpdateDefectRequest>,
   res: Response<UpdateDefectResponse | ErrorResponse>
 ) => {
+  const ioRoot = req.app.locals.io;
+  const ioNs = ioRoot.of(SOCKET_NAMESPACE);
+
   try {
     const { id } = req.params;
     const body = req.body;
@@ -500,12 +528,12 @@ export const updateDefect = async (
         {
           model: models.Users,
           as: "assignee",
-          attributes: ["id", "firstName", "lastName", "email"],
+          attributes: ["id", "firstName", "lastName", "email", "socketId"],
         },
         {
           model: models.Users,
           as: "reporter",
-          attributes: ["id", "firstName", "lastName", "email"],
+          attributes: ["id", "firstName", "lastName", "email", "socketId"],
         },
       ],
     });
@@ -575,33 +603,113 @@ export const updateDefect = async (
         };
 
         await createNotification(notificationData);
+
+        if (assignedUser.socketId) {
+          const unreadCount = await models.Notification.count({
+            where: {
+              toUserId: +assignedUser.id,
+              isRead: false,
+              deletedAt: null,
+            },
+          });
+
+          ioNs.to(assignedUser.socketId).emit("defect", {
+            data: {
+              eventType: "defect_changed",
+              message: message,
+              count: unreadCount,
+            },
+          });
+        }
       }
     }
-    if (defect.assignedUser) {
-      if (
-        +req.user.id === +defect.assignedUser &&
-        req.body.status &&
-        defect.status !== req.body.status
-      ) {
-        sendEmail(
-          mails.DEFECT_STATUS_CHANGE_MAIL,
-          {
-            firstname: defect.reporter.firstName,
-            defectTitle: defect.title,
-            defectIdentifier: defect.defectIdentifier,
-            defectStatus: defect.status,
-            projectName: defect.project.name,
-            email: defect.reporter.email,
-            assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
-            defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+
+    if (
+      +req.user.id === +defect.assignUser &&
+      req.body.status &&
+      defect.status !== req.body.status
+    ) {
+      sendEmail(
+        mails.DEFECT_STATUS_CHANGE_MAIL,
+        {
+          firstname: defect.reporter.firstName,
+          defectTitle: defect.title,
+          defectIdentifier: defect.defectIdentifier,
+          defectStatus: defect.status,
+          projectName: defect.project.name,
+          email: defect.reporter.email,
+          assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
+          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+        },
+        mailsSubject.DEFECT_STATUS_CHANGE
+      );
+
+      const message = `Defect ${defect.defectIdentifier} status has been assigned from ${defect.status} to ${req.body.status} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
+
+      const notificationData: NotificationRequest = {
+        fromUserId: +req.user.id,
+        toUserId: defect.reporter.id,
+        notificationType: NOTIFICATION_TYPE.DEFECT,
+        defectId: defect.id,
+        notificationMessage: message,
+      };
+
+      await createNotification(notificationData);
+
+      if (defect.reporter.socketId) {
+        const unreadCount = await models.Notification.count({
+          where: {
+            toUserId: +defect.reporter.id,
+            isRead: false,
+            deletedAt: null,
           },
-          mailsSubject.DEFECT_STATUS_CHANGE
-        );
-      } else if (
-        +req.user.id === +defect.reportedBy &&
-        req.body.status &&
-        defect.status !== req.body.status
-      ) {
+        });
+
+        ioNs.to(defect.reporter.socketId).emit("defect", {
+          data: {
+            eventType: "defect_changed",
+            message: message,
+            count: unreadCount,
+          },
+        });
+      }
+    } else if (
+      +req.user.id === +defect.reportedBy &&
+      req.body.status &&
+      defect.status !== req.body.status &&
+      defect.assignee
+    ) {
+      const message = `Defect ${defect.defectIdentifier} status has been assigned from ${defect.status} to ${req.body.status} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
+
+      if (req.body.assignUser && +defect.assignUser === +req.body.assignUser) {
+        const notificationData: NotificationRequest = {
+          fromUserId: +req.user.id,
+          toUserId: +defect.assignee.id,
+          notificationType: NOTIFICATION_TYPE.DEFECT,
+          defectId: defect.id,
+          notificationMessage: message,
+        };
+
+        await createNotification(notificationData);
+
+        if (defect.assignee.socketId) {
+          const unreadCount = await models.Notification.count({
+            where: {
+              toUserId: +defect.assignee.id,
+              isRead: false,
+              deletedAt: null,
+            },
+          });
+
+          ioNs.to(defect.assignee.socketId).emit("defect", {
+            data: {
+              eventType: "defect_changed",
+              message: message,
+              count: unreadCount,
+            },
+          });
+        }
+      } else {
         sendEmail(
           mails.DEFECT_STATUS_CHANGE_MAIL,
           {
@@ -616,12 +724,6 @@ export const updateDefect = async (
           },
           mailsSubject.DEFECT_STATUS_CHANGE
         );
-      }
-    }
-
-    if (defect.assignedUser) {
-      if (req.body.status && defect.status !== req.body.status) {
-        const message = `Defect ${defect.defectIdentifier} status has been assigned from ${defect.status} to ${req.body.status} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
 
         const notificationData: NotificationRequest = {
           fromUserId: +req.user.id,
@@ -632,6 +734,24 @@ export const updateDefect = async (
         };
 
         await createNotification(notificationData);
+
+        if (assignedUser.socketId) {
+          const unreadCount = await models.Notification.count({
+            where: {
+              toUserId: +defect.reporter.id,
+              isRead: false,
+              deletedAt: null,
+            },
+          });
+
+          ioNs.to(assignedUser.socketId).emit("defect", {
+            data: {
+              eventType: "defect_changed",
+              message: message,
+              count: unreadCount,
+            },
+          });
+        }
       }
     }
 
