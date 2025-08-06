@@ -4,6 +4,7 @@ import models from "../models";
 import { handleError } from "./../utils/responseHandler";
 import { UserModel } from "./../interfaces/users";
 import { Response } from 'express';
+import { NotificationRequest } from "interfaces/notifications";
 
 export const findCollection = async (projectId, name, userId) => {
   return await models.Collections.findOne({
@@ -128,6 +129,15 @@ export const checkProjectPermission = async (
     );
   }
   return project;
+};
+
+export const createNotification = async (
+  obj: NotificationRequest
+) => {
+  await models.NotificationModel.create({
+    obj
+  });
+  return true;
 };
 
 
