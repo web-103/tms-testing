@@ -223,7 +223,7 @@ export const listAllDefects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -577,59 +577,62 @@ export const updateDefect = async (
         await createNotification(notificationData);
       }
     }
-
-    if (
-      +req.user.id === +defect.assignedUser &&
-      req.body.status &&
-      defect.status !== req.body.status
-    ) {
-      sendEmail(
-        mails.DEFECT_STATUS_CHANGE_MAIL,
-        {
-          firstname: defect.reporter.firstName,
-          defectTitle: defect.title,
-          defectIdentifier: defect.defectIdentifier,
-          defectStatus: defect.status,
-          projectName: defect.project.name,
-          email: defect.reporter.email,
-          assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
-          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
-        },
-        mailsSubject.DEFECT_STATUS_CHANGE
-      );
-    } else if (
-      +req.user.id === +defect.reportedBy &&
-      req.body.status &&
-      defect.status !== req.body.status
-    ) {
-      sendEmail(
-        mails.DEFECT_STATUS_CHANGE_MAIL,
-        {
-          firstname: assignedUser.firstName,
-          defectTitle: defect.title,
-          defectIdentifier: defect.defectIdentifier,
-          defectStatus: defect.status,
-          projectName: defect.project.name,
-          email: assignedUser.email,
-          assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
-          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
-        },
-        mailsSubject.DEFECT_STATUS_CHANGE
-      );
+    if (defect.assignedUser) {
+      if (
+        +req.user.id === +defect.assignedUser &&
+        req.body.status &&
+        defect.status !== req.body.status
+      ) {
+        sendEmail(
+          mails.DEFECT_STATUS_CHANGE_MAIL,
+          {
+            firstname: defect.reporter.firstName,
+            defectTitle: defect.title,
+            defectIdentifier: defect.defectIdentifier,
+            defectStatus: defect.status,
+            projectName: defect.project.name,
+            email: defect.reporter.email,
+            assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
+            defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+          },
+          mailsSubject.DEFECT_STATUS_CHANGE
+        );
+      } else if (
+        +req.user.id === +defect.reportedBy &&
+        req.body.status &&
+        defect.status !== req.body.status
+      ) {
+        sendEmail(
+          mails.DEFECT_STATUS_CHANGE_MAIL,
+          {
+            firstname: assignedUser.firstName,
+            defectTitle: defect.title,
+            defectIdentifier: defect.defectIdentifier,
+            defectStatus: defect.status,
+            projectName: defect.project.name,
+            email: assignedUser.email,
+            assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
+            defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+          },
+          mailsSubject.DEFECT_STATUS_CHANGE
+        );
+      }
     }
 
-    if (req.body.status && defect.status !== req.body.status) {
-      const message = `Defect ${defect.defectIdentifier} status has been assigned from ${defect.status} to ${req.body.status} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
+    if (defect.assignedUser) {
+      if (req.body.status && defect.status !== req.body.status) {
+        const message = `Defect ${defect.defectIdentifier} status has been assigned from ${defect.status} to ${req.body.status} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
 
-      const notificationData: NotificationRequest = {
-        fromUserId: +req.user.id,
-        toUserId: assignedUser.id,
-        notificationType: NOTIFICATION_TYPE.DEFECT,
-        defectId: defect.id,
-        notificationMessage: message,
-      };
+        const notificationData: NotificationRequest = {
+          fromUserId: +req.user.id,
+          toUserId: assignedUser.id,
+          notificationType: NOTIFICATION_TYPE.DEFECT,
+          defectId: defect.id,
+          notificationMessage: message,
+        };
 
-      await createNotification(notificationData);
+        await createNotification(notificationData);
+      }
     }
 
     const [affected, [updated]] = await models.DefectManagement.update(body, {
