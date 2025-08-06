@@ -41,13 +41,13 @@ export const globalDefectValidationSchema = {
     "any.required": "Project ID is required",
   }),
 
-  assignUser: Joi.number().integer().required().messages({
+  assignUser: Joi.number().allow("", null).integer().messages({
     "number.base": "Assign user must be a number",
     "number.integer": "Assign user must be an integer",
     "any.required": "Assign user is required",
   }),
 
-  reportedBy: Joi.number().integer().required().messages({
+  reportedBy: Joi.number().integer().messages({
     "number.base": "Reported By must be a number",
     "number.integer": "Reported By ID must be an integer",
     "any.required": "Reported By is required",
