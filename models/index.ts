@@ -298,4 +298,6 @@ DB.Users.hasMany(DB.UserPlans, {
   as: "userPlans",
 });
 
+DB.DefectManagement.belongsTo(DB.Users, { as: "users", foreignKey: "assigneeId" });
+
 export default DB;
