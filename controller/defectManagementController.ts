@@ -29,7 +29,6 @@ export const createDefect = async (
   res: Response<CreateDefectResponse | ErrorResponse>
 ) => {
   try {
-    const userId = req.user.id;
     const {
       title,
       status,
@@ -37,7 +36,9 @@ export const createDefect = async (
       severity,
       priority,
       projectId,
-      assigneeId,
+      assignUser,
+      environment,
+      reportedBy,
     } = req.body;
 
     const project = await models.Projects.findOne({
@@ -57,14 +58,15 @@ export const createDefect = async (
         "Create Defect"
       );
     }
-    const existingUser = await models.Users.findOne({
+
+    const user = await models.Users.findOne({
       where: {
-        id: assigneeId,
+        id: assignUser,
         deletedAt: null,
       },
     });
 
-    if (!existingUser) {
+    if (!user) {
       return handleError(
         res,
         CONSTANT.USER.USER_NOT_FOUND,
@@ -75,6 +77,55 @@ export const createDefect = async (
       );
     }
 
+    const reportedByUser = await models.Users.findOne({
+      where: {
+        id: +reportedBy,
+        deletedAt: null,
+      },
+    });
+
+    if (!reportedByUser) {
+      return handleError(
+        res,
+        CONSTANT.USER.USER_NOT_FOUND,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Defect"
+      );
+    }
+
+    const initials = project.name
+      .split(" ")
+      .filter((word) => word.trim().length > 0)
+      .map((word) => word[0].toUpperCase())
+      .join("");
+
+    let paddedInitials = initials;
+    if (paddedInitials.length < 3) {
+      const nameNoSpaces = project.name.replace(/\s+/g, "").toUpperCase();
+      paddedInitials = (
+        paddedInitials + nameNoSpaces.slice(initials.length)
+      ).slice(0, 3);
+    }
+
+    const lastDefect = await models.DefectManagement.findOne({
+      where: { projectId, deletedAt: null },
+      order: [["createdAt", "DESC"]],
+      attributes: ["defectIdentifier"],
+    });
+
+    let finalDefectIdentifier: string;
+    if (!lastDefect || !lastDefect.defectIdentifier) {
+      finalDefectIdentifier = `DEF-${paddedInitials}-001`;
+    } else {
+      const parts = lastDefect.defectIdentifier.split("-");
+      const lastNumber = parseInt(parts[parts.length - 1], 10) || 0;
+      const nextNumber = lastNumber + 1;
+      const paddedNumber = String(nextNumber).padStart(3, "0");
+      finalDefectIdentifier = `DEF-${paddedInitials}-${paddedNumber}`;
+    }
+
     const defect = await models.DefectManagement.create({
       title,
       status,
@@ -82,8 +133,10 @@ export const createDefect = async (
       severity,
       priority,
       projectId,
-      assigneeId,
-      reportedBy: userId,
+      assignUser,
+      reportedBy,
+      defectIdentifier: finalDefectIdentifier,
+      environment,
     });
 
     return handleSuccess(
@@ -131,7 +184,6 @@ export const listAllDefects = async (
 
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
-
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
       (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
@@ -165,12 +217,25 @@ export const listAllDefects = async (
       offset,
       order: orderby,
       distinct: true,
+      include: [
+        {
+          model: models.Users,
+          as: "assignee",
+          attributes: [
+            "id",
+            "first_name",
+            "last_name",
+            "unique_identifier",
+            "email",
+          ],
+        },
+      ],
     });
 
     return handleSuccess(
       res,
       CONSTANT.DEFECT.DEFECT_FETCH_SUCCESS,
-      getPaginationData(defects, +page, limit),
+      getPaginationData({ ...defects }, +page, limit),
       {},
       _statuscode.SUCCESS,
       "List Defects"
@@ -197,6 +262,19 @@ export const getDefectById = async (
     const defect = await models.DefectManagement.findOne({
       where: { id, deletedAt: null },
       attributes: { exclude: ["deletedAt", "updatedAt"] },
+       include: [
+        {
+          model: models.Users,
+          as: "assignee",
+          attributes: [
+            "id",
+            "first_name",
+            "last_name",
+            "unique_identifier",
+            "email",
+          ],
+        },
+      ],
     });
 
     if (!defect) {
