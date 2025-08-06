@@ -23,6 +23,8 @@ import {
   DeleteDefectResponse,
   ListDefectsResponse,
 } from "interfaces/defectManagement";
+import { Sequelize } from "sequelize";
+
 
 export const createDefect = async (
   req: Request<{}, {}, CreateDefectRequest>,
@@ -186,7 +188,7 @@ export const listAllDefects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -262,7 +264,7 @@ export const getDefectById = async (
     const defect = await models.DefectManagement.findOne({
       where: { id, deletedAt: null },
       attributes: { exclude: ["deletedAt", "updatedAt"] },
-       include: [
+      include: [
         {
           model: models.Users,
           as: "assignee",
@@ -305,6 +307,113 @@ export const getDefectById = async (
       {},
       _statuscode.SERVER_ERROR,
       "Get Defect"
+    );
+  }
+};
+
+function mapCountsToObject(
+  counts: { [key: string]: any }[],
+  allKeys: string[],
+  keyName: string
+) {
+  const result: Record<string, number> = {};
+  allKeys.forEach((key) => {
+    result[key] = 0;
+  });
+
+  counts.forEach((item) => {
+    result[item[keyName]] = parseInt(item.count, 10);
+  });
+
+  return result;
+}
+
+
+export const getDashboardDetails = async (
+  req: Request<{ projectId: string }>,
+  res: Response<GetDefectByIdResponse | ErrorResponse>
+) => {
+  try {
+    const { projectId } = req.params;
+    const [statusRaw, priorityRaw, severityRaw, assign] = await Promise.all([
+      models.DefectManagement.findAll({
+        attributes: ["status", [Sequelize.fn("COUNT", Sequelize.col("status")), "count"]],
+        where: { deletedAt: null, projectId: +projectId },
+        group: ["status"],
+        raw: true,
+      }),
+      models.DefectManagement.findAll({
+        attributes: ["priority", [Sequelize.fn("COUNT", Sequelize.col("priority")), "count"]],
+        where: { deletedAt: null, projectId: +projectId },
+        group: ["priority"],
+        raw: true,
+      }),
+      models.DefectManagement.findAll({
+        attributes: ["severity", [Sequelize.fn("COUNT", Sequelize.col("severity")), "count"]],
+        where: { deletedAt: null, projectId: +projectId },
+        group: ["severity"],
+        raw: true,
+      }),
+      models.DefectManagement.findAll({
+        attributes: [
+          "assignee_id",
+          [Sequelize.fn("COUNT", Sequelize.col("DefectmangementModel.id")), "count"]
+        ],
+        where: { deletedAt: null, projectId: +projectId },
+        group: ["assignee_id", "assignee.id", "assignee.first_name", "assignee.last_name"],
+        include: [
+          {
+            model: models.Users,
+            as: "assignee",
+            attributes: ["id", "firstName", "lastName"]
+          }
+        ],
+        raw: true,
+      }),
+    ]);
+
+    const statusCounts = mapCountsToObject(statusRaw, ["New", "In-progress", "Retest", "Closed", "Fixed"], "status");
+    const priorityCounts = mapCountsToObject(priorityRaw, ["High", "Medium", "Low"], "priority");
+    const severityCounts = mapCountsToObject(severityRaw, ["Critical", "Major", "Minor"], "severity");
+
+    const total = Object.values(statusCounts).reduce((a, b) => a + b, 0);
+
+    const assignInPercentage = assign.map((row) => {
+      const fullName = row["assignee.firstName"]
+        ? `${row["assignee.firstName"]} ${row["assignee.lastName"]}`.trim()
+        : "Unassigned";
+      return {
+        name: fullName,
+        percentage: Math.round((row.count / total) * 100)
+      };
+    });
+
+    // Step 4: Sort by workload
+    assignInPercentage.sort((a, b) => b.percentage - a.percentage);
+
+    return handleSuccess(
+      res,
+      CONSTANT.DEFECT.DEFECT_FETCH_BY_ID_SUCCESS,
+      {
+        total,
+        statusCounts,
+        priorityCounts,
+        severityCounts,
+        assignInPercentage
+      },
+      {},
+      _statuscode.SUCCESS,
+      "Get Defect Dashboard"
+    );
+  } catch (error) {
+    console.error("Get Defect Dashboard Error:", error);
+    return handleError(
+      res,
+      _getError(error),
+      {},
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get Defect Dashboard"
     );
   }
 };
