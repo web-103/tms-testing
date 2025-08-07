@@ -5,10 +5,16 @@ import models from "../models/index";
 import { Op, WhereOptions } from "sequelize";
 import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
 import { commonProjectQuery } from "./../services/commonQueryServices";
-import { GetDashboardCountsResponse, GetDashboardProjectCountsResponse } from "interfaces/dashboard";
+import {
+  GetDashboardCountsResponse,
+  GetDashboardProjectCountsResponse,
+} from "interfaces/dashboard";
 import { ErrorResponse } from "types/auth";
 
-export const getDashboardCounts = async (req: Request, res: Response<GetDashboardCountsResponse | ErrorResponse>) => {
+export const getDashboardCounts = async (
+  req: Request,
+  res: Response<GetDashboardCountsResponse | ErrorResponse>
+) => {
   try {
     if (!req.user.userType) {
       return handleError(
@@ -174,6 +180,19 @@ export const getDashboardProjectCounts = async (
           createdBy: userId,
         },
         attributes: ["assignUser"],
+      });
+
+      if (project && Array.isArray(project.assignUser)) {
+        totalQAUsersCount = project.assignUser.length;
+      }
+    }
+
+    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+      const project = await models.Projects.findOne({
+        where: {
+          deletedAt: null,
+          id: projectId,
+        },
       });
 
       if (project && Array.isArray(project.assignUser)) {
