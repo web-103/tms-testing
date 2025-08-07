@@ -34,6 +34,7 @@ import { Sequelize } from "sequelize";
 import { createNotification } from "../services/commonQueryServices";
 import { NotificationRequest } from "../interfaces/notifications";
 import { handleHistoryAttachments } from "./apitestExecute";
+import { Op } from "sequelize";
 
 export const createDefect = async (
   req: Request<{}, {}, CreateDefectRequest>,
@@ -233,10 +234,22 @@ export const listAllDefects = async (
       sortby,
       sortorder,
       projectId,
+      startDate,
+      endDate,
     } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: any = { deletedAt: null };
+
+    if (startDate || endDate) {
+      whereCondition.createdAt = {};
+      if (startDate) {
+        whereCondition.createdAt[Op.gte] = new Date(startDate);
+      }
+      if (endDate) {
+        whereCondition.createdAt[Op.lte] = new Date(endDate);
+      }
+    }
 
     if (projectId) {
       whereCondition.projectId = projectId;
@@ -402,14 +415,32 @@ export const getDashboardDetails = async (
   res: Response<GetDefectByIdResponse | ErrorResponse>
 ) => {
   try {
+    const { startDate, endDate } = req.query;
+
+    const createdAtFilter: any = {};
+
+    if (startDate) {
+      createdAtFilter[Op.gte] = new Date(startDate as string);
+    }
+    if (endDate) {
+      createdAtFilter[Op.lte] = new Date(endDate as string);
+    }
+
     const { projectId } = req.params;
+
+    const baseWhere = {
+      deletedAt: null,
+      projectId: +projectId,
+      ...(startDate || endDate ? { createdAt: createdAtFilter } : {}),
+    };
+
     const [statusRaw, priorityRaw, severityRaw, assign] = await Promise.all([
       models.DefectManagement.findAll({
         attributes: [
           "status",
           [Sequelize.fn("COUNT", Sequelize.col("status")), "count"],
         ],
-        where: { deletedAt: null, projectId: +projectId },
+        where: baseWhere,
         group: ["status"],
         raw: true,
       }),
@@ -418,7 +449,7 @@ export const getDashboardDetails = async (
           "priority",
           [Sequelize.fn("COUNT", Sequelize.col("priority")), "count"],
         ],
-        where: { deletedAt: null, projectId: +projectId },
+        where: baseWhere,
         group: ["priority"],
         raw: true,
       }),
@@ -427,7 +458,7 @@ export const getDashboardDetails = async (
           "severity",
           [Sequelize.fn("COUNT", Sequelize.col("severity")), "count"],
         ],
-        where: { deletedAt: null, projectId: +projectId },
+        where: baseWhere,
         group: ["severity"],
         raw: true,
       }),
@@ -439,7 +470,7 @@ export const getDashboardDetails = async (
             "count",
           ],
         ],
-        where: { deletedAt: null, projectId: +projectId },
+        where: baseWhere,
         group: [
           "assignee_id",
           "assignee.id",
@@ -525,6 +556,10 @@ export const updateDefect = async (
   try {
     const { id } = req.params;
     const body = req.body;
+
+    if (!req.body.assignUser) {
+      req.body.assignUser = null;
+    }
 
     const defect = await models.DefectManagement.findOne({
       where: { id, deletedAt: null },

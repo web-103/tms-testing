@@ -32,4 +32,6 @@ export interface ListDefectQuery {
   sortby?: string;
   sortorder?: "ASC" | "DESC";
   projectId?: number;
+  startDate?: string;
+  endDate?: string;
 }
