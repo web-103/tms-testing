@@ -78,6 +78,7 @@ export const createDefectSchema = Joi.object({
   assignUser: globalDefectValidationSchema.assignUser.optional(),
   environment: globalDefectValidationSchema.environment.optional(),
   reportedBy: globalDefectValidationSchema.reportedBy.optional(),
+  attachments: Joi.optional(),
 });
 
 // Update Defect Schema – all fields optional, but at least one required
@@ -91,6 +92,7 @@ export const updateDefectSchema = Joi.object({
   reportedBy: globalDefectValidationSchema.reportedBy.optional(),
   assignUser: globalDefectValidationSchema.assignUser.optional(),
   environment: globalDefectValidationSchema.environment.optional(),
+  attachments: Joi.optional(),
 })
   .min(1)
   .messages({

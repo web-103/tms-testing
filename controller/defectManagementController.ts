@@ -33,6 +33,7 @@ import { mails, mailsSubject } from "../services/emailTemplate";
 import { Sequelize } from "sequelize";
 import { createNotification } from "../services/commonQueryServices";
 import { NotificationRequest } from "../interfaces/notifications";
+import { handleHistoryAttachments } from "./apitestExecute";
 
 export const createDefect = async (
   req: Request<{}, {}, CreateDefectRequest>,
@@ -51,6 +52,10 @@ export const createDefect = async (
       assignUser,
       environment,
     } = req.body;
+
+    const files = req.files?.attachments;
+
+    const attachmentUrls = await handleHistoryAttachments(files);
 
     const project = await models.Projects.findOne({
       where: {
@@ -140,6 +145,7 @@ export const createDefect = async (
       reportedBy: +req.user.id,
       defectIdentifier: finalDefectIdentifier,
       environment,
+      attachments: attachmentUrls,
     });
 
     if (assignUser) {
@@ -251,7 +257,7 @@ export const listAllDefects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -605,6 +611,9 @@ export const updateDefect = async (
         );
       }
 
+      const encodedId = defect.projectId && btoa(String(defect.projectId));
+      const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+
       sendEmail(
         mails.DEFECT_ASSIGNMENT_MAIL,
         {
@@ -615,7 +624,7 @@ export const updateDefect = async (
           projectName: defect.project.name,
           email: assignedUser.email,
           assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
-          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+          defectLink: defectLink,
         },
         mailsSubject.DEFECT_ASSIGNMENT_MAIL
       );
@@ -627,6 +636,9 @@ export const updateDefect = async (
     const statusChanged = body.status && defect.status !== body.status;
 
     if (+req.user.id === +defect.assignUser && statusChanged) {
+      const encodedId = defect.projectId && btoa(String(defect.projectId));
+      const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+
       sendEmail(
         mails.DEFECT_STATUS_CHANGE_MAIL,
         {
@@ -637,15 +649,22 @@ export const updateDefect = async (
           projectName: defect.project.name,
           email: defect.reporter.email,
           assignedBy: `${loggedInUser.firstName} ${loggedInUser.lastName}`,
-          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+          defectLink: defectLink,
         },
         mailsSubject.DEFECT_STATUS_CHANGE
       );
 
       const message = `Defect ${defect.defectIdentifier} status has been updated from ${defect.status} to ${body.status} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
-      await sendNotification(defect.reporter.id, defect.reporter.socketId, message);
-
-    } else if (+req.user.id === +defect.reportedBy && statusChanged && defect.assignee) {
+      await sendNotification(
+        defect.reporter.id,
+        defect.reporter.socketId,
+        message
+      );
+    } else if (
+      +req.user.id === +defect.reportedBy &&
+      statusChanged &&
+      defect.assignee
+    ) {
       const message = `Defect ${defect.defectIdentifier} status has been updated from ${defect.status} to ${body.status} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
 
       const targetUserId = assignedUser?.id || defect.assignee.id;
@@ -654,6 +673,7 @@ export const updateDefect = async (
       const firstname = assignedUser?.firstName || defect.assignee.firstName;
       const encodedId = defect.projectId && btoa(String(defect.projectId));
       const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+
       if (!assignedUser) {
         sendEmail(
           mails.DEFECT_STATUS_CHANGE_MAIL,
@@ -674,10 +694,17 @@ export const updateDefect = async (
       await sendNotification(targetUserId, socketId, message);
     }
 
-    const [affected, [updated]] = await models.DefectManagement.update(body, {
-      where: { id, deletedAt: null },
-      returning: true,
-    });
+    const files = req.files?.attachments;
+
+    const attachmentUrls = await handleHistoryAttachments(files);
+
+    const [affected, [updated]] = await models.DefectManagement.update(
+      { ...body, attachments: attachmentUrls },
+      {
+        where: { id, deletedAt: null },
+        returning: true,
+      }
+    );
 
     if (!affected) {
       return handleError(
@@ -710,7 +737,6 @@ export const updateDefect = async (
     );
   }
 };
-
 
 export const deleteDefect = async (
   req: Request<{ id: string }>,
