@@ -11,9 +11,9 @@ module.exports = {
     const now = new Date();
 
     const [existingStatus] = await queryInterface.sequelize.query(
-      `SELECT id FROM defect_status WHERE slug = :slug LIMIT 1`,
+      `SELECT id FROM defect_status WHERE slug = :slug OR name = :name LIMIT 1`,
       {
-        replacements: { slug: status.slug },
+        replacements: { slug: status.slug, name: status.name },
         type: Sequelize.QueryTypes.SELECT,
       }
     );
@@ -22,6 +22,7 @@ module.exports = {
       await queryInterface.bulkUpdate(
         "defect_status",
         {
+          slug: status.slug,
           name: status.name,
           updated_at: now,
         },
