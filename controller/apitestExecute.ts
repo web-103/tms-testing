@@ -1459,7 +1459,7 @@ export const createTestRunnerTestCaseHistory = async (
   }
 };
 
-const handleHistoryAttachments = async (
+export const handleHistoryAttachments = async (
   files: UploadedFile | UploadedFile[] | undefined
 ): Promise<string[]> => {
   const attachmentNames: string[] = [];

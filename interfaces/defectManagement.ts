@@ -11,6 +11,7 @@ export interface DefectmangementAttributes {
   environment: string;
   defectIdentifier: string;
   assignUser: number;
+  attachments: string[] | null;
   reportedBy: number;
   createdAt?: Date;
   updatedAt?: Date;
@@ -20,7 +21,8 @@ export interface DefectmangementAttributes {
 
 export class DefectmangementModel
   extends Model<DefectmangementAttributes>
-  implements DefectmangementAttributes {
+  implements DefectmangementAttributes
+{
   public id!: number;
   public title: string;
   public status: "New" | "In-progress" | "Retest" | "Closed" | "Fixed";
@@ -32,6 +34,7 @@ export class DefectmangementModel
   public defectIdentifier: string;
   public assignUser: number;
   public reportedBy: number;
+  public attachments!: string[] | null;
   public readonly createdAt!: Date;
   public readonly updatedAt!: Date;
   public deletedAt!: Date | null;
@@ -52,8 +55,8 @@ export interface Defect {
   description: string;
   severity: "Low" | "Medium" | "High" | "Critical";
   status: "Open" | "In Progress" | "Resolved" | "Closed" | "Fixed";
-  enviornment: string
-  defectIdentifier: string
+  enviornment: string;
+  defectIdentifier: string;
   createdAt: string;
   updatedAt: string;
 }
