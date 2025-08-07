@@ -143,6 +143,9 @@ export const createDefect = async (
     });
 
     if (assignUser) {
+      const encodedId = defect.projectId && btoa(String(defect.projectId));
+      const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+
       sendEmail(
         mails.DEFECT_ASSIGNMENT_MAIL,
         {
@@ -153,7 +156,7 @@ export const createDefect = async (
           projectName: project.name,
           email: assignedUser.email,
           assignedBy: `${reportedByUser.firstName} ${reportedByUser.lastName}`,
-          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+          defectLink: defectLink,
         },
         mailsSubject.DEFECT_ASSIGNMENT_MAIL
       );
@@ -577,6 +580,9 @@ export const updateDefect = async (
       }
 
       if (+defect.assignUser !== +req.body.assignUser) {
+        const encodedId = defect.projectId && btoa(String(defect.projectId));
+        const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+
         sendEmail(
           mails.DEFECT_ASSIGNMENT_MAIL,
           {
@@ -587,7 +593,7 @@ export const updateDefect = async (
             projectName: defect.project.name,
             email: assignedUser.email,
             assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
-            defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+            defectLink: defectLink,
           },
           mailsSubject.DEFECT_ASSIGNMENT_MAIL
         );
@@ -629,6 +635,9 @@ export const updateDefect = async (
       req.body.status &&
       defect.status !== req.body.status
     ) {
+      const encodedId = defect.projectId && btoa(String(defect.projectId));
+      const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+
       sendEmail(
         mails.DEFECT_STATUS_CHANGE_MAIL,
         {
@@ -639,7 +648,7 @@ export const updateDefect = async (
           projectName: defect.project.name,
           email: defect.reporter.email,
           assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
-          defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+          defectLink: defectLink,
         },
         mailsSubject.DEFECT_STATUS_CHANGE
       );
@@ -710,6 +719,9 @@ export const updateDefect = async (
           });
         }
       } else {
+        const encodedId = defect.projectId && btoa(String(defect.projectId));
+        const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+
         sendEmail(
           mails.DEFECT_STATUS_CHANGE_MAIL,
           {
@@ -720,7 +732,7 @@ export const updateDefect = async (
             projectName: defect.project.name,
             email: assignedUser.email,
             assignedBy: `${defect.reporter.firstName} ${defect.reporter.lastName}`,
-            defectLink: `${process.env.FRONTED_BASE_URL}/defects`,
+            defectLink: defectLink,
           },
           mailsSubject.DEFECT_STATUS_CHANGE
         );
