@@ -65,6 +65,7 @@ export const globalDefectValidationSchema = {
   indexing: Joi.number().optional().allow(null).messages({
     "number.base": "Indexing must be a number",
   }),
+  existingUrls: Joi.array().items(Joi.string().uri()).optional(),
 };
 
 // Create Defect Schema
@@ -93,6 +94,7 @@ export const updateDefectSchema = Joi.object({
   assignUser: globalDefectValidationSchema.assignUser.optional(),
   environment: globalDefectValidationSchema.environment.optional(),
   attachments: Joi.optional(),
+  existingUrls: Joi.optional(),
 })
   .min(1)
   .messages({

@@ -21,6 +21,7 @@ export interface UpdateDefectRequest {
   reportedBy?: number;
   defectIdentifier?: string;
   environment?: string;
+  existingUrls?: string[];
 }
 
 export interface ListDefectQuery {
