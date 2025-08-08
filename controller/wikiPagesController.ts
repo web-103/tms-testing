@@ -29,12 +29,13 @@ export const createWikiPage = async (
 ) => {
   try {
     const userId = req.user.id;
-    const { title, content } = req.body;
+    const { title, content, projectId } = req.body;
 
     const wiki = await models.WikiPages.create({
       title,
       content,
       createdBy: userId,
+      projectId,
     });
 
     return handleSuccess(
@@ -63,10 +64,14 @@ export const listAllWikiPages = async (
   res: Response<ListWikiPagesResponse | ErrorResponse>
 ) => {
   try {
-    const { page, size, search, sortby, sortorder } = req.query;
+    const { page, size, search, sortby, sortorder, projectId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
     let whereCondition: any = { deletedAt: null };
+
+    if (typeof projectId === "string") {
+      whereCondition.projectId = projectId;
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), ["title"]);

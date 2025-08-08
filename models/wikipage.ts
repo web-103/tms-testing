@@ -26,6 +26,15 @@ export default function (sequelize: Sequelize): typeof WikiPageModel {
           key: "id",
         },
       },
+      projectId: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "project_id",
+        references: {
+          model: "projects",
+          key: "id",
+        },
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
