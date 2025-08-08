@@ -733,8 +733,20 @@ export const updateDefect = async (
 
     const attachmentUrls = await handleHistoryAttachments(files);
 
+    let finalAttachmentUrls = [];
+
+    if (body.existingUrls !== undefined) {
+      if (Array.isArray(body.existingUrls)) {
+        finalAttachmentUrls = [...body.existingUrls];
+      } else if (typeof body.existingUrls === "string") {
+        finalAttachmentUrls = [body.existingUrls];
+      }
+    }
+
+    finalAttachmentUrls.push(...attachmentUrls);
+
     const [affected, [updated]] = await models.DefectManagement.update(
-      { ...body, attachments: attachmentUrls },
+      { ...body, attachments: finalAttachmentUrls },
       {
         where: { id, deletedAt: null },
         returning: true,
