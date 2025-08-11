@@ -498,6 +498,16 @@ export const getTestRunnerDetails = async (
         "Get Test Runner"
       );
     }
+
+    const testCases = testRunner.TestRunnerTestCaseModels.map((t: any) => ({
+      id: t.testCaseId,
+      moduleId: t.TestCaseModel?.moduleId || null,
+    }));
+
+    const moduleIds = [
+      ...new Set(testCases.map((tc) => Number(tc.moduleId)).filter(Boolean)),
+    ];
+
     const result = {
       id: testRunner.id,
       name: testRunner.name,
@@ -508,6 +518,7 @@ export const getTestRunnerDetails = async (
       testCaseIds: testRunner.TestRunnerTestCaseModels.map(
         (t: any) => t.testCaseId
       ),
+      moduleIds: moduleIds,
       createdBy: `${testRunner.UserModel.firstName} ${testRunner.UserModel.lastName}`,
       jiraTickets: testRunner.jiraTickets,
     };
@@ -796,7 +807,10 @@ export const updateTestCaseStatus = async (
   }
 };
 
-export const createTestRunnerResult = async (req: Request<{}, {}, CreateTestRunnerResultRequest>, res: Response<CreateTestRunnerResultResponse | ErrorResponse>) => {
+export const createTestRunnerResult = async (
+  req: Request<{}, {}, CreateTestRunnerResultRequest>,
+  res: Response<CreateTestRunnerResultResponse | ErrorResponse>
+) => {
   try {
     const { testRunnerId, timeZone } = req.body;
     const userId = req.user.id;

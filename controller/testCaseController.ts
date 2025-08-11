@@ -17,7 +17,15 @@ import { col, fn, Op, where } from "sequelize";
 import { UploadedFile } from "express-fileupload";
 import { commonProjectQuery } from "./../services/commonQueryServices";
 import { _upload, s3Instance } from "../utils/fileUpload";
-import { CreateTestCaseResponse, DeleteTestCaseAttachementResponse, DeleteTestCaseResponse, ListTestCasesResponse, TestCaseWhereCondition, UpdateTestCaseResponse, ViewTestCaseResponse } from "../interfaces/testCase";
+import {
+  CreateTestCaseResponse,
+  DeleteTestCaseAttachementResponse,
+  DeleteTestCaseResponse,
+  ListTestCasesResponse,
+  TestCaseWhereCondition,
+  UpdateTestCaseResponse,
+  ViewTestCaseResponse,
+} from "../interfaces/testCase";
 import { ErrorResponse } from "types/auth";
 
 declare global {
@@ -61,7 +69,10 @@ export const handleTestCaseAttachments = async (
   }
 };
 
-export const createTestCase = async (req: Request<{}, {}, TestCaseRequest>, res: Response<CreateTestCaseResponse | ErrorResponse>) => {
+export const createTestCase = async (
+  req: Request<{}, {}, TestCaseRequest>,
+  res: Response<CreateTestCaseResponse | ErrorResponse>
+) => {
   try {
     const body: TestCaseRequest = req.body;
     let files: UploadedFile | UploadedFile[] | undefined;
@@ -218,7 +229,7 @@ export const listTestCases = async (
       type,
     } = req.query;
 
-      const projectWhereCondition = {
+    const projectWhereCondition = {
       id: projectId,
       deletedAt: null,
     };
@@ -341,26 +352,33 @@ export const listTestCases = async (
 };
 
 export const listTestCasesWithProjectId = async (
-  req: Request<
-    {
-      projectId: string;
-    },
-    {},
-    {},
-    PaginationParams
-  >,
+  req: Request<{ projectId: string }, {}, {}, PaginationParams>,
   res: Response<ListTestCasesResponse | ErrorResponse>
 ) => {
   try {
-    const { page, size } = req.query;
+    const { page, size, moduleId } = req.query;
     const { limit, offset } = getPagination(page, size);
+
     let whereCondition: TestCaseWhereCondition = {
       deletedAt: null,
       projectId: +req.params.projectId,
     };
 
+    if (moduleId) {
+      const moduleIds = Array.isArray(moduleId)
+        ? moduleId.map(Number)
+        : String(moduleId)
+            .split(",")
+            .map((id) => Number(id.trim()))
+            .filter((id) => !isNaN(id));
+
+      if (moduleIds.length > 0) {
+        whereCondition.moduleId = { [Op.in]: moduleIds };
+      }
+    }
+
     if (req.query.status) {
-      whereCondition = { ...whereCondition, status: req.query.status };
+      whereCondition.status = req.query.status;
     }
 
     const testCases = await models.TestCase.findAndCountAll({
@@ -399,12 +417,12 @@ export const viewTestCase = async (
   try {
     const { id } = req.params;
 
-    let commonQuery 
+    let commonQuery;
 
     let whereCondition = {};
 
     if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
-       if (req.user.userType === USERTYPES.ADMIN) {
+      if (req.user.userType === USERTYPES.ADMIN) {
         const loggedInuser = await models.Users.findByPk(+req.user.id, {
           attributes: ["id", "clientId"],
         });
@@ -501,7 +519,10 @@ export const viewTestCase = async (
   }
 };
 
-export const updateTestCase = async (req: Request<{ id: string }, {}, UpdateTestCaseRequest>, res: Response<UpdateTestCaseResponse | ErrorResponse>) => {
+export const updateTestCase = async (
+  req: Request<{ id: string }, {}, UpdateTestCaseRequest>,
+  res: Response<UpdateTestCaseResponse | ErrorResponse>
+) => {
   try {
     const body: UpdateTestCaseRequest = req.body;
     const files = req.files?.attachments;
@@ -627,7 +648,10 @@ export const updateTestCase = async (req: Request<{ id: string }, {}, UpdateTest
   }
 };
 
-export const deleteTestCaseAttachment = async (req: Request<{ testCaseId: string, imageId: string }, {}, {}>, res: Response<DeleteTestCaseAttachementResponse | ErrorResponse>) => {
+export const deleteTestCaseAttachment = async (
+  req: Request<{ testCaseId: string; imageId: string }, {}, {}>,
+  res: Response<DeleteTestCaseAttachementResponse | ErrorResponse>
+) => {
   try {
     const { testCaseId, imageId } = req.params;
 
@@ -694,7 +718,10 @@ export const deleteTestCaseAttachment = async (req: Request<{ testCaseId: string
   }
 };
 
-export const deleteTestCase = async (req: Request<{ id: string }, {}, {}>, res: Response<DeleteTestCaseResponse | ErrorResponse>) => {
+export const deleteTestCase = async (
+  req: Request<{ id: string }, {}, {}>,
+  res: Response<DeleteTestCaseResponse | ErrorResponse>
+) => {
   try {
     const { id } = req.params;
 
