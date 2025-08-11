@@ -11,6 +11,7 @@ export interface IPlan extends BaseModelAttributes {
   organizationId: string;
   features?: JSON;
   price?: string;
+  stripePriceId?: string;
 }
 
 export type PlanAttributes = Optional<IPlan, "id">;
@@ -29,6 +30,7 @@ export class PlanModel extends Model<IPlan, PlanAttributes> implements IPlan {
   public deletedAt!: Date | null;
   public createdAt!: Date;
   public updatedAt!: Date;
+  public stripePriceId!: string;
 }
 
 export interface CreatePlanResponse {
