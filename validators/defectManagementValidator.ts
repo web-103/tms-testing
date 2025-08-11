@@ -15,10 +15,10 @@ export const globalDefectValidationSchema = {
   }),
 
   status: Joi.string()
-    .valid("New", "In-progress", "Closed", "Retest", "Fixed")
+    .valid("New", "In-progress", "Closed", "Retest", "Fixed", "Rejected")
     .required()
     .messages({
-      "any.only": "Status must be one of: New, In-progress, Closed, Retest",
+      "any.only": "Status must be one of: New, In-progress, Closed, Retest, Fixed, Rejected",
       "any.required": "Status is required",
     }),
 

@@ -43,6 +43,7 @@ export interface PaginationParams {
   status?: string;
   type?: string;
   defect?: string;
+  moduleId?: string[];
 }
 
 export interface UpdatePlanRequest {
