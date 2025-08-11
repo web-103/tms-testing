@@ -339,6 +339,17 @@ export const getDefectById = async (
             "email",
           ],
         },
+        {
+          model: models.Users,
+          as: "reporter",
+          attributes: [
+            "id",
+            "first_name",
+            "last_name",
+            "unique_identifier",
+            "email",
+          ],
+        },
       ],
     });
 
@@ -620,7 +631,7 @@ export const updateDefect = async (
         mailsSubject.DEFECT_ASSIGNMENT_MAIL
       );
 
-      const message = `Defect ${defect.defectIdentifier} has been assigned to ${assignedUser.firstName} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
+      const message = `Defect ${defect.defectIdentifier} has been assigned to ${assignedUser.firstName} ${assignedUser.lastName} by ${loggedInUser.firstName} ${loggedInUser.lastName}.`;
       await sendNotification(assignedUser.id, assignedUser.socketId, message);
     }
 
