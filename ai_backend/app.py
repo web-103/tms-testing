@@ -85,10 +85,27 @@ class InsufficientContentError(Exception):
     """Raised when AI output lacks required content"""
     pass
 
+
+class MultipleTestData(BaseModel):
+    """Model for multiple test data variants with flexible fields"""
+    title: str = Field(..., description="Title/name for this test variant")
+    
+    class Config:
+        extra = "allow"  # Allow additional fields beyond the defined ones
+
+    def __getitem__(self, key):
+        """Allow dict-like access to extra fields"""
+        return getattr(self, key, None)
+    
+    def get(self, key, default=None):
+        """Allow dict-like get method"""
+        return getattr(self, key, default)
+
 class PlaywrightGenerationRequest(BaseModel):
     """Request model for generating Playwright test code using LLM"""
+    test_name: str = Field(..., description="Name for the generated test")
     test_steps: List[Dict] = Field(..., description="List of test steps with actions and selectors")
-    test_name: str = Field(default="test_automation", description="Name for the generated test")
+    multipleTest: List[MultipleTestData] = Field(..., description="List of test data variants")
     language: str = Field(default="javascript", description="Target language (javascript/python)")
     page_url: Optional[str] = Field(default=None, description="Base URL for the test")
     additional_context: Optional[str] = Field(default=None, description="Additional context or requirements")
@@ -197,7 +214,7 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     
     prompt = f"""
     You are a senior QA automation engineer embedded in a cross-functional Agile team. Your task is to convert business requirements—provided as user stories, acceptance criteria, or product descriptions—into structured BDD-style test scenarios.
-
+    
     These scenarios must be:
 
         1. Business-relevant (aligned with stakeholder intent),
@@ -285,7 +302,7 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     """
     return prompt
 
-def create_playwright_prompt(test_steps: List[Dict], test_name: str, language: str, page_url: str = None, additional_context: str = None) -> str:
+def create_playwright_prompt(test_name: str, test_steps: List[Dict], multiple_test: List[Dict], language: str, page_url: str = None, additional_context: str = None) -> str:
     """Create a detailed prompt for LLM to generate Playwright code"""
     
     prompt = f"""You are an expert test automation engineer. Generate a complete Playwright test in {language} based on the following requirements:
@@ -308,6 +325,18 @@ Test Steps:
             prompt += f"   Text/Value: {text}\n"
         prompt += "\n"
     
+    prompt += "Test Data Variants:\n"
+    for i, test_data in enumerate(multiple_test, 1):
+        prompt += f"{i}. {test_data.get('title', f'Test {i}')}\n"
+        
+        # Dynamically add all fields except 'title'
+        for key, value in test_data.items():
+            if key != 'title':
+                # Format the key to be more readable (capitalize first letter, replace underscores with spaces)
+                # formatted_key = key.replace('_', ' ').title()
+                prompt += f"   {key}: {value}\n"
+        prompt += "\n"
+    
     if additional_context:
         prompt += f"Additional Context: {additional_context}\n\n"
     
@@ -315,12 +344,14 @@ Test Steps:
         prompt += """
 Requirements:
 - Use @playwright/test framework
+- Generate separate test cases for each test data variant
+- Use test.describe() to group related tests
+- Replace template values (e.g., email/password) with actual values from test data
 - Include proper async/await syntax
 - Add meaningful assertions and waits where appropriate
 - You must not add comments in the code
 - Use modern JavaScript best practices
 - Use expect() for assertions
-- Include proper test structure with describe/test blocks if needed
 
 Generate ONLY the test code without explanations or markdown formatting.
 """
@@ -328,7 +359,9 @@ Generate ONLY the test code without explanations or markdown formatting.
         prompt += """
 Requirements:
 - Use pytest with playwright.sync_api
+- Generate separate test functions for each test data variant
 - Include proper imports (pytest, Page, expect)
+- Replace template values (e.g., email/password) with actual values from test data
 - Add meaningful assertions and waits where appropriate
 - Use Python best practices
 - You must not add docstrings and comments in the code
@@ -1176,17 +1209,23 @@ async def generate_playwright_test_with_llm(request: PlaywrightGenerationRequest
                 status_code=400,
                 detail="Language must be 'javascript' or 'python'"
             )
-        
+        multiple_test_dict = []
+        for test in request.multipleTest:
+            # Convert the Pydantic model to a dictionary to get all fields
+            test_dict = test.model_dump()  # This will include all fields including extra ones
+            multiple_test_dict.append(test_dict)
+            
         # Create prompt for LLM
         prompt = create_playwright_prompt(
-            test_steps=request.test_steps,
             test_name=request.test_name,
+            test_steps=request.test_steps,
+            multiple_test=multiple_test_dict,
             language=request.language,
             page_url=request.page_url,
             additional_context=request.additional_context
         )
         
-        logger.info(f"Generating {request.language} code for test: {request.test_name}")
+        logger.info(f"Generating {request.language} code for test: {request.test_name} with {len(request.multipleTest)} variants")
         
         # Generate code using LLM
         # generated_code = await generate_code_with_llm(prompt)
@@ -1204,7 +1243,7 @@ async def generate_playwright_test_with_llm(request: PlaywrightGenerationRequest
                         "content": prompt
                     }
                 ],
-                max_tokens=2000,
+                max_tokens=3000,
                 temperature=0.1,  # Low temperature for consistent code generation
                 top_p=0.9
             )
@@ -1226,7 +1265,8 @@ async def generate_playwright_test_with_llm(request: PlaywrightGenerationRequest
             "code": generated_code,
             "language": request.language,
             "test_name": request.test_name,
-            "step_count": len(request.test_steps)
+            "step_count": len(request.test_steps),
+            "variant_count": len(request.multipleTest)
         }
         
     except HTTPException:

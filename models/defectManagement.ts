@@ -70,6 +70,11 @@ export default function (sequelize: Sequelize): typeof DefectmangementModel {
         allowNull: true,
         defaultValue: [],
       },
+      indexing: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "indexing",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

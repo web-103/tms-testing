@@ -18,7 +18,8 @@ export const globalDefectValidationSchema = {
     .valid("New", "In-progress", "Closed", "Retest", "Fixed", "Rejected")
     .required()
     .messages({
-      "any.only": "Status must be one of: New, In-progress, Closed, Retest, Fixed, Rejected",
+      "any.only":
+        "Status must be one of: New, In-progress, Closed, Retest, Fixed, Rejected",
       "any.required": "Status is required",
     }),
 
@@ -80,6 +81,7 @@ export const createDefectSchema = Joi.object({
   environment: globalDefectValidationSchema.environment.optional(),
   reportedBy: globalDefectValidationSchema.reportedBy.optional(),
   attachments: Joi.optional(),
+  indexing: globalDefectValidationSchema.indexing.optional(),
 });
 
 // Update Defect Schema – all fields optional, but at least one required
@@ -95,6 +97,7 @@ export const updateDefectSchema = Joi.object({
   environment: globalDefectValidationSchema.environment.optional(),
   attachments: Joi.optional(),
   existingUrls: Joi.optional(),
+  indexing: globalDefectValidationSchema.indexing.optional(),
 })
   .min(1)
   .messages({

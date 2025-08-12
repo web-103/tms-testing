@@ -9,6 +9,7 @@ export interface CreateDefectRequest {
   reportedBy?: number;
   defectIdentifier?: string;
   environment?: string;
+  indexing?: number;
 }
 
 export interface UpdateDefectRequest {
