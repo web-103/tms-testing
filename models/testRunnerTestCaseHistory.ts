@@ -20,6 +20,12 @@ export default function (
           key: "id",
         },
       },
+      testCaseStatus: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        field: "test_case_status",
+        defaultValue: "Published",
+      },
       testRunnerId: {
         type: DataTypes.BIGINT,
         allowNull: false,
