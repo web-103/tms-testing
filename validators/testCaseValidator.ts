@@ -150,7 +150,7 @@ const generateUITestCaseSchema = Joi.object({
       "array.min": "At least one test step is required",
       "any.required": "Test steps are required",
     }),
-  multipleTest: Joi.array(),
+  multipleTest: Joi.array().optional(),
   test_name: Joi.string().required().messages({
     "string.base": "Test name must be a string",
     "string.empty": "Test name is required",
