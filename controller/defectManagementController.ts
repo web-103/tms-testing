@@ -135,6 +135,18 @@ export const createDefect = async (
       finalDefectIdentifier = `DEF-${paddedInitials}-${paddedNumber}`;
     }
 
+    const maxIndexingObj = await models.DefectManagement.findOne({
+      where: {
+        projectId,
+        status,
+        deletedAt: null,
+      },
+      order: [["indexing", "DESC"]],
+      attributes: ["indexing"],
+    });
+
+    const newIndexing = +(maxIndexingObj?.indexing ?? 0) + 1;
+
     const defect = await models.DefectManagement.create({
       title,
       status,
@@ -147,6 +159,7 @@ export const createDefect = async (
       defectIdentifier: finalDefectIdentifier,
       environment,
       attachments: attachmentUrls,
+      indexing: newIndexing,
     });
 
     if (assignUser) {
