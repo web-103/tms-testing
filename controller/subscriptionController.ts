@@ -119,23 +119,9 @@ export const stripeWebhook = async (
 
                 // Example DB query
                 await models.Subscription.update(
-                    { status: "active" },
-                    { where: { stripeSubscriptionId } }
+                    { status: "active", stripeSubscriptionId },
+                    { where: { stripeSessionId: session.id } }
                 );
-                break;
-            }
-
-            case "invoice.payment_succeeded": {
-                const invoice: any = event.data.object as Stripe.Invoice;
-                const stripeSubscriptionId = invoice.subscription as string;
-                console.log("💰 Payment succeeded", invoice.id, stripeSubscriptionId);
-
-                // Example DB query
-                await models.PaymentLog.create({
-                    stripeInvoiceId: invoice.id,
-                    subscriptionId: stripeSubscriptionId,
-                    status: "succeeded"
-                });
                 break;
             }
 

@@ -716,7 +716,15 @@ export const getUser = async (
             },
           ],
         },
-      ],
+        {
+          model: models.Subscription,
+          as: "userSubscription",
+          required: false,
+          separate: true,          // makes limit work properly in include
+          limit: 1,                 // only one record
+          order: [["id", "DESC"]],  // latest by id
+        },
+      ]
     });
 
     if (!user) {
@@ -772,6 +780,7 @@ export const getUser = async (
       planType: user.planType,
       canEditClientInfo: false,
       userType: user.userType,
+      userSubscription: user.userSubscription?.[0] || null,
     };
 
     if (user.settings) {
@@ -1367,7 +1376,7 @@ export const getAllTags = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -1444,9 +1453,8 @@ export const sendSignUpLink = async (
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
       : encodeSignupData(email, planType);
-    const signupLink = `${
-      process.env.FRONTED_BASE_URL
-    }/invite/${encodeURIComponent(encodedToken)}`;
+    const signupLink = `${process.env.FRONTED_BASE_URL
+      }/invite/${encodeURIComponent(encodedToken)}`;
 
     let isPlanExist;
     if (finalUserType === USERTYPES.CLIENT_ADMIN) {
