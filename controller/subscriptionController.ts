@@ -133,22 +133,81 @@ export const createCheckoutSessionHandler = async (
   }
 };
 
-export const stripeWebhook = async (req: Request, res: Response) => {
-  try {
-    const sig = req.headers["stripe-signature"];
-    console.log(req.body, "🚀 ~ stripeWebhook ~ event:", sig);
-    const event = req.body;
-    // const event = await webhookSignatureVerification(req.body, sig)
-    // ✅ Return Session URL
-    switch (event.type) {
-      case "checkout.session.completed": {
-        const session = event.data.object as any;
-        console.log("🚀 ~ stripeWebhook ~ session:", session);
-        const stripeSubscriptionId = session.subscription as string; // session.subscription is string | null
-        console.log(
-          "✅ Checkout session completed",
-          session.id,
-          stripeSubscriptionId
+
+export const stripeWebhook = async (
+    req: Request,
+    res: Response
+) => {
+    try {
+        const sig = req.headers["stripe-signature"];
+        console.log(req.body, "🚀 ~ stripeWebhook ~ event:", sig);
+        const event = req.body;
+        // const event = await webhookSignatureVerification(req.body, sig)
+        // ✅ Return Session URL
+        switch (event.type) {
+            case "checkout.session.completed": {
+                const session = event.data.object as any;
+                console.log("🚀 ~ stripeWebhook ~ session:", session)
+                const stripeSubscriptionId = session.subscription as string; // session.subscription is string | null
+                console.log("✅ Checkout session completed", session.id, stripeSubscriptionId);
+                const existingSub = await models.Users.findOne({
+                    where: {
+                        stripeCustomerId: session.customer as string,
+                    },
+                    order: [["id", "ASC"]],
+                });
+
+                if (existingSub) {
+                    const existingSubs = await models.Subscription.findOne({
+                        where: {
+                            userId: existingSub.id,
+                            status: "active"
+                        },
+                        order: [["id", "ASC"]],
+                    });
+
+                    if (existingSubs.stripeSubscriptionId) {
+                        const stripeSub = await stripe.subscriptions.retrieve(existingSubs.stripeSubscriptionId);
+                        if (stripeSub.status !== "canceled") {
+                            await stripe.subscriptions.cancel(existingSubs.stripeSubscriptionId);
+                        }
+                    }
+                    existingSubs.status = "canceled";
+                    existingSubs.endDate = new Date();
+                    await existingSubs.save();
+                }
+                // Example DB query
+                await models.Subscription.update(
+                    { status: "active", stripeSubscriptionId },
+                    { where: { stripeSessionId: session.id } }
+                );
+                break;
+            }
+
+            case "invoice.payment_failed": {
+                const invoice: any = event.data.object as Stripe.Invoice;
+                const stripeSubscriptionId = invoice.subscription as string;
+                console.log("❌ Payment failed", invoice.id, stripeSubscriptionId);
+
+                // Example DB query
+                await models.Subscription.update(
+                    { status: "past_due" },
+                    { where: { stripeSubscriptionId } }
+                );
+                break;
+            }
+
+            default:
+                console.log(`Unhandled event type ${event.type}`);
+        }
+
+        return handleSuccess(
+            res,
+            "CHECKOUT_SESSION_CREATED",
+            {},
+            {},
+            _statuscode.OK,
+            "Create Checkout Session"
         );
 
         // Example DB query
