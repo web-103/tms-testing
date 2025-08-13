@@ -147,16 +147,18 @@ export const stripeWebhook = async (
                         },
                         order: [["id", "ASC"]],
                     });
-
-                    if (existingSubs.stripeSubscriptionId) {
-                        const stripeSub = await stripe.subscriptions.retrieve(existingSubs.stripeSubscriptionId);
-                        if (stripeSub.status !== "canceled") {
-                            await stripe.subscriptions.cancel(existingSubs.stripeSubscriptionId);
+                    if (existingSubs) {
+                        if (existingSubs?.stripeSubscriptionId) {
+                            const stripeSub = await stripe.subscriptions.retrieve(existingSubs.stripeSubscriptionId);
+                            if (stripeSub.status !== "canceled") {
+                                await stripe.subscriptions.cancel(existingSubs.stripeSubscriptionId);
+                            }
                         }
+                        existingSubs.status = "canceled";
+                        existingSubs.endDate = new Date();
+                        await existingSubs.save();
                     }
-                    existingSubs.status = "canceled";
-                    existingSubs.endDate = new Date();
-                    await existingSubs.save();
+
                 }
                 // Example DB query
                 await models.Subscription.update(
