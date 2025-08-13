@@ -59,7 +59,7 @@ router.delete(
 
 // API 8.5
 // GET_/api/plans
-router.get("/", authenticate(), validateSuperAdminRequest(), listAllPlans);
+router.get("/", authenticate(), listAllPlans);
 
 router.get("/list", authenticate(), validateSuperAdminRequest(), planList);
 
