@@ -37,6 +37,15 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
         field: "isActive",
         defaultValue: null,
       },
+      subscriptionId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        field: "subscription_id",
+        references: {
+          model: "subscriptions",
+          key: "id",
+        },
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

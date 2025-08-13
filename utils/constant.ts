@@ -407,3 +407,9 @@ export const SOCKET_NAMESPACE = `/${process.env.SOCKET_URL}/socket.io`;
 export const FONT_FAMILY = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
 
 export const allowedTestCaseType = ["Published"];
+
+export const PLANTYPE = {
+  FREE: 'starter-plan',
+  PRO: 'pro-plan',
+  ENTERPRISE: 'enterprise-plan',
+}

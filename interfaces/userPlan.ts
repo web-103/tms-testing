@@ -7,6 +7,7 @@ export interface IUserPlan extends BaseModelAttributes {
   numberOfDays?: number;
   numberOfQa?: number;
   isActive?: boolean | null;
+  subscriptionId?: number | null;
 }
 
 export type UserPlanAttributes = Optional<IUserPlan, "id">;
