@@ -45,6 +45,10 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         allowNull: true,
         field: "organization_id",
       },
+      slug: {
+        type: DataTypes.STRING(25),
+        allowNull: true,
+      },
       createdBy: {
         type: DataTypes.BIGINT,
         allowNull: false,
