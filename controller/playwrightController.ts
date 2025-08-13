@@ -339,6 +339,91 @@ export const deletePlaywrightHistoryById = async (
   }
 };
 
+export const updatePlaywrightHistoryById = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const id = req.params.id;
+
+    const playwrightData = await models.PlaywrightScript.findOne({
+      where: {
+        id: id,
+        deletedAt: null,
+      },
+    });
+
+    if (!playwrightData) {
+      return handleError(
+        res,
+        "Playwright Data not found",
+        {},
+        {},
+        _statuscode.BAD_REQUEST,
+        "Update playwright history",
+        {}
+      );
+    }
+
+    await models.PlaywrightScript.update(
+      {
+        script: req.body.script,
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    );
+
+    await models.PlaywrightScriptTest.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: {
+          playwrightScriptId: id,
+        },
+      }
+    );
+    try {
+      const folder = path.resolve(__dirname, `../playwright/${req.body.projectid}`);
+      const subFolder = path.resolve(folder, `tests`);
+      const specFilePath = path.resolve(subFolder, req.body.fileName);
+      const specContent = JSON.parse(req.body.script);
+      fs.writeFileSync(specFilePath, specContent, "utf-8");
+    } catch (error: any) {
+      return handleError(
+        res,
+        error.message || "Unknown error occurred", // actual error message
+        req.body,
+        {},
+        _statuscode.SERVER_ERROR,
+        "Updated playwright history"
+      );
+    }
+
+
+    handleSuccess(
+      res,
+      "Playwright Updated Successfully",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Updated playwright history"
+    );
+  } catch (error) {
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Updated playwright history"
+    );
+  }
+};
+
 export const zipPlaywrightReport = async (reportDir: string, outputZipPath: string): Promise<void> => {
   return new Promise((resolve, reject) => {
     const output = fs.createWriteStream(outputZipPath);

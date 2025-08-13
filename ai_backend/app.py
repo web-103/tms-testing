@@ -105,7 +105,7 @@ class PlaywrightGenerationRequest(BaseModel):
     """Request model for generating Playwright test code using LLM"""
     test_name: str = Field(..., description="Name for the generated test")
     test_steps: List[Dict] = Field(..., description="List of test steps with actions and selectors")
-    multipleTest: List[MultipleTestData] = Field(..., description="List of test data variants")
+    multipleTest: Optional[List[MultipleTestData]] = Field(default=None, description="List of test data variants (optional)")
     language: str = Field(default="javascript", description="Target language (javascript/python)")
     page_url: Optional[str] = Field(default=None, description="Base URL for the test")
     additional_context: Optional[str] = Field(default=None, description="Additional context or requirements")
@@ -302,7 +302,7 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     """
     return prompt
 
-def create_playwright_prompt(test_name: str, test_steps: List[Dict], multiple_test: List[Dict], language: str, page_url: str = None, additional_context: str = None) -> str:
+def create_playwright_prompt(test_name: str, test_steps: List[Dict], multiple_test: Optional[List[Dict]], language: str, page_url: str = None, additional_context: str = None) -> str:
     """Create a detailed prompt for LLM to generate Playwright code"""
     
     prompt = f"""You are an expert test automation engineer. Generate a complete Playwright test in {language} based on the following requirements:
@@ -325,23 +325,26 @@ Test Steps:
             prompt += f"   Text/Value: {text}\n"
         prompt += "\n"
     
-    prompt += "Test Data Variants:\n"
-    for i, test_data in enumerate(multiple_test, 1):
-        prompt += f"{i}. {test_data.get('title', f'Test {i}')}\n"
-        
-        # Dynamically add all fields except 'title'
-        for key, value in test_data.items():
-            if key != 'title':
-                # Format the key to be more readable (capitalize first letter, replace underscores with spaces)
-                # formatted_key = key.replace('_', ' ').title()
-                prompt += f"   {key}: {value}\n"
-        prompt += "\n"
+    # Only add test data variants if they exist
+    if multiple_test and len(multiple_test) > 0:
+        prompt += "Test Data Variants:\n"
+        for i, test_data in enumerate(multiple_test, 1):
+            prompt += f"{i}. {test_data.get('title', f'Test {i}')}\n"
+            
+            # Dynamically add all fields except 'title'
+            for key, value in test_data.items():
+                if key != 'title':
+                    prompt += f"   {key}: {value}\n"
+            prompt += "\n"
+    else:
+        prompt += "Generate a single test case with the provided steps.\n\n"
     
     if additional_context:
         prompt += f"Additional Context: {additional_context}\n\n"
     
     if language.lower() == "javascript":
-        prompt += """
+        if multiple_test and len(multiple_test) > 0:
+            prompt += """
 Requirements:
 - Use @playwright/test framework
 - Generate separate test cases for each test data variant
@@ -355,8 +358,22 @@ Requirements:
 
 Generate ONLY the test code without explanations or markdown formatting.
 """
+        else:
+            prompt += """
+Requirements:
+- Use @playwright/test framework
+- Generate a single test case with the provided steps
+- Include proper async/await syntax
+- Add meaningful assertions and waits where appropriate
+- You must not add comments in the code
+- Use modern JavaScript best practices
+- Use expect() for assertions
+
+Generate ONLY the test code without explanations or markdown formatting.
+"""
     else:  # Python
-        prompt += """
+        if multiple_test and len(multiple_test) > 0:
+            prompt += """
 Requirements:
 - Use pytest with playwright.sync_api
 - Generate separate test functions for each test data variant
@@ -370,11 +387,21 @@ Requirements:
 
 Generate ONLY the test code without explanations or markdown formatting.
 """
-# - Include error handling where necessary
-# - Add comments for complex steps
-# - Include error handling where necessary
-# - Add docstrings and comments for complex steps
-# - Add docstrings and comments for complex steps
+        else:
+            prompt += """
+Requirements:
+- Use pytest with playwright.sync_api
+- Generate a single test function with the provided steps
+- Include proper imports (pytest, Page, expect)
+- Add meaningful assertions and waits where appropriate
+- Use Python best practices
+- You must not add docstrings and comments in the code
+- Use expect() for assertions
+- Follow PEP 8 style guidelines
+
+Generate ONLY the test code without explanations or markdown formatting.
+"""
+    
     return prompt
 def parse_bdd_response(raw_response: str) -> Dict:
     """
@@ -1210,10 +1237,13 @@ async def generate_playwright_test_with_llm(request: PlaywrightGenerationRequest
                 detail="Language must be 'javascript' or 'python'"
             )
         multiple_test_dict = []
-        for test in request.multipleTest:
-            # Convert the Pydantic model to a dictionary to get all fields
-            test_dict = test.model_dump()  # This will include all fields including extra ones
-            multiple_test_dict.append(test_dict)
+        if request.multipleTest:
+            for test in request.multipleTest:
+                # Convert the Pydantic model to a dictionary to get all fields
+                test_dict = test.model_dump()  # This will include all fields including extra ones
+                multiple_test_dict.append(test_dict)
+        else:
+            multiple_test_dict = None
             
         # Create prompt for LLM
         prompt = create_playwright_prompt(
@@ -1224,8 +1254,8 @@ async def generate_playwright_test_with_llm(request: PlaywrightGenerationRequest
             page_url=request.page_url,
             additional_context=request.additional_context
         )
-        
-        logger.info(f"Generating {request.language} code for test: {request.test_name} with {len(request.multipleTest)} variants")
+        variant_count = len(request.multipleTest) if request.multipleTest is not None else 0
+        logger.info(f"Generating {request.language} code for test: {request.test_name} with {variant_count} variants")
         
         # Generate code using LLM
         # generated_code = await generate_code_with_llm(prompt)
@@ -1266,7 +1296,7 @@ async def generate_playwright_test_with_llm(request: PlaywrightGenerationRequest
             "language": request.language,
             "test_name": request.test_name,
             "step_count": len(request.test_steps),
-            "variant_count": len(request.multipleTest)
+            "variant_count": len(request.multipleTest) if request.multipleTest is not None else 0
         }
         
     except HTTPException:
