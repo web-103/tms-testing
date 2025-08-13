@@ -45,6 +45,10 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         allowNull: true,
         field: "organization_id",
       },
+      slug: {
+        type: DataTypes.STRING(25),
+        allowNull: true,
+      },
       createdBy: {
         type: DataTypes.BIGINT,
         allowNull: false,
@@ -74,6 +78,11 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         type: DataTypes.DATE,
         allowNull: true,
         field: "deleted_at",
+      },
+      stripePriceId: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        field: "stripe_price_id",
       },
     },
     {

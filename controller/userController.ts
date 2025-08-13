@@ -18,6 +18,7 @@ import {
 import {
   AUTH,
   CONSTANT,
+  PLANTYPE,
   restrictedModulesByRole,
   rolesToCreate,
   SOCKET_NAMESPACE,
@@ -144,7 +145,6 @@ export const createUser = async (
       phoneNumber,
       companyName,
       industry,
-      planId,
       roleId,
     } = req.body;
 
@@ -193,23 +193,9 @@ export const createUser = async (
       );
     }
 
-    let isPlanExist;
-    if (userType === USERTYPES.CLIENT_ADMIN) {
-      isPlanExist = await models.Plan.findOne({
-        where: { deletedAt: null, id: planId },
-      });
-
-      if (!isPlanExist) {
-        return handleError(
-          res,
-          CONSTANT.PLAN.PLAN_NOT_FOUND,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Create User"
-        );
-      }
-    }
+    const isPlanExist = await models.Plan.findOne({
+      where: { deletedAt: null, slug: PLANTYPE.FREE },
+    });
 
     const newUser = await models.Users.create({
       firstName,
@@ -716,6 +702,14 @@ export const getUser = async (
             },
           ],
         },
+        {
+          model: models.Subscription,
+          as: "userSubscription",
+          required: false,
+          separate: true,
+          limit: 1,
+          order: [["id", "DESC"]],
+        },
       ],
     });
 
@@ -772,6 +766,7 @@ export const getUser = async (
       planType: user.planType,
       canEditClientInfo: false,
       userType: user.userType,
+      userSubscription: user.userSubscription?.[0] || null,
     };
 
     if (user.settings) {
@@ -1472,23 +1467,9 @@ export const sendSignUpLink = async (
       process.env.FRONTED_BASE_URL
     }/invite/${encodeURIComponent(encodedToken)}`;
 
-    let isPlanExist;
-    if (finalUserType === USERTYPES.CLIENT_ADMIN) {
-      isPlanExist = await models.Plan.findOne({
-        where: { deletedAt: null, id: planId },
-      });
-
-      if (!isPlanExist) {
-        return handleError(
-          res,
-          CONSTANT.PLAN.PLAN_NOT_FOUND,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Create User"
-        );
-      }
-    }
+    const isPlanExist = await models.Plan.findOne({
+      where: { deletedAt: null, slug: PLANTYPE.FREE },
+    });
 
     const result = await models.Users.create({
       firstName: CONSTANT.USER.USER_DEFAULT_NAME,
@@ -1513,7 +1494,7 @@ export const sendSignUpLink = async (
       });
     }
 
-    if (userType === USERTYPES.CLIENT_ADMIN) {
+    if (result.userType === USERTYPES.CLIENT_ADMIN) {
       result.organizationId = `ORGID-${result.id}`;
     } else {
       result.organizationId = req.user.organizationId;

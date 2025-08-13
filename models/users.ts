@@ -137,6 +137,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         allowNull: true,
         field: "deleted_at",
       },
+      stripeCustomerId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "stripe_customer_id",
+        defaultValue: null,
+      },
     },
     {
       sequelize,
