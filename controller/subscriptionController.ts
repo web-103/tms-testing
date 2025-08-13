@@ -16,8 +16,11 @@ export const createCheckoutSessionHandler = async (
     res: Response
 ) => {
     try {
-        const { planId, successUrl, cancelUrl } = req.body;
-        const userId = req.user.id;
+        const { planId } = req.body;
+        const userId = +req.user.id;
+
+        const successUrl = process.env.FRONTED_BASE_URL + "/my-plans";
+        const cancelUrl = process.env.FRONTED_BASE_URL + "/my-plans";
 
         // 1️⃣ Get user from DB
         const user = await models.Users.findByPk(userId);
@@ -66,7 +69,7 @@ export const createCheckoutSessionHandler = async (
 
         // 5️⃣ Create Checkout Session
         const session = await createCheckoutSession(stripeCustomerId, plan.stripePriceId, successUrl, cancelUrl);
-        await models.Subscription.create({
+        const Subscription = await models.Subscription.create({
             userId: req.user.id,
             planId: plan.id,
             stripeSessionId: session.id,
@@ -74,6 +77,21 @@ export const createCheckoutSessionHandler = async (
             startDate: new Date(),
             endDate: new Date(Date.now() + plan.numberOfDays * 24 * 60 * 60 * 1000),
         });
+
+        await models.UserPlans.update(
+            { deletedAt: new Date() },
+            { where: { userId, deletedAt: null } }
+        );
+
+        await models.UserPlans.create({
+            userId: +userId,
+            planId: plan.id,
+            isActive: true,
+            numberOfDays: plan.numberOfDays,
+            numberOfQa: plan.numberOfQa,
+            subscriptionId: Subscription.id,
+        });
+
 
         // ✅ Return Session URL
         return handleSuccess(
