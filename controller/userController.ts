@@ -924,6 +924,7 @@ export const getAllUsers = async (
       userType,
       projectId,
       clientId,
+      defect,
     } = req.query;
 
     const { limit, offset } = getPagination(+page, +size);
@@ -998,6 +999,29 @@ export const getAllUsers = async (
     });
 
     const enrichedUsers = await enrichUsers(users.rows);
+
+    if (defect === "true" && projectId) {
+      const project = await models.Projects.findOne({
+        where: { id: projectId, deletedAt: null },
+      });
+
+      const user = await models.Users.findOne({
+        where: { id: +project.createdBy, deletedAt: null },
+        attributes: [
+          "id",
+          "firstName",
+          "lastName",
+          "email",
+          "isVerified",
+          "organizationId",
+          "userType",
+          "isActive",
+          "createdAt",
+        ],
+      });
+
+      enrichedUsers.push(user);
+    }
 
     return handleSuccess(
       res,

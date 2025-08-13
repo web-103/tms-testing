@@ -498,6 +498,16 @@ export const getTestRunnerDetails = async (
         "Get Test Runner"
       );
     }
+
+    const testCases = testRunner.TestRunnerTestCaseModels.map((t: any) => ({
+      id: t.testCaseId,
+      moduleId: t.TestCaseModel?.moduleId || null,
+    }));
+
+    const moduleIds = [
+      ...new Set(testCases.map((tc) => Number(tc.moduleId)).filter(Boolean)),
+    ];
+
     const result = {
       id: testRunner.id,
       name: testRunner.name,
@@ -508,6 +518,7 @@ export const getTestRunnerDetails = async (
       testCaseIds: testRunner.TestRunnerTestCaseModels.map(
         (t: any) => t.testCaseId
       ),
+      moduleIds: moduleIds,
       createdBy: `${testRunner.UserModel.firstName} ${testRunner.UserModel.lastName}`,
       jiraTickets: testRunner.jiraTickets,
     };
@@ -796,7 +807,10 @@ export const updateTestCaseStatus = async (
   }
 };
 
-export const createTestRunnerResult = async (req: Request<{}, {}, CreateTestRunnerResultRequest>, res: Response<CreateTestRunnerResultResponse | ErrorResponse>) => {
+export const createTestRunnerResult = async (
+  req: Request<{}, {}, CreateTestRunnerResultRequest>,
+  res: Response<CreateTestRunnerResultResponse | ErrorResponse>
+) => {
   try {
     const { testRunnerId, timeZone } = req.body;
     const userId = req.user.id;
@@ -1220,6 +1234,8 @@ export const getTestRunnerResultById = async (
         (result.skippedTestCase ?? 0) +
         (result.blockedTestCase ?? 0));
 
+    const executionTime = new Date(result.createdAt);
+
     const mappedTestCases = await Promise.all(
       testRunnerTestCases.rows.map(async (tc) => {
         const testCase = tc.toJSON();
@@ -1231,11 +1247,31 @@ export const getTestRunnerResultById = async (
               testCaseId: testCase.testCaseId,
               deletedAt: null,
             },
+            order: [["createdAt", "ASC"]],
           });
+
+        let closestRecord = null;
+        let minDiff = Infinity;
+
+        testrunnerTestCaseHistory.forEach((record) => {
+          const diff = Math.abs(
+            new Date(executionTime).getTime() -
+              new Date(record.createdAt).getTime()
+          );
+          if (diff < minDiff) {
+            minDiff = diff;
+            closestRecord = record;
+          }
+        });
+
+        const latestStatus = closestRecord
+          ? closestRecord.testCaseStatus
+          : null;
+
         return {
           id: testCase.id,
           testCaseId: testCase.testCaseId,
-          testCaseStatus: testCase.testCaseStatus,
+          testCaseStatus: latestStatus,
           testCase: {
             id: testCase.TestCaseModel.id,
             title: testCase.TestCaseModel.title,
@@ -1418,6 +1454,7 @@ export const createTestRunnerTestCaseHistory = async (
         {
           attachments: finalAttachmentUrls,
           comment: body.comment ?? null,
+          testCaseStatus: body.testCaseStatus,
         },
         {
           where: {
@@ -1432,6 +1469,7 @@ export const createTestRunnerTestCaseHistory = async (
         testCaseId: +body.testCaseId,
         comment: body.comment ?? null,
         attachments: attachmentUrls,
+        testCaseStatus: body.testCaseStatus,
         createdBy: userId,
         createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
         updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
@@ -1459,7 +1497,7 @@ export const createTestRunnerTestCaseHistory = async (
   }
 };
 
-const handleHistoryAttachments = async (
+export const handleHistoryAttachments = async (
   files: UploadedFile | UploadedFile[] | undefined
 ): Promise<string[]> => {
   const attachmentNames: string[] = [];

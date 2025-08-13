@@ -65,6 +65,16 @@ export default function (sequelize: Sequelize): typeof DefectmangementModel {
         allowNull: true,
         field: "defect_identifier",
       },
+      attachments: {
+        type: DataTypes.ARRAY(DataTypes.STRING),
+        allowNull: true,
+        defaultValue: [],
+      },
+      indexing: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "indexing",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

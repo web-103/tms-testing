@@ -16,7 +16,15 @@ import {
 import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse } from "types/auth";
-import { CreatePlanResponse, DeletePlanResponse, GetPlanByIdResponse, ListAllPlansResponse, PlanListResponse, UpdatePlanResponse } from "interfaces/plan";
+import {
+  CreatePlanResponse,
+  DeletePlanResponse,
+  GetPlanByIdResponse,
+  ListAllPlansResponse,
+  PlanListResponse,
+  UpdatePlanResponse,
+} from "interfaces/plan";
+import { Op } from "sequelize";
 
 export const createPlan = async (
   req: Request<{}, {}, CreatePlanRequest>,
@@ -113,20 +121,25 @@ export const listAllPlans = async (
     });
 
     // Base filters
+    // let whereCondition: any = {
+    //   deletedAt: null,
+    //   organizationId: user.organizationId,
+    // };
+
+    // if (typeof isActive !== "undefined") {
+    //   whereCondition.isActive = isActive;
+    // }
+    // if (numberOfQa) {
+    //   whereCondition.numberOfQa = Number(numberOfQa);
+    // }
+    // if (createdBy) {
+    //   whereCondition.createdBy = createdBy;
+    // }
+
     let whereCondition: any = {
       deletedAt: null,
-      organizationId: user.organizationId,
+      slug: { [Op.ne]: null },
     };
-
-    if (typeof isActive !== "undefined") {
-      whereCondition.isActive = isActive;
-    }
-    if (numberOfQa) {
-      whereCondition.numberOfQa = Number(numberOfQa);
-    }
-    if (createdBy) {
-      whereCondition.createdBy = createdBy;
-    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [

@@ -150,7 +150,7 @@ const generateUITestCaseSchema = Joi.object({
       "array.min": "At least one test step is required",
       "any.required": "Test steps are required",
     }),
-
+  multipleTest: Joi.array(),
   test_name: Joi.string().required().messages({
     "string.base": "Test name must be a string",
     "string.empty": "Test name is required",
@@ -163,10 +163,9 @@ const generateUITestCaseSchema = Joi.object({
     "any.required": "Language is required",
   }),
 
-  page_url: Joi.string().uri().required().messages({
+  page_url: Joi.string().required().messages({
     "string.base": "Page URL must be a string",
     "string.empty": "Page URL is required",
-    "string.uri": "Page URL must be a valid URI",
     "any.required": "Page URL is required",
   }),
 });

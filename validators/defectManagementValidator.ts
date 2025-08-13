@@ -15,10 +15,11 @@ export const globalDefectValidationSchema = {
   }),
 
   status: Joi.string()
-    .valid("New", "In-progress", "Closed", "Retest", "Fixed")
+    .valid("New", "In-progress", "Closed", "Retest", "Fixed", "Rejected")
     .required()
     .messages({
-      "any.only": "Status must be one of: New, In-progress, Closed, Retest",
+      "any.only":
+        "Status must be one of: New, In-progress, Closed, Retest, Fixed, Rejected",
       "any.required": "Status is required",
     }),
 
@@ -65,6 +66,7 @@ export const globalDefectValidationSchema = {
   indexing: Joi.number().optional().allow(null).messages({
     "number.base": "Indexing must be a number",
   }),
+  existingUrls: Joi.array().items(Joi.string().uri()).optional(),
 };
 
 // Create Defect Schema
@@ -78,6 +80,8 @@ export const createDefectSchema = Joi.object({
   assignUser: globalDefectValidationSchema.assignUser.optional(),
   environment: globalDefectValidationSchema.environment.optional(),
   reportedBy: globalDefectValidationSchema.reportedBy.optional(),
+  attachments: Joi.optional(),
+  indexing: globalDefectValidationSchema.indexing.optional(),
 });
 
 // Update Defect Schema – all fields optional, but at least one required
@@ -91,6 +95,9 @@ export const updateDefectSchema = Joi.object({
   reportedBy: globalDefectValidationSchema.reportedBy.optional(),
   assignUser: globalDefectValidationSchema.assignUser.optional(),
   environment: globalDefectValidationSchema.environment.optional(),
+  attachments: Joi.optional(),
+  existingUrls: Joi.optional(),
+  indexing: globalDefectValidationSchema.indexing.optional(),
 })
   .min(1)
   .messages({

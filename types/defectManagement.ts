@@ -9,6 +9,7 @@ export interface CreateDefectRequest {
   reportedBy?: number;
   defectIdentifier?: string;
   environment?: string;
+  indexing?: number;
 }
 
 export interface UpdateDefectRequest {
@@ -21,6 +22,7 @@ export interface UpdateDefectRequest {
   reportedBy?: number;
   defectIdentifier?: string;
   environment?: string;
+  existingUrls?: string[];
 }
 
 export interface ListDefectQuery {
@@ -32,4 +34,6 @@ export interface ListDefectQuery {
   sortby?: string;
   sortorder?: "ASC" | "DESC";
   projectId?: number;
+  startDate?: string;
+  endDate?: string;
 }
