@@ -34,6 +34,8 @@ import PlaywrightScriptModel from "./playwrightScript";
 import PlaywrightScriptTestModel from "./playwrightScriptTest";
 import WikiPageModel from "./wikipage";
 import NotificationModel from "./notification";
+import SubscriptionModel from "./subscription";
+import PaymentLogModel from "./paymentLog";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -104,6 +106,8 @@ const DB: any = {
   JiraIntegration: jiraIntegration(sequelize),
   PlaywrightScript: PlaywrightScriptModel(sequelize),
   PlaywrightScriptTest: PlaywrightScriptTestModel(sequelize),
+  Subscription: SubscriptionModel(sequelize),
+  PaymentLog: PaymentLogModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -315,4 +319,14 @@ DB.DefectManagement.belongsTo(DB.Users, {
   as: "reporter",
 });
 
+DB.Plan.hasMany(DB.Subscription, { foreignKey: "planId" });
+DB.Subscription.belongsTo(DB.Plan, { foreignKey: "planId" });
+
+DB.Subscription.hasMany(DB.PaymentLog, { foreignKey: "subscriptionId" });
+DB.PaymentLog.belongsTo(DB.Subscription, { foreignKey: "subscriptionId" });
+
+DB.Users.hasMany(DB.Subscription, {
+  foreignKey: "user_id",
+  as: "userSubscription",
+});
 export default DB;

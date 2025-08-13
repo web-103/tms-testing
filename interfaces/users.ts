@@ -22,6 +22,7 @@ export interface IUser extends BaseModelAttributes {
   socketId?: string | null;
   organizationId?: string | null;
   planType?: PlanTypes | null;
+  stripeCustomerId?: string | null;
 }
 
 export type UserAttributes = Optional<IUser, "id">;
@@ -51,6 +52,7 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   planType?: PlanTypes | null;
   socketId?: string | null;
   organizationId?: string | null;
+  stripeCustomerId?: string | null;
 }
 
 export type UserTypes = "super_admin" | "client_admin" | "qa_user" | "admin";
@@ -77,7 +79,7 @@ export interface UpdateUser {
   email: string;
   roleId: string;
   isActive: boolean;
-  oldEmail:string
+  oldEmail: string
 }
 
 
@@ -241,7 +243,7 @@ export interface UpdateUserResponse {
   options: Record<string, any>;
 }
 
-export interface DeleteUserRequest{
+export interface DeleteUserRequest {
   user: {
     id: number;
     userType: string;
@@ -258,11 +260,11 @@ export interface DeleteUserResponse {
   success: boolean;
   message: string;
   data: {};
-  options: {}; 
+  options: {};
 }
 
 
- 
+
 
 export interface GetUserRequest {
   user: {
@@ -330,7 +332,7 @@ interface GetUserResponseData {
 export interface GetUserAPIResponse {
   status: number;
   success: boolean;
-  message: string; 
+  message: string;
   data: GetUserResponseData;
   options: Record<string, never>;
 }
@@ -341,10 +343,10 @@ export interface ChangePasswordRequest {
 }
 
 export interface ChangePasswordSuccessResponse {
-  status: number;  
-  success: boolean;  
-  message: string;  
-  data: Record<string, unknown>; 
+  status: number;
+  success: boolean;
+  message: string;
+  data: Record<string, unknown>;
 }
 export interface User {
   id: string;
@@ -389,7 +391,7 @@ export interface GenerateQAReportQuery {
   page?: number;
   size?: number;
   sortorder?: "ASC" | "DESC";
-  userType?: string; 
+  userType?: string;
   projectId?: string;
   clientId?: string;
 }
@@ -410,13 +412,13 @@ export interface QAReportUser {
 }
 
 export interface GenerateQAReportSuccessResponse {
-  status: number;  
-  success: boolean; 
-  message: string; 
+  status: number;
+  success: boolean;
+  message: string;
   data: {
     findQa: QAReportUser[];
   };
-  options: Record<string, unknown>; 
+  options: Record<string, unknown>;
 }
 
 export interface ConnectJiraIntegrationRequest {
@@ -448,26 +450,26 @@ export interface JiraProject {
 }
 
 export interface ConnectJiraIntegrationSuccessResponse {
-  status: number; 
-  success: boolean;  
-  message: string; 
+  status: number;
+  success: boolean;
+  message: string;
   data: JiraProject[];
-  options: Record<string, unknown>;  
+  options: Record<string, unknown>;
 }
 
 export interface UpdateJiraIntegrationSuccessResponse {
   status: number;
-  success: boolean; 
-  message: string; 
+  success: boolean;
+  message: string;
   data: JiraProject[];
-  options: Record<string, unknown>; 
+  options: Record<string, unknown>;
 }
 
 export interface DeleteJiraIntegrationSuccessResponse {
-  status: number; 
-  success: boolean; 
-  message: string; 
-  data: Record<string, never>; 
+  status: number;
+  success: boolean;
+  message: string;
+  data: Record<string, never>;
   options: Record<string, unknown>;
 }
 
@@ -475,11 +477,11 @@ export interface ListJiraProjectsRequestBody {
   jiraProjectId: string;
 }
 export interface ListJiraProjectsSuccessResponse {
-  status: number; 
-  success: boolean;  
-  message: string;  
-  data: Record<string, never>; 
-  options: Record<string, unknown>;  
+  status: number;
+  success: boolean;
+  message: string;
+  data: Record<string, never>;
+  options: Record<string, unknown>;
 }
 
 export interface ListJiraTicketsQuery {
@@ -494,11 +496,11 @@ export interface JiraTicket {
 }
 
 export interface ListJiraTicketsSuccessResponse {
-  status: number;                
-  success: boolean;              
-  message: string; 
-  data: JiraTicket[]; 
-  options: Record<string, any>; 
+  status: number;
+  success: boolean;
+  message: string;
+  data: JiraTicket[];
+  options: Record<string, any>;
 }
 
 export interface ResendVerificationLinkRequest {
@@ -506,8 +508,8 @@ export interface ResendVerificationLinkRequest {
 }
 
 export interface ResendVerificationLinkSuccessResponse {
-  status: number; 
-  success: boolean; 
+  status: number;
+  success: boolean;
   message: string;
   data: {
     email: string;

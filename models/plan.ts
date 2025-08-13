@@ -79,6 +79,11 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         allowNull: true,
         field: "deleted_at",
       },
+      stripePriceId: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        field: "stripe_price_id",
+      },
     },
     {
       sequelize,

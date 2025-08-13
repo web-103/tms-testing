@@ -20,6 +20,7 @@ import cicdroutes from "./cicdRoutes";
 import defectManagementRoutes from "./defectManagementRoutes";
 import wikiPageRoutes from "./wikiPagesRoutes";
 import notificationsRoutes from "./notificationsRoutes";
+import subscriptionRoutes from "./subscriptionRoutes";
 
 const router: Router = express.Router();
 
@@ -44,5 +45,6 @@ router.use("/cicd", cicdroutes);
 router.use("/defect", defectManagementRoutes);
 router.use("/wiki-page", wikiPageRoutes);
 router.use("/notification", notificationsRoutes);
+router.use("/subscription", subscriptionRoutes);
 
 export default router;
