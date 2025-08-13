@@ -65,9 +65,7 @@ export const createCheckoutSessionHandler = async (
         }
 
         // 5️⃣ Create Checkout Session
-        console.log("🚀 ~ createCheckoutSessionHandler ~ session:", plan.stripePriceId)
         const session = await createCheckoutSession(stripeCustomerId, plan.stripePriceId, successUrl, cancelUrl);
-        console.log("🚀 ~ createCheckoutSessionHandler ~ session:", session)
         await models.Subscription.create({
             userId: req.user.id,
             planId: plan.id,
@@ -116,7 +114,32 @@ export const stripeWebhook = async (
                 console.log("🚀 ~ stripeWebhook ~ session:", session)
                 const stripeSubscriptionId = session.subscription as string; // session.subscription is string | null
                 console.log("✅ Checkout session completed", session.id, stripeSubscriptionId);
+                const existingSub = await models.Users.findOne({
+                    where: {
+                        stripeCustomerId: session.customer as string,
+                    },
+                    order: [["id", "ASC"]],
+                });
 
+                if (existingSub) {
+                    const existingSubs = await models.Subscription.findOne({
+                        where: {
+                            userId: existingSub.id,
+                            status: "active"
+                        },
+                        order: [["id", "ASC"]],
+                    });
+
+                    if (existingSubs.stripeSubscriptionId) {
+                        const stripeSub = await stripe.subscriptions.retrieve(existingSubs.stripeSubscriptionId);
+                        if (stripeSub.status !== "canceled") {
+                            await stripe.subscriptions.cancel(existingSubs.stripeSubscriptionId);
+                        }
+                    }
+                    existingSubs.status = "canceled";
+                    existingSubs.endDate = new Date();
+                    await existingSubs.save();
+                }
                 // Example DB query
                 await models.Subscription.update(
                     { status: "active", stripeSubscriptionId },
