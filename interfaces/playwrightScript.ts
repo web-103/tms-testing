@@ -11,6 +11,7 @@ export interface IPlaywrightScript extends BaseModelAttributes {
   script?: string;
   title?: string;
   urlLink?: string;
+  testCaseId?: number;
 }
 
 export type PlaywrightScriptAttributes = Optional<IPlaywrightScript, "id">;

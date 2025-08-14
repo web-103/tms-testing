@@ -61,6 +61,15 @@ export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
         defaultValue: null,
         field: "url_link",
       },
+      testCaseId: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        field: "test_case_id",
+        references: {
+          key: "id",
+          model: "test_case",
+        },
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
