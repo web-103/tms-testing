@@ -18,8 +18,7 @@ export type PlaywrightScriptAttributes = Optional<IPlaywrightScript, "id">;
 
 export class PlaywrightScriptModel
   extends Model<IPlaywrightScript, PlaywrightScriptAttributes>
-  implements IPlaywrightScript
-{
+  implements IPlaywrightScript {
   createdAt: Date | null;
   createdBy?: number | null;
   deletedAt?: Date | null;
@@ -33,4 +32,5 @@ export class PlaywrightScriptModel
   title?: string | null;
   updatedAt: Date | null;
   urlLink?: string | null;
+  testCaseId?: number | null;
 }
