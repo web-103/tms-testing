@@ -356,8 +356,10 @@ export const getDefectById = async (
 ) => {
   try {
     const { id } = req.params;
+    const projectId = req.query.projectId;
+
     const defect = await models.DefectManagement.findOne({
-      where: { id, deletedAt: null },
+      where: { id, deletedAt: null, projectId: projectId },
       attributes: { exclude: ["deletedAt", "updatedAt"] },
       include: [
         {

@@ -46,6 +46,15 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
           key: "id",
         },
       },
+      planName: {
+        type: DataTypes.STRING(100),
+        allowNull: false,
+      },
+      planFeatures: {
+        type: DataTypes.JSON,
+        allowNull: true,
+        defaultValue: {},
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
