@@ -220,6 +220,8 @@ export const createUser = async (
         isActive: true,
         numberOfDays: +isPlanExist.numberOfDays,
         numberOfQa: +isPlanExist.numberOfQa,
+        planName: isPlanExist.name,
+        planFeatures: isPlanExist.features,
       });
     }
 
@@ -447,6 +449,8 @@ async function handlePlanUpdate(planId: number, userId: string, res: Response) {
     isActive: true,
     numberOfDays: plan.numberOfDays,
     numberOfQa: plan.numberOfQa,
+    planName: plan.name,
+    planFeatures: plan.features,
   });
 }
 
@@ -1491,6 +1495,8 @@ export const sendSignUpLink = async (
         isActive: true,
         numberOfDays: +isPlanExist.numberOfDays,
         numberOfQa: +isPlanExist.numberOfQa,
+        planName: isPlanExist.name,
+        planFeatures: isPlanExist.features,
       });
     }
 
