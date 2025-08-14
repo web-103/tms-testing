@@ -122,6 +122,16 @@ DB.PlaywrightScript.belongsTo(DB.Users, {
   foreignKey: "createdBy",
 });
 
+DB.PlaywrightScript.belongsTo(DB.TestCase, {
+  foreignKey: "testCaseId",
+  as: "testCase",
+});
+
+DB.TestCase.hasOne(DB.PlaywrightScript, {
+  foreignKey: "testCaseId",
+  as: "playwrightScript",
+});
+
 DB.PlaywrightScript.belongsTo(DB.Projects, {
   as: "project_details",
   foreignKey: "projectId",

@@ -175,7 +175,7 @@ export const getPlaywrightCreationHistory = async (
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "title",
-        "urlLink"
+        "urlLink",
       ]);
       whereCondition = {
         ...whereCondition,
@@ -187,7 +187,7 @@ export const getPlaywrightCreationHistory = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -203,6 +203,18 @@ export const getPlaywrightCreationHistory = async (
       offset,
       order: orderby,
       distinct: true,
+      include: [
+        {
+          model: models.TestCase,
+          as: "testCase",
+          attributes: ["id", "title", "description", "testCaseIdentifier"],
+        },
+        {
+          model: models.Users,
+          as: "created_user",
+          attributes: ["id", "firstName", "lastName", "email"],
+        },
+      ],
     });
 
     return handleSuccess(
@@ -427,13 +439,18 @@ export const updatePlaywrightHistoryById = async (
   }
 };
 
-export const zipPlaywrightReport = async (reportDir: string, outputZipPath: string): Promise<void> => {
+export const zipPlaywrightReport = async (
+  reportDir: string,
+  outputZipPath: string
+): Promise<void> => {
   return new Promise((resolve, reject) => {
     const output = fs.createWriteStream(outputZipPath);
     const archive = archiver("zip", { zlib: { level: 9 } });
 
     output.on("close", () => {
-      console.log(`✅ Zipped report: ${outputZipPath} (${archive.pointer()} bytes)`);
+      console.log(
+        `✅ Zipped report: ${outputZipPath} (${archive.pointer()} bytes)`
+      );
       resolve();
     });
 
@@ -445,21 +462,21 @@ export const zipPlaywrightReport = async (reportDir: string, outputZipPath: stri
   });
 };
 
-
 export const runPlaywright = async (req: Request, res: Response) => {
   const id = req.params.id;
   const historyIds = req.body.ids;
   const email = req.user.email;
   const rootPath = process.cwd();
   const testFolder = path.join(rootPath, "dist", "playwright", id);
-  console.log("🚀 ~ runPlaywright ~ testFolder:", testFolder)
+  console.log("🚀 ~ runPlaywright ~ testFolder:", testFolder);
   const testFolderdir = path.join(rootPath, "dist", "playwright");
 
-
   try {
-    const command1 = 'npm install';
+    const command1 = "npm install";
     console.log("🚀 ~ runPlaywright ~ command1:", command1);
-    const { stdout: installOut } = await execAsync(command1, { cwd: testFolderdir });
+    const { stdout: installOut } = await execAsync(command1, {
+      cwd: testFolderdir,
+    });
     console.log("🚀 ~ npm install output:", installOut);
 
     handleSuccess(
@@ -478,9 +495,9 @@ export const runPlaywright = async (req: Request, res: Response) => {
       });
 
       const filePaths = scripts
-        .map(script => script.fileName?.trim())
-        .filter(name => !!name)
-        .map(name => `tests/${name}`);
+        .map((script) => script.fileName?.trim())
+        .filter((name) => !!name)
+        .map((name) => `tests/${name}`);
 
       if (filePaths.length > 0) {
         fileArgs = filePaths.join(" ");
@@ -489,13 +506,18 @@ export const runPlaywright = async (req: Request, res: Response) => {
     const testCommand = `npx playwright test ${fileArgs}`;
     console.log("▶️ Running:", testCommand);
     try {
-      const { stdout: testOutput } = await execAsync(testCommand, { cwd: testFolder });
+      const { stdout: testOutput } = await execAsync(testCommand, {
+        cwd: testFolder,
+      });
       console.log("✅ Test output:\n", testOutput);
     } catch (err: any) {
       console.error("❌ Test run error:", err.message);
     }
 
-    const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
+    const reportDir = path.join(
+      testFolder,
+      "dist/playwright/playwright-report"
+    );
     const zipPath = path.join(testFolder, "report.zip");
     await zipPlaywrightReport(reportDir, zipPath);
 
@@ -503,7 +525,11 @@ export const runPlaywright = async (req: Request, res: Response) => {
       where: { email, deletedAt: null },
     });
 
-    const userEmail = await sendUIAutomationTestResult(newUser, `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`, zipPath);
+    const userEmail = await sendUIAutomationTestResult(
+      newUser,
+      `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`,
+      zipPath
+    );
     console.log("🚀 ~ runPlaywright ~ userEmail:", userEmail);
 
     return true;

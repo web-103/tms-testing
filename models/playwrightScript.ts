@@ -14,6 +14,10 @@ export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
         allowNull: true,
         field: "created_by",
         defaultValue: false,
+        references: {
+          key: "id",
+          model: "users",
+        },
       },
       fileName: {
         type: DataTypes.TEXT,
@@ -61,15 +65,6 @@ export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
         defaultValue: null,
         field: "url_link",
       },
-      testCaseId: {
-        type: DataTypes.BIGINT,
-        allowNull: false,
-        field: "test_case_id",
-        references: {
-          key: "id",
-          model: "test_case",
-        },
-      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
@@ -92,6 +87,10 @@ export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
         allowNull: true,
         field: "test_case_id",
         defaultValue: false,
+        references: {
+          model: "test_cases",
+          key: "id",
+        },
       },
     },
     {

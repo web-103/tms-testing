@@ -323,6 +323,15 @@ export const listTestCases = async (
           as: "users",
           attributes: ["email", "firstName", "lastName", "uniqueIdentifier"],
         },
+        {
+          model: models.PlaywrightScript,
+          as: "playwrightScript",
+          attributes: ["id"],
+          required: false,
+          where: {
+            deletedAt: null,
+          },
+        },
       ],
       limit,
       offset,
@@ -330,10 +339,22 @@ export const listTestCases = async (
       distinct: true,
     });
 
+    const rowsWithFlag = testCases.rows.map((tc) => {
+      const plain = tc.get({ plain: true });
+      return {
+        ...plain,
+        automated: !!plain.playwrightScript,
+      };
+    });
+
     handleSuccess(
       res,
       CONSTANT.TEST_CASE.TEST_CASES_FETCH_SUCCESS,
-      getPaginationData({ ...testCases }, +page, limit),
+      getPaginationData(
+        { count: testCases.count, rows: rowsWithFlag },
+        +page,
+        limit
+      ),
       {},
       _statuscode.SUCCESS,
       "List All Test Cases"
