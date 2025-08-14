@@ -229,11 +229,13 @@ export const getPlaywrightCreationHistory = async (
 export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
+    const projectId = req.query.projectId;
 
     const playwrightData = await models.PlaywrightScript.findOne({
       where: {
         id: id,
         deletedAt: null,
+        projectId: atob(projectId as any),
       },
       include: [
         {

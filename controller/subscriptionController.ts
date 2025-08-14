@@ -63,7 +63,7 @@ export const createCheckoutSessionHandler = async (
         if (!plan.stripePriceId) {
             const price = await createPrice(plan, plan.price * 100, "month");
 
-            plan.str = price.id;
+            plan.stripePriceId = price.id;
             await plan.save();
         }
 
@@ -90,6 +90,8 @@ export const createCheckoutSessionHandler = async (
             numberOfDays: plan.numberOfDays,
             numberOfQa: plan.numberOfQa,
             subscriptionId: Subscription.id,
+            planName: plan.name,
+            planFeatures: plan.features,
         });
 
 

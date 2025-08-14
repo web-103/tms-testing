@@ -1164,6 +1164,7 @@ export const getTestRunnerResultById = async (
 ) => {
   try {
     const { id } = req.params;
+    const projectId = req.query.projectId;
 
     // Validate input
     if (!id || isNaN(Number(id))) {
@@ -1181,6 +1182,7 @@ export const getTestRunnerResultById = async (
       where: {
         id: +id,
         deletedAt: null,
+        projectId: projectId,
       },
       include: [
         {
