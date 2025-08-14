@@ -111,6 +111,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       script: body.content,
       title: body.test_name,
       urlLink: body.page_url,
+      testCaseId: body.testCaseId || null,
     });
 
     if (body.test_steps && body.test_steps.length > 0) {

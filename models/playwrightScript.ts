@@ -78,6 +78,12 @@ export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
         allowNull: true,
         field: "deleted_at",
       },
+      testCaseId: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "test_case_id",
+        defaultValue: false,
+      },
     },
     {
       sequelize,
