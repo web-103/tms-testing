@@ -14,6 +14,7 @@ import {
   NOTIFICATION_TYPE,
   PROJECT,
   SOCKET_NAMESPACE,
+  USERTYPES,
 } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import {
@@ -36,10 +37,98 @@ import { NotificationRequest } from "../interfaces/notifications";
 import { handleHistoryAttachments } from "./apitestExecute";
 import { Op } from "sequelize";
 
+export const validateAddDefectLimit = async (
+  clientId: number,
+  req: any,
+  res: Response
+) => {
+  if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+    return { exceeded: false };
+  }
+
+  let userIds: number[] = [clientId];
+
+  const allUsers = await models.Users.findAll({
+    where: {
+      clientId: clientId.toString(),
+      deletedAt: null,
+    },
+    attributes: ["id"],
+  });
+
+  const allUserIds = allUsers.map((u) => u.id);
+  userIds = [...userIds, ...allUserIds];
+
+  const loggedInUser = await models.Users.findByPk(clientId, {
+    include: [
+      {
+        model: models.UserPlans,
+        as: "userPlans",
+        required: false,
+        where: { deletedAt: null },
+        include: [
+          {
+            model: models.Plan,
+            as: "plan",
+            required: false,
+            where: { deletedAt: null },
+          },
+        ],
+      },
+    ],
+  });
+
+  if (!loggedInUser?.userPlans?.length) {
+    return { exceeded: false };
+  }
+
+  const userPlan = loggedInUser.userPlans[0];
+
+  const accessModules = userPlan.plan?.accessModules ?? {};
+  const defectLimit = accessModules?.Defect ?? 0;
+
+  const checkDefectCount = await models.DefectManagement.count({
+    where: {
+      deletedAt: null,
+      reportedBy: { [Op.in]: userIds },
+    },
+  });
+
+  if (checkDefectCount >= defectLimit && defectLimit !== "unlimited") {
+    handleError(
+      res,
+      `According to your current plan, you can add a maximum of ${defectLimit} defects. Please upgrade your plan to add more defects.`,
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "Create Defect"
+    );
+    return { exceeded: true };
+  }
+
+  return { exceeded: false };
+};
+
 export const createDefect = async (
   req: Request<{}, {}, CreateDefectRequest>,
   res: Response<CreateDefectResponse | ErrorResponse>
 ) => {
+  if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    const { exceeded } = await validateAddDefectLimit(+req.user.id, req, res);
+    if (exceeded) return;
+  } else if (
+    req.user.userType === USERTYPES.QA ||
+    req.user.userType === USERTYPES.ADMIN
+  ) {
+    const loggedInUser = await models.Users.findByPk(+req.user.id, {});
+    const { exceeded } = await validateAddDefectLimit(
+      +loggedInUser.clientId,
+      req,
+      res
+    );
+    if (exceeded) return;
+  }
+
   const ioRoot = req.app.locals.io;
   const ioNs = ioRoot.of(SOCKET_NAMESPACE);
   try {

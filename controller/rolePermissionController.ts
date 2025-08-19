@@ -415,10 +415,47 @@ export const getRolePermission = async (req: Request, res: Response) => {
       attributes: ["id", "name", "slug"],
     });
 
+    let clientId = req.user.id;
+
+    if (
+      req.user.userType === USERTYPES.QA ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
+      const loggedInUser = await models.Users.findByPk(+req.user.id, {});
+      clientId = loggedInUser?.clientId;
+    }
+
+    const loggedInUser = await models.Users.findByPk(clientId, {
+      include: [
+        {
+          model: models.UserPlans,
+          as: "userPlans",
+          required: false,
+          where: { deletedAt: null },
+          include: [
+            {
+              model: models.Plan,
+              as: "plan",
+              required: false,
+              where: { deletedAt: null },
+            },
+          ],
+        },
+      ],
+    });
+
+    if (!loggedInUser?.userPlans?.length) {
+      return { exceeded: false };
+    }
+
+    const userPlan = loggedInUser.userPlans[0];
+
+    const accessModules = userPlan.plan?.accessModules ?? {};
+
     handleSuccess(
       res,
       "Permissions by role id success",
-      { permissions, role },
+      { permissions, role, accessModules },
       {},
       _statuscode.SUCCESS,
       ""

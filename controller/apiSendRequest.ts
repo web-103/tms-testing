@@ -1,12 +1,15 @@
 import { Request, Response } from "express";
 import models from "../models";
-import { ApiRequestAttributes, CreateApiRequestResponse } from "../interfaces/apiRequest";
+import {
+  ApiRequestAttributes,
+  CreateApiRequestResponse,
+} from "../interfaces/apiRequest";
 import {
   handleError,
   handleErrorAPIRunner,
   handleSuccess,
 } from "../utils/responseHandler";
-import { _statuscode, CONSTANT } from "../utils/constant";
+import { _statuscode, CONSTANT, USERTYPES } from "../utils/constant";
 import FormData from "form-data";
 import fs from "fs";
 import path from "path";
@@ -14,6 +17,88 @@ import { _uploadLocal } from "./../utils/fileUpload";
 import axiosInstance from "./../utils/axiosInstance";
 import { AxiosResponse } from "axios";
 import { ErrorResponse } from "types/auth";
+import { Op } from "sequelize";
+
+export const validateAddRequestLimit = async (
+  clientId: number,
+  collectionId: number,
+  req: any,
+  res: Response
+) => {
+  if (
+    req.user.userType === USERTYPES.SUPER_ADMIN ||
+    req.body.isErrorHandled === false
+  ) {
+    return { exceeded: false };
+  }
+
+  let userIds: number[] = [clientId];
+
+  const allUsers = await models.Users.findAll({
+    where: {
+      clientId: clientId.toString(),
+      deletedAt: null,
+    },
+    attributes: ["id"],
+  });
+
+  const allUserIds = allUsers.map((u) => u.id);
+  userIds = [...userIds, ...allUserIds];
+
+  const loggedInUser = await models.Users.findByPk(clientId, {
+    include: [
+      {
+        model: models.UserPlans,
+        as: "userPlans",
+        required: false,
+        where: { deletedAt: null },
+        include: [
+          {
+            model: models.Plan,
+            as: "plan",
+            required: false,
+            where: { deletedAt: null },
+          },
+        ],
+      },
+    ],
+  });
+
+  if (!loggedInUser?.userPlans?.length) {
+    return { exceeded: false };
+  }
+
+  const userPlan = loggedInUser.userPlans[0];
+
+  const accessModules = userPlan.plan?.accessModules ?? {};
+  const httpRequestLimit = accessModules?.APIRunner?.HttpRequest ?? 0;
+
+  const checkHttpRequestCount = await models.ApiRequest.count({
+    where: {
+      deletedAt: null,
+      createdBy: { [Op.in]: userIds },
+      collectionId,
+    },
+  });
+
+  if (
+    checkHttpRequestCount >= httpRequestLimit &&
+    httpRequestLimit !== "unlimited"
+  ) {
+    handleError(
+      res,
+      `According to your current plan, you can add a maximum of ${httpRequestLimit} HTTP requests per collection. Please upgrade your plan to add more HTTP requests.`,
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "Create Collection",
+      { expired: true }
+    );
+    return { exceeded: true };
+  }
+
+  return { exceeded: false };
+};
 
 export const createApiRequest = async (
   req: Request<{}, {}, ApiRequestAttributes>,
@@ -28,6 +113,28 @@ export const createApiRequest = async (
     const collection = await validateCollection(requestData.collectionId);
     if (!collection) {
       return handleCollectionError(res, req.body);
+    }
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      const { exceeded } = await validateAddRequestLimit(
+        +userId,
+        requestData.collectionId,
+        req,
+        res
+      );
+      if (exceeded) return;
+    } else if (
+      req.user.userType === USERTYPES.QA ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
+      const loggedInUser = await models.Users.findByPk(+userId, {});
+      const { exceeded } = await validateAddRequestLimit(
+        +loggedInUser.clientId,
+        requestData.collectionId,
+        req,
+        res
+      );
+      if (exceeded) return;
     }
 
     const newApiRequest = await models.ApiRequest.create({
@@ -185,13 +292,10 @@ function handleHttpError(
   const payload = err.response?.data;
 
   const isHtml =
-    typeof payload === "string" &&
-    payload.startsWith("<!DOCTYPE html>");
+    typeof payload === "string" && payload.startsWith("<!DOCTYPE html>");
 
   const safePayload =
-    typeof payload === "string"
-      ? payload
-      : JSON.stringify(payload ?? {});
+    typeof payload === "string" ? payload : JSON.stringify(payload ?? {});
 
   const responseDataSize = Buffer.byteLength(safePayload, "utf8");
 
@@ -236,6 +340,7 @@ export const updateIsSaveRequest = async (
 ) => {
   const { requesId } = req.params;
   const { isSave } = req.body;
+
   const checkRequest = await models.ApiRequest.findOne({
     where: {
       id: requesId,
@@ -250,6 +355,28 @@ export const updateIsSaveRequest = async (
       _statuscode.BAD_REQUEST,
       "Api send request not found"
     );
+  }
+
+  if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    const { exceeded } = await validateAddRequestLimit(
+      +req.user.id,
+      checkRequest.collectionId,
+      req,
+      res
+    );
+    if (exceeded) return;
+  } else if (
+    req.user.userType === USERTYPES.QA ||
+    req.user.userType === USERTYPES.ADMIN
+  ) {
+    const loggedInUser = await models.Users.findByPk(+req.user.id, {});
+    const { exceeded } = await validateAddRequestLimit(
+      +loggedInUser.clientId,
+      checkRequest.collectionId,
+      req,
+      res
+    );
+    if (exceeded) return;
   }
 
   const [affectedRows, [updatedCollection]] = await models.ApiRequest.update(
