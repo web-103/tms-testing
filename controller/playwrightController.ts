@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { AUTH } from "../utils/constant";
+import { AUTH, USERTYPES } from "../utils/constant";
 import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
 import { exec, execSync } from "child_process";
 import * as fs from "fs";
@@ -10,6 +10,7 @@ import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { sendUIAutomationTestResult } from "./../services/emailService";
 import archiver from "archiver";
+import { Op } from "sequelize";
 
 const execAsync = promisify(exec);
 
@@ -70,8 +71,98 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
   }
 };
 
+export const validateAddScriptLimit = async (
+  clientId: number,
+  req: any,
+  res: Response
+) => {
+  if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+    return { exceeded: false };
+  }
+
+  let userIds: number[] = [clientId];
+
+  const allUsers = await models.Users.findAll({
+    where: {
+      clientId: clientId.toString(),
+      deletedAt: null,
+    },
+    attributes: ["id"],
+  });
+
+  const allUserIds = allUsers.map((u) => u.id);
+  userIds = [...userIds, ...allUserIds];
+
+  const loggedInUser = await models.Users.findByPk(clientId, {
+    include: [
+      {
+        model: models.UserPlans,
+        as: "userPlans",
+        required: false,
+        where: { deletedAt: null },
+        include: [
+          {
+            model: models.Plan,
+            as: "plan",
+            required: false,
+            where: { deletedAt: null },
+          },
+        ],
+      },
+    ],
+  });
+
+  if (!loggedInUser?.userPlans?.length) {
+    return { exceeded: false };
+  }
+
+  const userPlan = loggedInUser.userPlans[0];
+
+  const accessModules = userPlan.plan?.accessModules ?? {};
+  const scriptLimit = accessModules?.UiAutomation.script ?? 0;
+
+  const checkScriptCount = await models.PlaywrightScript.count({
+    where: {
+      deletedAt: null,
+      createdBy: { [Op.in]: userIds },
+    },
+  });
+
+  if (checkScriptCount >= scriptLimit && scriptLimit !== "unlimited") {
+    handleError(
+      res,
+      `According to your current plan, you can add a maximum of ${scriptLimit} scripts. Please upgrade your plan to add more scripts.`,
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "Create Test Case"
+    );
+    return { exceeded: true };
+  }
+
+  return { exceeded: false };
+};
+
 export const addPlaywrightData = async (req: Request, res: Response) => {
   try {
+    const clientId = req.user.id;
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      const { exceeded } = await validateAddScriptLimit(+clientId, req, res);
+      if (exceeded) return;
+    } else if (
+      req.user.userType === USERTYPES.QA ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
+      const loggedInUser = await models.Users.findByPk(+clientId, {});
+      const { exceeded } = await validateAddScriptLimit(
+        +loggedInUser.clientId,
+        req,
+        res
+      );
+      if (exceeded) return;
+    }
+
     const body = req.body;
     const folder = path.resolve(__dirname, `../playwright/${body.projectId}`);
 
@@ -162,7 +253,6 @@ export const getPlaywrightCreationHistory = async (
 
     let whereCondition: { [key: string]: any } = {
       deletedAt: null,
-      createdBy: req.user.id,
     };
 
     if (projectId) {
@@ -402,7 +492,10 @@ export const updatePlaywrightHistoryById = async (
       }
     );
     try {
-      const folder = path.resolve(__dirname, `../playwright/${req.body.projectid}`);
+      const folder = path.resolve(
+        __dirname,
+        `../playwright/${req.body.projectid}`
+      );
       const subFolder = path.resolve(folder, `tests`);
       const specFilePath = path.resolve(subFolder, req.body.fileName);
       const specContent = JSON.parse(req.body.script);
@@ -417,7 +510,6 @@ export const updatePlaywrightHistoryById = async (
         "Updated playwright history"
       );
     }
-
 
     handleSuccess(
       res,

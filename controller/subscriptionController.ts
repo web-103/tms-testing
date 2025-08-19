@@ -92,6 +92,7 @@ export const createCheckoutSessionHandler = async (
             subscriptionId: Subscription.id,
             planName: plan.name,
             planFeatures: plan.features,
+            accessModules: plan.accessModules,
         });
 
 

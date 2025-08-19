@@ -409,7 +409,7 @@ export const FONT_FAMILY = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
 export const allowedTestCaseType = ["Published"];
 
 export const PLANTYPE = {
-  FREE: 'starter-plan',
-  PRO: 'pro-plan',
-  ENTERPRISE: 'enterprise-plan',
-}
+  FREE: "starter-plan",
+  PRO: "pro-plan",
+  ENTERPRISE: "enterprise-plan",
+};

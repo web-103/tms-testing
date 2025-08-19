@@ -84,6 +84,12 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         allowNull: true,
         field: "stripe_price_id",
       },
+      accessModules: {
+        type: DataTypes.JSON,
+        allowNull: true,
+        defaultValue: {},
+        field: "access_modules",
+      },
     },
     {
       sequelize,

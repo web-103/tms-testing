@@ -69,11 +69,101 @@ export const handleTestCaseAttachments = async (
   }
 };
 
+export const validateTestCaseLimit = async (
+  clientId: number,
+  req: any,
+  res: Response
+) => {
+  if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+    return { exceeded: false };
+  }
+
+  let userIds: number[] = [clientId];
+
+  const allUsers = await models.Users.findAll({
+    where: {
+      clientId: clientId.toString(),
+      deletedAt: null,
+    },
+    attributes: ["id"],
+  });
+
+  const allUserIds = allUsers.map((u) => u.id);
+  userIds = [...userIds, ...allUserIds];
+
+  const loggedInUser = await models.Users.findByPk(clientId, {
+    include: [
+      {
+        model: models.UserPlans,
+        as: "userPlans",
+        required: false,
+        where: { deletedAt: null },
+        include: [
+          {
+            model: models.Plan,
+            as: "plan",
+            required: false,
+            where: { deletedAt: null },
+          },
+        ],
+      },
+    ],
+  });
+
+  if (!loggedInUser?.userPlans?.length) {
+    return { exceeded: false };
+  }
+
+  const userPlan = loggedInUser.userPlans[0];
+
+  const accessModules = userPlan.plan?.accessModules ?? {};
+  const testCaseLimit = accessModules?.TestCases ?? 0;
+
+  const checkTestCaseCount = await models.TestCase.count({
+    where: {
+      deletedAt: null,
+      createdBy: { [Op.in]: userIds },
+    },
+  });
+
+  if (checkTestCaseCount >= testCaseLimit && testCaseLimit !== "unlimited") {
+    handleError(
+      res,
+      `According to your current plan, you can add a maximum of ${testCaseLimit} test cases. Please upgrade your plan to add more test cases.`,
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "Create Test Case"
+    );
+    return { exceeded: true };
+  }
+
+  return { exceeded: false };
+};
+
 export const createTestCase = async (
   req: Request<{}, {}, TestCaseRequest>,
   res: Response<CreateTestCaseResponse | ErrorResponse>
 ) => {
   try {
+    const clientId = req.user.id;
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      const { exceeded } = await validateTestCaseLimit(+clientId, req, res);
+      if (exceeded) return;
+    } else if (
+      req.user.userType === USERTYPES.QA ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
+      const loggedInUser = await models.Users.findByPk(+clientId, {});
+      const { exceeded } = await validateTestCaseLimit(
+        +loggedInUser.clientId,
+        req,
+        res
+      );
+      if (exceeded) return;
+    }
+
     const body: TestCaseRequest = req.body;
     let files: UploadedFile | UploadedFile[] | undefined;
     if (req.files && "attachments" in req.files) {

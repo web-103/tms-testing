@@ -4,12 +4,25 @@ import { _getError, _statuscode } from "../utils/helper";
 
 import models from "../models/index";
 import { GeneratedTestCaseRequest } from "../types/testcase";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import axios from "axios";
 import { ErrorResponse } from "types/auth";
-import { AcceptanceTestCaseRequest, AcceptanceTestCaseResponse, AcceptanceTestErrorResponse, GenerateTestCaseRequest, GenerateTestCaseResponse, GenerateUIAutomationCodeRequest, GenerateUIAutomationCodeResponse, SaveGeneratedTestCaseResponse } from "interfaces/testCase";
+import {
+  AcceptanceTestCaseRequest,
+  AcceptanceTestCaseResponse,
+  AcceptanceTestErrorResponse,
+  GenerateTestCaseRequest,
+  GenerateTestCaseResponse,
+  GenerateUIAutomationCodeRequest,
+  GenerateUIAutomationCodeResponse,
+  SaveGeneratedTestCaseResponse,
+} from "interfaces/testCase";
+import { Op } from "sequelize";
 
-export const generateTestCase = async (req: Request<{}, {}, GenerateTestCaseRequest>, res: Response<GenerateTestCaseResponse | ErrorResponse>) => {
+export const generateTestCase = async (
+  req: Request<{}, {}, GenerateTestCaseRequest>,
+  res: Response<GenerateTestCaseResponse | ErrorResponse>
+) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
 
@@ -129,7 +142,10 @@ export const generateTestCase = async (req: Request<{}, {}, GenerateTestCaseRequ
   }
 };
 
-export const generateUIAutomationCode = async (req: Request<{}, {}, GenerateUIAutomationCodeRequest>, res: Response<GenerateUIAutomationCodeResponse | ErrorResponse>) => {
+export const generateUIAutomationCode = async (
+  req: Request<{}, {}, GenerateUIAutomationCodeRequest>,
+  res: Response<GenerateUIAutomationCodeResponse | ErrorResponse>
+) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
     let response;
@@ -201,19 +217,122 @@ export const generateUIAutomationCode = async (req: Request<{}, {}, GenerateUIAu
   }
 };
 
-export const saveGeneratedTestCase = async (req: Request<{}, {}, GeneratedTestCaseRequest>, res: Response<SaveGeneratedTestCaseResponse | ErrorResponse>) => {
+export const validateAIRequestLimit = async (
+  clientId: number,
+  scenarioCount: number,
+  req: any,
+  res: Response
+) => {
+  if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+    return { exceeded: false };
+  }
+
+  let userIds: number[] = [clientId];
+
+  const allUsers = await models.Users.findAll({
+    where: {
+      clientId: clientId.toString(),
+      deletedAt: null,
+    },
+    attributes: ["id"],
+  });
+
+  const allUserIds = allUsers.map((u) => u.id);
+  userIds = [...userIds, ...allUserIds];
+
+  const loggedInUser = await models.Users.findByPk(clientId, {
+    include: [
+      {
+        model: models.UserPlans,
+        as: "userPlans",
+        required: false,
+        where: { deletedAt: null },
+        include: [
+          {
+            model: models.Plan,
+            as: "plan",
+            required: false,
+            where: { deletedAt: null },
+          },
+        ],
+      },
+    ],
+  });
+
+  if (!loggedInUser?.userPlans?.length) {
+    return { exceeded: false };
+  }
+
+  const userPlan = loggedInUser.userPlans[0];
+
+  const accessModules = userPlan.plan?.accessModules ?? {};
+  const testCaseLimit = accessModules?.AI.Requests ?? 0;
+
+  const checkTestCaseCount = await models.TestCase.count({
+    where: {
+      deletedAt: null,
+      createdBy: { [Op.in]: userIds },
+      testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+    },
+  });
+
+  if (
+    testCaseLimit !== "unlimited" &&
+    checkTestCaseCount + scenarioCount > testCaseLimit
+  ) {
+    return handleError(
+      res,
+      `According to your current plan, you can add a maximum of ${testCaseLimit} test cases. You already have ${checkTestCaseCount}. The generated ${scenarioCount} scenarios would exceed your limit.`,
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "Generate Test Case"
+    );
+  }
+
+  return { exceeded: false };
+};
+
+export const saveGeneratedTestCase = async (
+  req: Request<{}, {}, GeneratedTestCaseRequest>,
+  res: Response<SaveGeneratedTestCaseResponse | ErrorResponse>
+) => {
   try {
     const body: GeneratedTestCaseRequest = req.body;
     const scenarios = body?.testCaseResult
       .split(/\n\s*Scenario:/) // split at "Scenario:" lines
       .slice(1) // remove the first item (Feature)
       .map((part: string) => `Scenario:${part.trim()}`);
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      const { exceeded } = await validateAIRequestLimit(
+        +req.user.id,
+        scenarios.length,
+        req,
+        res
+      );
+      if (exceeded) return;
+    } else if (
+      req.user.userType === USERTYPES.QA ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
+      const loggedInUser = await models.Users.findByPk(+req.user.id, {});
+      const { exceeded } = await validateAIRequestLimit(
+        +loggedInUser.clientId,
+        scenarios.length,
+        req,
+        res
+      );
+      if (exceeded) return;
+    }
+
     for (let i = 0; i < scenarios.length; i++) {
       const element = scenarios[i];
       const titleMatch = element.match(/Scenario:\s*(.+)/);
       body.title = titleMatch
         ? titleMatch[1].split("\n")[0].trim()
         : "Untitled Scenario";
+
       const isTestcaseExist = await models.TestCase.findOne({
         where: {
           title: body.title,
@@ -306,7 +425,6 @@ export const saveGeneratedTestCase = async (req: Request<{}, {}, GeneratedTestCa
       await testCase.save();
     }
 
-
     return handleSuccess(
       res,
       CONSTANT.TEST_CASE.TEST_CASE_CREATION_SUCCESS,
@@ -328,7 +446,12 @@ export const saveGeneratedTestCase = async (req: Request<{}, {}, GeneratedTestCa
   }
 };
 
-export const acceptanceTestCase = async (req: Request<{}, {}, AcceptanceTestCaseRequest>, res: Response<AcceptanceTestCaseResponse | ErrorResponse | AcceptanceTestErrorResponse>) => {
+export const acceptanceTestCase = async (
+  req: Request<{}, {}, AcceptanceTestCaseRequest>,
+  res: Response<
+    AcceptanceTestCaseResponse | ErrorResponse | AcceptanceTestErrorResponse
+  >
+) => {
   try {
     const fastApiBaseUrl = process.env.AI_BASE_URL;
 

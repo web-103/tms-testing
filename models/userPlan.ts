@@ -72,6 +72,12 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
         allowNull: true,
         field: "deleted_at",
       },
+      accessModules: {
+        type: DataTypes.JSON,
+        allowNull: true,
+        defaultValue: {},
+        field: "access_modules",
+      },
     },
     {
       sequelize,

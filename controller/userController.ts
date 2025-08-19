@@ -74,6 +74,10 @@ export const validateUserLimit = async (
   req: any,
   res: Response
 ) => {
+  if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+    return { exceeded: false };
+  }
+
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [
       {
@@ -97,29 +101,34 @@ export const validateUserLimit = async (
     ],
   });
 
-  if (loggedInUser?.userType === USERTYPES.CLIENT_ADMIN) {
-    const checkUserCount = await models.Users.findAndCountAll({
-      where: {
-        organizationId: loggedInUser.organizationId,
-        deletedAt: null,
-      },
-    });
+  if (!loggedInUser?.userPlans?.length) {
+    return { exceeded: false };
+  }
 
-    const currentCount = checkUserCount.count - 1;
+  const userPlan = loggedInUser.userPlans[0];
 
-    for (const userPlan of loggedInUser.userPlans ?? []) {
-      if (currentCount >= userPlan.numberOfQa) {
-        handleError(
-          res,
-          `According to your current plan, you can add a maximum of ${userPlan.numberOfQa} users.`,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          "Create User"
-        );
-        return { exceeded: true };
-      }
-    }
+  const accessModules = userPlan.plan?.accessModules ?? {};
+  const userLimit = accessModules?.User ?? 0;
+
+  const checkUserCount = await models.Users.findAndCountAll({
+    where: {
+      organizationId: loggedInUser.organizationId,
+      deletedAt: null,
+    },
+  });
+
+  const currentCount = checkUserCount.count - 1;
+
+  if (currentCount >= userLimit && userLimit !== "unlimited") {
+    handleError(
+      res,
+      `According to your current plan, you can add a maximum of ${userLimit} users. Please upgrade your plan to add more users.`,
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "Create User"
+    );
+    return { exceeded: true };
   }
 
   return { exceeded: false };
@@ -222,6 +231,7 @@ export const createUser = async (
         numberOfQa: +isPlanExist.numberOfQa,
         planName: isPlanExist.name,
         planFeatures: isPlanExist.features,
+        accessModules: isPlanExist.accessModules,
       });
     }
 
