@@ -10,6 +10,7 @@ export interface IUserPlan extends BaseModelAttributes {
   subscriptionId?: number | null;
   planName?: string | null;
   planFeatures?: Record<string, any> | null;
+  accessModules?: Record<string, any> | null;
 }
 
 export type UserPlanAttributes = Optional<IUserPlan, "id">;

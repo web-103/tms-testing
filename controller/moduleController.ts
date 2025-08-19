@@ -696,6 +696,29 @@ export const getModule = async (
       );
     }
 
+    // get all testCaseIds from the module
+    const testCaseIds = module.testCases.map((tc) => tc.id);
+
+    // fetch scripts for these test cases
+    const scripts = await models.PlaywrightScript.findAll({
+      where: {
+        testCaseId: { [Op.in]: testCaseIds },
+        deletedAt: null,
+      },
+      attributes: ["id", "testCaseId"],
+    });
+
+    const scriptMap = new Map(scripts.map((s) => [s.testCaseId, s.id]));
+
+    const testCasesWithFlag = module.testCases.map((tc) => {
+      const scriptId = scriptMap.get(tc.id);
+      return {
+        ...tc.toJSON(),
+        automated: Boolean(scriptId),
+        playwrightScript: scriptId ? { id: scriptId } : null,
+      };
+    });
+
     const moduleResponse = {
       id: module.id,
       name: module.name,
@@ -704,7 +727,7 @@ export const getModule = async (
       testCaseCount: module.get("testCaseCount"),
       moduleIdentifier: module.moduleIdentifier,
       projectId: module.project,
-      testCase: module.testCases,
+      testCase: testCasesWithFlag,
     };
 
     return handleSuccess(

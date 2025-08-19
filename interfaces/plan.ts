@@ -10,6 +10,7 @@ export interface IPlan extends BaseModelAttributes {
   createdBy: number;
   organizationId: string;
   features?: JSON;
+  accessModules?: JSON;
   price?: string;
   stripePriceId?: string;
   slug?: string;

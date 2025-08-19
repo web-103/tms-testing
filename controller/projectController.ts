@@ -20,12 +20,76 @@ import { getPagination, getPaginationData } from "../utils/pagination";
 import { Op, Sequelize } from "sequelize";
 import { ListProjectsSuccessResponse } from "interfaces/project";
 
+export const validateProjectLimit = async (
+  clientId: number,
+  req: any,
+  res: Response
+) => {
+  if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+    return { exceeded: false };
+  }
+
+  const loggedInUser = await models.Users.findByPk(clientId, {
+    include: [
+      {
+        model: models.UserPlans,
+        as: "userPlans",
+        required: false,
+        where: { deletedAt: null },
+        include: [
+          {
+            model: models.Plan,
+            as: "plan",
+            required: false,
+            where: { deletedAt: null },
+          },
+        ],
+      },
+    ],
+  });
+
+  if (!loggedInUser?.userPlans?.length) {
+    return { exceeded: false };
+  }
+
+  const userPlan = loggedInUser.userPlans[0];
+
+  const accessModules = userPlan.plan?.accessModules ?? {};
+  const projectLimit = accessModules?.Project ?? 0;
+
+  const checkProjectCount = await models.Projects.count({
+    where: {
+      organizationId: loggedInUser.organizationId,
+      deletedAt: null,
+    },
+  });
+
+  if (checkProjectCount >= projectLimit && projectLimit !== "unlimited") {
+    handleError(
+      res,
+      `According to your current plan, you can add a maximum of ${projectLimit} projects. Please upgrade your plan to add more projects.`,
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "Create Project"
+    );
+    return { exceeded: true };
+  }
+
+  return { exceeded: false };
+};
+
 export const createProject = async (
   req: Request<{}, {}, CreateProjectRequest>,
   res: Response<ProjectResponse | ErrorResponse>
 ) => {
   try {
     const body: CreateProjectRequest = req.body;
+
+    const clientId = req.user.id;
+
+    const { exceeded } = await validateProjectLimit(+clientId, req, res);
+    if (exceeded) return;
 
     const existing = await checkIfProjectExists(req.user.id, body.name);
 
