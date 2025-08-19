@@ -36,6 +36,7 @@ import { createNotification } from "../services/commonQueryServices";
 import { NotificationRequest } from "../interfaces/notifications";
 import { handleHistoryAttachments } from "./apitestExecute";
 import { Op } from "sequelize";
+import { attachFileJiraTicket, createJiraTicket } from "./../utils/jiraApi";
 
 export const validateAddDefectLimit = async (
   clientId: number,
@@ -250,7 +251,34 @@ export const createDefect = async (
       attachments: attachmentUrls,
       indexing: newIndexing,
     });
+    const jiraConfig = await models.JiraIntegration.findOne({
+      where: { deletedAt: null, projectId },
+    });
+    try {
+      const response: any = await createJiraTicket(jiraConfig, {
+        title,
+        status,
+        description,
+        severity,
+        priority,
+        projectId,
+        assignUser,
+        reportedBy: +req.user.id,
+        defectIdentifier: finalDefectIdentifier,
+        environment,
+        attachments: attachmentUrls,
+        indexing: newIndexing,
+      })
+      if (attachmentUrls.length > 0) {
+        for (const url of attachmentUrls) {
+          const imageUrl = `${process.env.AWS_S3_URL}profile/${url}`;
+          await attachFileJiraTicket(jiraConfig, imageUrl, response.data.key);
+        }
 
+      }
+    } catch (error: any) {
+      console.error("❌ Error creating Jira ticket:", error.response?.data || error);
+    }
     if (assignUser) {
       const encodedId = defect.projectId && btoa(String(defect.projectId));
       const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
@@ -372,7 +400,7 @@ export const listAllDefects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
