@@ -467,7 +467,7 @@ export const listTestCasesWithProjectId = async (
   res: Response<ListTestCasesResponse | ErrorResponse>
 ) => {
   try {
-    const { page, size, moduleId } = req.query;
+    const { page, size, moduleId, search } = req.query;
     const { limit, offset } = getPagination(page, size);
 
     let whereCondition: TestCaseWhereCondition = {
@@ -486,6 +486,15 @@ export const listTestCasesWithProjectId = async (
       if (moduleIds.length > 0) {
         whereCondition.moduleId = { [Op.in]: moduleIds };
       }
+    }
+
+    if (search && search.trim() !== "") {
+      Object.assign(whereCondition, {
+        [Op.or]: [
+          { testCaseIdentifier: { [Op.like]: `%${search}%` } },
+          { title: { [Op.like]: `%${search}%` } },
+        ],
+      });
     }
 
     if (req.query.status) {
