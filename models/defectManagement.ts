@@ -70,6 +70,16 @@ export default function (sequelize: Sequelize): typeof DefectmangementModel {
         allowNull: true,
         defaultValue: [],
       },
+      testCaseId: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: "test_case_id",
+        defaultValue: null,
+        references: {
+          model: "test_cases",
+          key: "id",
+        },
+      },
       indexing: {
         type: DataTypes.BIGINT,
         allowNull: true,

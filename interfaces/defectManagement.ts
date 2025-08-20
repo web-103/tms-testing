@@ -11,6 +11,7 @@ export interface DefectmangementAttributes {
   environment: string;
   defectIdentifier: string;
   assignUser: number;
+  testCaseId: number;
   attachments: string[] | null;
   reportedBy: number;
   createdAt?: Date;
@@ -33,6 +34,7 @@ export class DefectmangementModel
   public environment: string;
   public defectIdentifier: string;
   public assignUser: number;
+  public testCaseId: number;
   public reportedBy: number;
   public attachments!: string[] | null;
   public readonly createdAt!: Date;
