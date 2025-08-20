@@ -965,6 +965,33 @@ export const createTestRunnerResult = async (
       },
     };
 
+    try {
+      await axios.get(
+        `${jiraConfig.jiraBaseUrl}/rest/api/3/project/${jiraConfig.jiraProjectId}`,
+        authHeader
+      );
+    } catch (err: any) {
+      if (err.response?.status === 404) {
+        return handleError(
+          res,
+          "Linked Jira project does not exist. Either unlink or relink and then execute.",
+          req.body,
+          {},
+          _statuscode.NOT_FOUND,
+          "Jira Project Missing"
+        );
+      }
+      console.error("Error verifying Jira project:", err);
+      return handleError(
+        res,
+        "Failed to verify Jira project before sending results.",
+        req.body,
+        {},
+        _statuscode.ERROR,
+        "Jira Project Verification Error"
+      );
+    }
+
     const notRunTestcase = total - (pass + fail + blocked + skipped);
     // Create test_runner_result entry
     const result = await models.TestRunnerResult.create({
