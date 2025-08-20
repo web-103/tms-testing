@@ -9,7 +9,9 @@ export interface CreateDefectRequest {
   reportedBy?: number;
   defectIdentifier?: string;
   environment?: string;
+  attachments?: string[];
   indexing?: number;
+  testCaseId?: number;
 }
 
 export interface UpdateDefectRequest {

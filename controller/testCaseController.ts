@@ -491,8 +491,7 @@ export const listTestCasesWithProjectId = async (
     if (search && search.trim() !== "") {
       Object.assign(whereCondition, {
         [Op.or]: [
-          { testCaseIdentifier: { [Op.like]: `%${search}%` } },
-          { title: { [Op.like]: `%${search}%` } },
+          { testCaseIdentifier: { [Op.iLike]: `%${search}%` } },
         ],
       });
     }

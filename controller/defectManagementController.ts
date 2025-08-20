@@ -142,6 +142,7 @@ export const createDefect = async (
       projectId,
       assignUser,
       environment,
+      testCaseId,
     } = req.body;
 
     const files = req.files?.attachments;
@@ -237,7 +238,7 @@ export const createDefect = async (
 
     const newIndexing = +(maxIndexingObj?.indexing ?? 0) + 1;
 
-    const defect = await models.DefectManagement.create({
+    let body: CreateDefectRequest = {
       title,
       status,
       description,
@@ -250,7 +251,14 @@ export const createDefect = async (
       environment,
       attachments: attachmentUrls,
       indexing: newIndexing,
-    });
+    };
+
+    if (testCaseId) {
+      body.testCaseId = testCaseId;
+    }
+
+    const defect = await models.DefectManagement.create(body);
+
     const jiraConfig = await models.JiraIntegration.findOne({
       where: { deletedAt: null, projectId },
     });
@@ -268,16 +276,18 @@ export const createDefect = async (
         environment,
         attachments: attachmentUrls,
         indexing: newIndexing,
-      })
+      });
       if (attachmentUrls.length > 0) {
         for (const url of attachmentUrls) {
           const imageUrl = `${process.env.AWS_S3_URL}profile/${url}`;
           await attachFileJiraTicket(jiraConfig, imageUrl, response.data.key);
         }
-
       }
     } catch (error: any) {
-      console.error("❌ Error creating Jira ticket:", error.response?.data || error);
+      console.error(
+        "❌ Error creating Jira ticket:",
+        error.response?.data || error
+      );
     }
     if (assignUser) {
       const encodedId = defect.projectId && btoa(String(defect.projectId));
@@ -400,7 +410,7 @@ export const listAllDefects = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -505,6 +515,11 @@ export const getDefectById = async (
             "unique_identifier",
             "email",
           ],
+        },
+        {
+          model: models.TestCase,
+          as: "testCase",
+          attributes: ["id", "title", "description", "testCaseIdentifier"],
         },
       ],
     });

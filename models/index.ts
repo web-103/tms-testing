@@ -132,6 +132,16 @@ DB.TestCase.hasOne(DB.PlaywrightScript, {
   as: "playwrightScript",
 });
 
+DB.TestCase.hasMany(DB.DefectManagement, {
+  foreignKey: "testCaseId",
+  as: "defectManagement",
+});
+
+DB.DefectManagement.belongsTo(DB.TestCase, {
+  foreignKey: "testCaseId",
+  as: "testCase",
+});
+
 DB.PlaywrightScript.belongsTo(DB.Projects, {
   as: "project_details",
   foreignKey: "projectId",

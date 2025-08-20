@@ -42,6 +42,11 @@ export const globalDefectValidationSchema = {
     "any.required": "Project ID is required",
   }),
 
+  testCaseId: Joi.number().integer().allow("", null).messages({
+    "number.base": "Test Case ID must be a number",
+    "number.integer": "Test Case ID must be an integer",
+  }),
+
   assignUser: Joi.number().allow("", null).integer().messages({
     "number.base": "Assign user must be a number",
     "number.integer": "Assign user must be an integer",
@@ -81,6 +86,7 @@ export const createDefectSchema = Joi.object({
   environment: globalDefectValidationSchema.environment.optional(),
   reportedBy: globalDefectValidationSchema.reportedBy.optional(),
   attachments: Joi.optional(),
+  testCaseId: globalDefectValidationSchema.testCaseId.optional(),
   indexing: globalDefectValidationSchema.indexing.optional(),
 });
 
