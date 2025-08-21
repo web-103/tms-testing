@@ -53,6 +53,7 @@ export interface UpdatePlanRequest {
   numberOfDays?: number;
   features?: JSON;
   price?: string;
+  accessModules?: JSON;
 }
 
 export interface UpdatePlanStatus {

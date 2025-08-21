@@ -1,3 +1,4 @@
+import { access } from "fs";
 import Joi from "joi";
 
 // Shared field validations
@@ -27,6 +28,7 @@ const globalPlanSchema = {
     "boolean.base": "isActive must be a boolean",
   }),
   features: Joi.required(), // allow any keys inside features
+  accessModules: Joi.required(),
   price: Joi.string().optional().messages({
     "string.base": "Price must be a text",
   }),
@@ -52,6 +54,7 @@ const updatePlanSchema = Joi.object({
   isActive: globalPlanSchema.isActive.optional(),
   price: globalPlanSchema.price.optional(),
   features: globalPlanSchema.features.optional(),
+  accessModules: globalPlanSchema.accessModules.optional(),
 })
   .or("name", "description", "numberOfQa", "isActive")
   .messages({

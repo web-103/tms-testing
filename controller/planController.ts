@@ -285,6 +285,56 @@ export const getPlanById = async (
   }
 };
 
+// 1. Define max schema
+const ACCESS_MODULES_SCHEMA = {
+  Project: "unlimited",
+  User: "unlimited",
+  TestCases: "unlimited",
+  AI: {
+    Requests: "unlimited",
+    Edit: true,
+  },
+  APIRunner: {
+    Collection: "unlimited",
+    HttpRequest: "unlimited",
+  },
+  Defect: "unlimited",
+  Integrations: {
+    jira: true,
+    UiAutomation: true,
+  },
+  UiAutomation: {
+    script: "unlimited",
+  },
+  Wiki: true,
+};
+
+function mergeAccessModules(schema: any, current: any, updates: any): any {
+  const result: any = { ...current };
+
+  for (const key of Object.keys(schema)) {
+    if (updates && Object.prototype.hasOwnProperty.call(updates, key)) {
+      if (
+        typeof schema[key] === "object" &&
+        schema[key] !== null &&
+        !Array.isArray(schema[key])
+      ) {
+        result[key] = mergeAccessModules(
+          schema[key],
+          current?.[key] || {},
+          updates[key]
+        );
+      } else {
+        result[key] = updates[key];
+      }
+    } else {
+      result[key] = current?.[key] ?? schema[key];
+    }
+  }
+
+  return result;
+}
+
 export const updatePlan = async (
   req: Request<{ id: string }, {}, UpdatePlanRequest>,
   res: Response<UpdatePlanResponse | ErrorResponse>
@@ -319,11 +369,27 @@ export const updatePlan = async (
         "Create Plan"
       );
     }
+    let updatePayload = { ...body };
 
-    const [affectedCount, [updatedPlan]] = await models.Plan.update(body, {
-      where: { id: +id, deletedAt: null },
-      returning: true,
-    });
+    if (body.accessModules) {
+      const existingPlan = await models.Plan.findOne({
+        where: { id: +id, deletedAt: null },
+      });
+
+      updatePayload.accessModules = mergeAccessModules(
+        ACCESS_MODULES_SCHEMA,
+        existingPlan?.accessModules || {},
+        body.accessModules
+      );
+    }
+
+    const [affectedCount, [updatedPlan]] = await models.Plan.update(
+      updatePayload,
+      {
+        where: { id: +id, deletedAt: null },
+        returning: true,
+      }
+    );
 
     if (affectedCount === 0) {
       return handleError(
