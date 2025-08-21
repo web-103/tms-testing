@@ -155,6 +155,7 @@ export const createUser = async (
       companyName,
       industry,
       roleId,
+      planId,
     } = req.body;
 
     const clientId = req.user.id;
@@ -203,7 +204,7 @@ export const createUser = async (
     }
 
     const isPlanExist = await models.Plan.findOne({
-      where: { deletedAt: null, slug: PLANTYPE.FREE },
+      where: { deletedAt: null, id: planId },
     });
 
     const newUser = await models.Users.create({
@@ -461,6 +462,7 @@ async function handlePlanUpdate(planId: number, userId: string, res: Response) {
     numberOfQa: plan.numberOfQa,
     planName: plan.name,
     planFeatures: plan.features,
+    accessModules: plan.accessModules,
   });
 }
 
@@ -1482,7 +1484,7 @@ export const sendSignUpLink = async (
     }/invite/${encodeURIComponent(encodedToken)}`;
 
     const isPlanExist = await models.Plan.findOne({
-      where: { deletedAt: null, slug: PLANTYPE.FREE },
+      where: { deletedAt: null, id: planId },
     });
 
     const result = await models.Users.create({
@@ -1507,6 +1509,7 @@ export const sendSignUpLink = async (
         numberOfQa: +isPlanExist.numberOfQa,
         planName: isPlanExist.name,
         planFeatures: isPlanExist.features,
+        accessModules: isPlanExist.accessModules,
       });
     }
 
