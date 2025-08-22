@@ -1,16 +1,17 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { AUTH, PROJECT } from "../utils/constant";
+import { AUTH, CONSTANT, PROJECT } from "../utils/constant";
 import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
 import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { Op } from "sequelize";
+import { decrypt } from "../config/decrypt";
+import axios from "axios";
 
 /**
  * Create Playwright Script Test History
  */
-export const createPlaywrightScriptTestHistory = async (
-  body) => {
+export const createPlaywrightScriptTestHistory = async (body) => {
   try {
     const project = await models.Projects.findOne({
       where: {
@@ -33,12 +34,137 @@ export const createPlaywrightScriptTestHistory = async (
       createdBy: body.userId,
     });
 
+    const jiraConfig = await models.JiraIntegration.findOne({
+      where: { projectId: body.projectId, deletedAt: null },
+    });
+
+    if (jiraConfig) {
+      const decryptedToken = decrypt(jiraConfig.jiraApiToken).data;
+
+      const authHeader = {
+        headers: {
+          Authorization:
+            "Basic " +
+            Buffer.from(`${jiraConfig.jiraEmail}:${decryptedToken}`).toString(
+              "base64"
+            ),
+          "Content-Type": "application/json",
+        },
+      };
+
+      try {
+        await axios.get(
+          `${jiraConfig.jiraBaseUrl}/rest/api/3/project/${jiraConfig.jiraProjectId}`,
+          authHeader
+        );
+      } catch (err: any) {}
+
+      const result = {
+        createdAt: created.createdAt,
+        totalTestCase: body.totalTestCase,
+        passTestCase: body.passTestCase,
+        failedTestCase: body.failedTestCase,
+        skippedTestCase: body.skippedTestCase,
+      };
+
+      const jirabody = buildJiraRichBodyForTestScriptResult(
+        project.name,
+        result,
+        body.email
+      );
+
+      let linkedTickets: string[] = [];
+      const scriptIds = Array.isArray(body.playwrightScriptTestIds)
+        ? body.playwrightScriptTestIds.map((x: any) => Number(x))
+        : [];
+
+      let scripts: any[] = [];
+      if (scriptIds.length > 0) {
+        scripts = await models.PlaywrightScript.findAll({
+          where: {
+            id: { [Op.in]: scriptIds },
+            deletedAt: null,
+          },
+        });
+
+        linkedTickets = Array.from(
+          new Set(
+            scripts.flatMap((s) =>
+              Array.isArray(s.jiraTickets)
+                ? s.jiraTickets.filter((t) => t && t.trim() !== "")
+                : []
+            )
+          )
+        );
+      }
+
+      for (const ticket of linkedTickets) {
+        await axios.post(
+          `${jiraConfig.jiraBaseUrl}/rest/api/${CONSTANT.JIRA.JIRA_REST_API_VERSION}/issue/${ticket}/comment`,
+          { body: jirabody },
+          authHeader
+        );
+      }
+    }
+
     return created;
   } catch (error) {
     console.log("Error creating playwright history", error);
     return true;
   }
 };
+
+export const buildJiraRichBodyForTestScriptResult = (
+  projectName: string,
+  result: any,
+  email: string
+) => ({
+  type: "doc",
+  version: 1,
+  content: [
+    {
+      type: "paragraph",
+      content: [{ text: `📦 Project: ${projectName}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        {
+          text: `📅 UI Execution Date: ${new Date(
+            result.createdAt
+          ).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          })}`,
+          type: "text",
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `👤 Executed By: ${email}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `📊 Total: ${result.totalTestCase}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `✅ Passed: ${result.passTestCase}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ text: `❌ Failed: ${result.failedTestCase}`, type: "text" }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        { text: `🔄 Skipped: ${result.skippedTestCase ?? 0}`, type: "text" },
+      ],
+    },
+  ],
+});
 
 /**
  * Get All Histories (with pagination, search, sort)
@@ -116,10 +242,7 @@ export const getAllPlaywrightScriptTestHistories = async (
     }
     allScriptIds = Array.from(new Set(allScriptIds));
 
-    const idsToFetch =
-      search && matchedScriptIds
-        ? allScriptIds.filter((id) => matchedScriptIds!.includes(id))
-        : allScriptIds;
+    const idsToFetch = allScriptIds;
 
     let scriptsById = new Map<number, any>();
     if (idsToFetch.length) {
@@ -141,12 +264,7 @@ export const getAllPlaywrightScriptTestHistories = async (
         ? history.playwrightScriptTestIds.map((x: any) => Number(x))
         : [];
 
-      const relevantIds =
-        search && matchedScriptIds
-          ? ids.filter((id) => matchedScriptIds!.includes(id))
-          : ids;
-
-      const relatedScripts = relevantIds
+      const relatedScripts = ids
         .map((id) => scriptsById.get(id))
         .filter(Boolean);
 
@@ -208,10 +326,27 @@ export const getPlaywrightScriptTestHistoryById = async (
       );
     }
 
+    const scriptIds = Array.isArray(history.playwrightScriptTestIds)
+      ? history.playwrightScriptTestIds.map((x: any) => Number(x))
+      : [];
+
+    let scripts: any[] = [];
+    if (scriptIds.length > 0) {
+      scripts = await models.PlaywrightScript.findAll({
+        where: {
+          id: { [Op.in]: scriptIds },
+          deletedAt: null,
+        },
+      });
+    }
+
     return handleSuccess(
       res,
       "PLAYWRIGHT_HISTORY_FOUND",
-      history,
+      {
+        ...history.toJSON(),
+        scripts,
+      },
       {},
       _statuscode.SUCCESS,
       ""

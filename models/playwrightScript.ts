@@ -65,6 +65,12 @@ export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
         defaultValue: null,
         field: "url_link",
       },
+      jiraTickets: {
+        type: DataTypes.JSON,
+        allowNull: true,
+        defaultValue: [],
+        field: "jira_tickets",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
