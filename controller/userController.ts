@@ -22,6 +22,7 @@ import {
   restrictedModulesByRole,
   rolesToCreate,
   SOCKET_NAMESPACE,
+  USER_FREE_PLAN_DAYS,
   USERTYPES,
 } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -242,7 +243,7 @@ export const createUser = async (
         userId: +newUser.id,
         planId: +isPlanExist.id,
         isActive: true,
-        numberOfDays: +isPlanExist.numberOfDays,
+        numberOfDays: USER_FREE_PLAN_DAYS,
         numberOfQa: +isPlanExist.numberOfQa,
         planName: isPlanExist.name,
         planFeatures: isPlanExist.features,
@@ -1533,7 +1534,7 @@ export const sendSignUpLink = async (
         userId: +result.id,
         planId: +isPlanExist.id,
         isActive: true,
-        numberOfDays: +isPlanExist.numberOfDays,
+        numberOfDays: USER_FREE_PLAN_DAYS,
         numberOfQa: +isPlanExist.numberOfQa,
         planName: isPlanExist.name,
         planFeatures: isPlanExist.features,

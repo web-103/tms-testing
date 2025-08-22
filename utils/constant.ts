@@ -413,3 +413,5 @@ export const PLANTYPE = {
   PRO: "pro-plan",
   ENTERPRISE: "enterprise-plan",
 };
+
+export const USER_FREE_PLAN_DAYS = 5;
