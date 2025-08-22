@@ -154,6 +154,11 @@ DB.PlaywrightScriptTestHistory.belongsTo(DB.Projects, {
   foreignKey: "projectId",
 });
 
+DB.PlaywrightScriptTestHistory.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "created_user",
+});
+
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });
 DB.Projects.hasMany(DB.Modules, { foreignKey: "projectId" });
 
