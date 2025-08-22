@@ -256,55 +256,6 @@ export const getPlaywrightScriptTestHistoryById = async (
 };
 
 /**
- * Update History
- */
-export const updatePlaywrightScriptTestHistory = async (
-  req: Request,
-  res: Response
-) => {
-  try {
-    const id = req.params.id;
-    const body = req.body;
-
-    const [updated] = await models.PlaywrightScriptTestHistory.update(body, {
-      where: { id, deletedAt: null },
-    });
-
-    if (updated === 0) {
-      return handleError(
-        res,
-        "History not found or not updated",
-        {},
-        {},
-        _statuscode.NOT_FOUND,
-        "Update Playwright Script Test History"
-      );
-    }
-
-    const history = await models.PlaywrightScriptTestHistory.findByPk(id);
-
-    return handleSuccess(
-      res,
-      "PLAYWRIGHT_HISTORY_UPDATED",
-      history,
-      {},
-      _statuscode.SUCCESS,
-      ""
-    );
-  } catch (error) {
-    console.log("Error updating playwright history", error);
-    return handleError(
-      res,
-      AUTH.INTERNAL_SERVER_ERROR,
-      req.body,
-      {},
-      _statuscode.SERVER_ERROR,
-      "Update Playwright Script Test History"
-    );
-  }
-};
-
-/**
  * Delete History (soft delete)
  */
 export const deletePlaywrightScriptTestHistory = async (
