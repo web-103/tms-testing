@@ -224,8 +224,8 @@ export const login = async (
     }
     const token = _generateToken(user);
 
-    
-    if (user.userType === USERTYPES.SUPER_ADMIN) {
+
+    if (user.userType === USERTYPES.SUPER_ADMIN || user.userType === USERTYPES.CLIENT_ADMIN) {
       const response = {
         token,
         user: {
