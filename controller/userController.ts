@@ -203,9 +203,7 @@ export const createUser = async (
       );
     }
 
-    const isPlanExist = await models.Plan.findOne({
-      where: { deletedAt: null, id: planId },
-    });
+    let isPlanExist;
 
     if (userType === USERTYPES.CLIENT_ADMIN) {
       const existingRole = await models.Roles.findOne({
@@ -217,6 +215,10 @@ export const createUser = async (
       });
 
       roleId = existingRole.id;
+
+      isPlanExist = await models.Plan.findOne({
+        where: { deletedAt: null, id: planId },
+      });
     }
 
     const newUser = await models.Users.create({
@@ -1495,9 +1497,7 @@ export const sendSignUpLink = async (
       process.env.FRONTED_BASE_URL
     }/invite/${encodeURIComponent(encodedToken)}`;
 
-    const isPlanExist = await models.Plan.findOne({
-      where: { deletedAt: null, id: planId },
-    });
+    let isPlanExist;
 
     if (finalUserType === USERTYPES.CLIENT_ADMIN) {
       const existingRole = await models.Roles.findOne({
@@ -1509,6 +1509,10 @@ export const sendSignUpLink = async (
       });
 
       roleId = existingRole.id;
+
+      isPlanExist = await models.Plan.findOne({
+        where: { deletedAt: null, id: planId },
+      });
     }
 
     const result = await models.Users.create({
