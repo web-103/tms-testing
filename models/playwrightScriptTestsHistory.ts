@@ -49,7 +49,6 @@ export default function (
         type: DataTypes.BIGINT,
         allowNull: true,
         field: "created_by",
-        defaultValue: false,
         references: {
           key: "id",
           model: "users",

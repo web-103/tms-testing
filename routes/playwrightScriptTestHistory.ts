@@ -10,7 +10,6 @@ import { authenticate } from "../middlewares/authMiddleware";
 
 const router = Router();
 
-router.post("/", authenticate(), createPlaywrightScriptTestHistory);
 router.get("/", authenticate(), getAllPlaywrightScriptTestHistories);
 router.get("/:id", authenticate(), getPlaywrightScriptTestHistoryById);
 router.put("/:id", authenticate(), updatePlaywrightScriptTestHistory);

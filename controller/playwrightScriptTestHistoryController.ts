@@ -5,18 +5,13 @@ import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
 import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { Op } from "sequelize";
-import { log } from "console";
-import { logging } from "googleapis/build/src/apis/logging";
 
 /**
  * Create Playwright Script Test History
  */
 export const createPlaywrightScriptTestHistory = async (
-  req: Request,
-  res: Response
-) => {
+  body) => {
   try {
-    const body = req.body;
     const project = await models.Projects.findOne({
       where: {
         id: body.projectId,
@@ -25,14 +20,7 @@ export const createPlaywrightScriptTestHistory = async (
     });
 
     if (!project) {
-      return handleError(
-        res,
-        PROJECT.PROJECT_NOT_FOUND,
-        req.body,
-        {},
-        _statuscode.SUCCESS,
-        "Delete Project"
-      );
+      return "Delete Project";
     }
 
     const created = await models.PlaywrightScriptTestHistory.create({
@@ -42,27 +30,13 @@ export const createPlaywrightScriptTestHistory = async (
       passTestCase: body.passTestCase || 0,
       failedTestCase: body.failedTestCase || 0,
       skippedTestCase: body.skippedTestCase || 0,
-      createdBy: +req.user.id,
+      createdBy: body.userId,
     });
 
-    return handleSuccess(
-      res,
-      "PLAYWRIGHT_HISTORY_CREATED",
-      created,
-      {},
-      _statuscode.SUCCESS,
-      ""
-    );
+    return created;
   } catch (error) {
     console.log("Error creating playwright history", error);
-    return handleError(
-      res,
-      AUTH.INTERNAL_SERVER_ERROR,
-      req.body,
-      {},
-      _statuscode.SERVER_ERROR,
-      "Create Playwright Script Test History"
-    );
+    return true;
   }
 };
 
