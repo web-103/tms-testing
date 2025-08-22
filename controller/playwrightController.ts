@@ -212,6 +212,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       title: body.test_name,
       urlLink: body.page_url,
       testCaseId: body.testCaseId || null,
+      jiraTickets: body.jiraTickets || null,
     });
 
     if (body.test_steps && body.test_steps.length > 0) {
@@ -626,7 +627,8 @@ export const runPlaywright = async (req: Request, res: Response) => {
         failedTestCase: summary.failed || 0,
         skippedTestCase: summary.skipped || 0,
         userId: +req.user.id,
-      })
+        email: req.user.email,
+      });
     } else {
       console.error("❌ No summary.json found");
     }
