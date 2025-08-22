@@ -21,6 +21,7 @@ import defectManagementRoutes from "./defectManagementRoutes";
 import wikiPageRoutes from "./wikiPagesRoutes";
 import notificationsRoutes from "./notificationsRoutes";
 import subscriptionRoutes from "./subscriptionRoutes";
+import playwrightScriptTestHistoryRoutes from "./playwrightScriptTestHistory";
 
 const router: Router = express.Router();
 
@@ -46,5 +47,7 @@ router.use("/defect", defectManagementRoutes);
 router.use("/wiki-page", wikiPageRoutes);
 router.use("/notification", notificationsRoutes);
 router.use("/subscription", subscriptionRoutes);
+router.use("/playwright", playwrightRoutes);
+router.use("/playwrightScriptTestHistory", playwrightScriptTestHistoryRoutes);
 
 export default router;
