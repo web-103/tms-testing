@@ -7,7 +7,8 @@
     "start": "node ./dist/server.js",
     "build": "tsc -p tsconfig.json && cp -R views dist/ && mkdir -p uploads && npx playwright install && mkdir -p dist/playwright && cp -R playwright/. dist/playwright/",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "copy-view": "cp -R views dist/"
+    "copy-view": "cp -R views dist/",
+    "build-windows": "tsc -p tsconfig.json && copyfiles views/** dist/ && mkdirp uploads && npx playwright install && mkdirp dist/playwright && copyfiles playwright/** dist/playwright/"
   },
   "author": "",
   "license": "ISC",
@@ -54,6 +55,7 @@
     "@types/csv-parse": "^1.2.5",
     "@types/express": "^5.0.3",
     "@types/i18n": "^0.13.12",
-    "@types/nodemailer": "^6.4.17"
+    "@types/nodemailer": "^6.4.17",
+    "copyfiles": "^2.4.1"
   }
 }

@@ -11,6 +11,7 @@ import { getPagination, getPaginationData } from "../utils/pagination";
 import { sendUIAutomationTestResult } from "./../services/emailService";
 import archiver from "archiver";
 import { Op } from "sequelize";
+import { createPlaywrightScriptTestHistory } from "./playwrightScriptTestHistoryController";
 
 const execAsync = promisify(exec);
 
@@ -184,6 +185,14 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
 
     fs.copyFileSync(sourceConfig, targetConfig);
 
+    const sourceConfigSummery = path.resolve(
+      __dirname,
+      `../playwright/summary-reporter.js`
+    );
+    const targetConfigSummery = path.resolve(folder, `summary-reporter.js`);
+
+    fs.copyFileSync(sourceConfigSummery, targetConfigSummery);
+
     const randomString = Math.random().toString(36).substring(2, 8);
     const specFileName = `${randomString}.spec.ts`;
     const specFilePath = path.resolve(subFolder, specFileName);
@@ -277,7 +286,7 @@ export const getPlaywrightCreationHistory = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -562,7 +571,7 @@ export const runPlaywright = async (req: Request, res: Response) => {
   const testFolder = path.join(rootPath, "dist", "playwright", id);
   console.log("🚀 ~ runPlaywright ~ testFolder:", testFolder);
   const testFolderdir = path.join(rootPath, "dist", "playwright");
-
+  let projectId = 0;
   try {
     const command1 = "npm install";
     console.log("🚀 ~ runPlaywright ~ command1:", command1);
@@ -585,7 +594,7 @@ export const runPlaywright = async (req: Request, res: Response) => {
         where: { id: historyIds },
         raw: true,
       });
-
+      projectId = scripts[0]?.projectId || 0;
       const filePaths = scripts
         .map((script) => script.fileName?.trim())
         .filter((name) => !!name)
@@ -603,7 +612,23 @@ export const runPlaywright = async (req: Request, res: Response) => {
       });
       console.log("✅ Test output:\n", testOutput);
     } catch (err: any) {
-      console.error("❌ Test run error:", err.message);
+      console.error("❌ Test run error:", err);
+    }
+
+    const summaryPath = `${testFolder}/dist/playwright/summary.json`;
+    if (fs.existsSync(summaryPath)) {
+      const summary = JSON.parse(fs.readFileSync(summaryPath, "utf-8"));
+      await createPlaywrightScriptTestHistory({
+        playwrightScriptTestIds: historyIds,
+        projectId: +projectId,
+        totalTestCase: summary.total || 0,
+        passTestCase: summary.passed || 0,
+        failedTestCase: summary.failed || 0,
+        skippedTestCase: summary.skipped || 0,
+        userId: +req.user.id,
+      })
+    } else {
+      console.error("❌ No summary.json found");
     }
 
     const reportDir = path.join(

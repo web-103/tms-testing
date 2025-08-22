@@ -32,6 +32,7 @@ import DefectStatusModel from "./defectStatus";
 import DefectSeverityModel from "./defectSeverity";
 import PlaywrightScriptModel from "./playwrightScript";
 import PlaywrightScriptTestModel from "./playwrightScriptTest";
+import PlaywrightScriptTestHistoryModel from "./playwrightScriptTestsHistory";
 import WikiPageModel from "./wikipage";
 import NotificationModel from "./notification";
 import SubscriptionModel from "./subscription";
@@ -106,6 +107,7 @@ const DB: any = {
   JiraIntegration: jiraIntegration(sequelize),
   PlaywrightScript: PlaywrightScriptModel(sequelize),
   PlaywrightScriptTest: PlaywrightScriptTestModel(sequelize),
+  PlaywrightScriptTestHistory: PlaywrightScriptTestHistoryModel(sequelize),
   Subscription: SubscriptionModel(sequelize),
   PaymentLog: PaymentLogModel(sequelize),
   sequelize,
@@ -145,6 +147,16 @@ DB.DefectManagement.belongsTo(DB.TestCase, {
 DB.PlaywrightScript.belongsTo(DB.Projects, {
   as: "project_details",
   foreignKey: "projectId",
+});
+
+DB.PlaywrightScriptTestHistory.belongsTo(DB.Projects, {
+  as: "project_details",
+  foreignKey: "projectId",
+});
+
+DB.PlaywrightScriptTestHistory.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "created_user",
 });
 
 DB.Modules.belongsTo(DB.Projects, { as: "project", foreignKey: "projectId" });

@@ -17,6 +17,8 @@ export default defineConfig({
         outputFolder: "dist/playwright/playwright-report", // 👈 Custom report folder
       },
     ],
+    ["json", { outputFile: "dist/playwright/results.json" }],
+    ["./summary-reporter.js"],
   ],
   projects: [
     {

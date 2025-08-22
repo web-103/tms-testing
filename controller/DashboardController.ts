@@ -302,6 +302,13 @@ export const getDashboardProjectCounts = async (
           (latestRun.blockedTestCase ?? 0) +
           (latestRun.skippedTestCase ?? 0));
     }
+
+    const playwrightHistories = await models.PlaywrightScriptTestHistory.findAll({
+      where: { deletedAt: null, projectId: +projectId },
+      order: [["createdAt", "DESC"]],
+      limit: 1,
+    });
+
     return handleSuccess(
       res,
       "Dashboard fetched successfully",
@@ -340,6 +347,8 @@ export const getDashboardProjectCounts = async (
             notRunTestcase: notRun < 0 ? 0 : notRun,
           };
         }),
+
+        recentUITestRuns: playwrightHistories,
       },
       {},
       _statuscode.SUCCESS,
