@@ -145,7 +145,7 @@ export const createUser = async (
   res: Response<CreateUserResponseData | ErrorResponse>
 ) => {
   try {
-    const {
+    let {
       firstName,
       password,
       lastName,
@@ -154,8 +154,8 @@ export const createUser = async (
       phoneNumber,
       companyName,
       industry,
-      roleId,
       planId,
+      roleId,
     } = req.body;
 
     const clientId = req.user.id;
@@ -206,6 +206,18 @@ export const createUser = async (
     const isPlanExist = await models.Plan.findOne({
       where: { deletedAt: null, id: planId },
     });
+
+    if (userType === USERTYPES.CLIENT_ADMIN) {
+      const existingRole = await models.Roles.findOne({
+        where: {
+          slug: USERTYPES.CLIENT_ADMIN,
+          deletedAt: null,
+          createdBy: null,
+        },
+      });
+
+      roleId = existingRole.id;
+    }
 
     const newUser = await models.Users.create({
       firstName,
@@ -1447,7 +1459,7 @@ export const sendSignUpLink = async (
   res: Response<SendSignUpLinkResponse | ErrorResponse>
 ) => {
   try {
-    const { email, planType, userType, roleId, planId } = req.body;
+    let { email, planType, userType, roleId, planId } = req.body;
 
     const { exceeded } = await validateUserLimit(+req.user.id, req, res);
     if (exceeded) return;
@@ -1487,6 +1499,18 @@ export const sendSignUpLink = async (
       where: { deletedAt: null, id: planId },
     });
 
+    if (finalUserType === USERTYPES.CLIENT_ADMIN) {
+      const existingRole = await models.Roles.findOne({
+        where: {
+          slug: USERTYPES.CLIENT_ADMIN,
+          deletedAt: null,
+          createdBy: null,
+        },
+      });
+
+      roleId = existingRole.id;
+    }
+
     const result = await models.Users.create({
       firstName: CONSTANT.USER.USER_DEFAULT_NAME,
       lastName: CONSTANT.USER.USER_DEFAULT_NAME,
@@ -1494,7 +1518,7 @@ export const sendSignUpLink = async (
       password: "",
       companyName: CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       userType: finalUserType,
-      roleId: roleId ?? null,
+      roleId: roleId,
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
       clientId: req.user.id,
