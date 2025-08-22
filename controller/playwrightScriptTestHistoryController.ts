@@ -69,61 +69,113 @@ export const createPlaywrightScriptTestHistory = async (
 /**
  * Get All Histories (with pagination, search, sort)
  */
+
 export const getAllPlaywrightScriptTestHistories = async (
   req: Request,
   res: Response
 ) => {
   try {
-    const { page, size } = req.query;
+    const { page, size, projectId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
 
+    const rawSearch = (req.query as any).search;
+    const search: string | undefined =
+      typeof rawSearch === "string" && rawSearch.trim() !== ""
+        ? rawSearch.trim()
+        : undefined;
+
+    const whereCondition: any = { deletedAt: null };
+    if (projectId) {
+      whereCondition.projectId = projectId;
+    }
+
+    let matchedScriptIds: number[] | null = null;
+    if (search) {
+      const matchedScripts = await models.PlaywrightScript.findAll({
+        where: {
+          deletedAt: null,
+          ...(projectId ? { projectId } : {}),
+          title: { [Op.iLike]: `%${search}%` },
+        },
+        attributes: ["id"],
+        raw: true,
+      });
+
+      matchedScriptIds = matchedScripts.map((s: any) => Number(s.id));
+
+      if (matchedScriptIds.length === 0) {
+        return handleSuccess(
+          res,
+          "PLAYWRIGHT_SCRIPT_TEST_HISTORY_SUCCESS",
+          getPaginationData({ count: 0, rows: [] }, +page, limit),
+          {},
+          _statuscode.SUCCESS,
+          ""
+        );
+      }
+
+      whereCondition.playwrightScriptTestIds = {
+        [Op.overlap]: matchedScriptIds,
+      };
+    }
+
     const histories = await models.PlaywrightScriptTestHistory.findAndCountAll({
-      where: { deletedAt: null },
+      where: whereCondition,
       limit,
       offset,
       order: [["createdAt", "DESC"]],
+      include: [
+        {
+          model: models.Users,
+          as: "created_user",
+          attributes: ["id", "firstName", "lastName", "email"],
+        },
+      ],
     });
 
     let allScriptIds: number[] = [];
-    histories.rows.forEach((history: any) => {
-      if (Array.isArray(history.playwrightScriptTestIds)) {
-        allScriptIds = [...allScriptIds, ...history.playwrightScriptTestIds];
-      }
-    });
+    for (const h of histories.rows as any[]) {
+      const ids = Array.isArray(h.playwrightScriptTestIds)
+        ? h.playwrightScriptTestIds.map((x: any) => Number(x))
+        : [];
+      allScriptIds.push(...ids);
+    }
+    allScriptIds = Array.from(new Set(allScriptIds));
 
-    allScriptIds = [...new Set(allScriptIds)];
-    console.log("allScriptIds", allScriptIds);
+    const idsToFetch =
+      search && matchedScriptIds
+        ? allScriptIds.filter((id) => matchedScriptIds!.includes(id))
+        : allScriptIds;
 
-    const scripts: any[] = [];
-    for (const scriptId of allScriptIds) {
-      const script = await models.PlaywrightScript.findOne({
+    let scriptsById = new Map<number, any>();
+    if (idsToFetch.length) {
+      const scripts = await models.PlaywrightScript.findAll({
         where: {
-          id: scriptId,
+          id: { [Op.in]: idsToFetch },
           deletedAt: null,
         },
-        include: [
-          {
-            model: models.PlaywrightScriptTest,
-            as: "test_data",
-          },
-          // {
-          //   model: models.Users,
-          //   as: "created_user",
-          //   attributes: ["id", "firstName", "lastName", "email"],
-          // },
-        ],
+        attributes: ["id", "title", "filePath"],
       });
 
-      console.log("script", script);
-      if (script) {
-        scripts.push(script);
-      }
+      scriptsById = new Map(
+        scripts.map((s: any) => [Number(s.id), s.toJSON ? s.toJSON() : s])
+      );
     }
 
-    const historyWithScripts = histories.rows.map((history: any) => {
-      const relatedScripts = scripts.filter((s: any) =>
-        history.playwrightScriptTestIds.includes(s.id)
-      );
+    const rows = (histories.rows as any[]).map((history) => {
+      const ids = Array.isArray(history.playwrightScriptTestIds)
+        ? history.playwrightScriptTestIds.map((x: any) => Number(x))
+        : [];
+
+      const relevantIds =
+        search && matchedScriptIds
+          ? ids.filter((id) => matchedScriptIds!.includes(id))
+          : ids;
+
+      const relatedScripts = relevantIds
+        .map((id) => scriptsById.get(id))
+        .filter(Boolean);
+
       return {
         ...history.toJSON(),
         scripts: relatedScripts,
@@ -133,11 +185,7 @@ export const getAllPlaywrightScriptTestHistories = async (
     return handleSuccess(
       res,
       "PLAYWRIGHT_SCRIPT_TEST_HISTORY_SUCCESS",
-      getPaginationData(
-        { count: histories.count, rows: historyWithScripts },
-        +page,
-        limit
-      ),
+      getPaginationData({ count: histories.count, rows }, +page, limit),
       {},
       _statuscode.SUCCESS,
       ""
