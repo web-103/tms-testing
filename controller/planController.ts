@@ -290,6 +290,7 @@ const ACCESS_MODULES_SCHEMA = {
   Project: "unlimited",
   User: "unlimited",
   TestCases: "unlimited",
+  TestSuites: "unlimited",
   AI: {
     Requests: "unlimited",
     Edit: true,

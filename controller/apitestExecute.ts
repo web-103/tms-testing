@@ -44,6 +44,78 @@ import { _upload } from "../utils/fileUpload";
 import { commonProjectQuery } from "../services/commonQueryServices";
 import { ErrorResponse } from "types/projects";
 
+export const validateTestRunnerLimit = async (
+  clientId: number,
+  req: any,
+  res: Response
+) => {
+  if (req.user.userType === USERTYPES.SUPER_ADMIN) {
+    return { exceeded: false };
+  }
+
+  let userIds: number[] = [clientId];
+
+  const allUsers = await models.Users.findAll({
+    where: {
+      clientId: clientId.toString(),
+      deletedAt: null,
+    },
+    attributes: ["id"],
+  });
+
+  const allUserIds = allUsers.map((u) => u.id);
+  userIds = [...userIds, ...allUserIds];
+
+  const loggedInUser = await models.Users.findByPk(clientId, {
+    include: [
+      {
+        model: models.UserPlans,
+        as: "userPlans",
+        required: false,
+        where: { deletedAt: null },
+        include: [
+          {
+            model: models.Plan,
+            as: "plan",
+            required: false,
+            where: { deletedAt: null },
+          },
+        ],
+      },
+    ],
+  });
+
+  if (!loggedInUser?.userPlans?.length) {
+    return { exceeded: false };
+  }
+
+  const userPlan = loggedInUser.userPlans[0];
+
+  const accessModules = userPlan.plan?.accessModules ?? {};
+  const testRunnerLimit = accessModules?.TestSuites ?? 0;
+
+  const checkTestRunnerCount = await models.TestRunner.count({
+    where: {
+      deletedAt: null,
+      createdBy: { [Op.in]: userIds },
+    },
+  });
+
+  if (checkTestRunnerCount >= testRunnerLimit && testRunnerLimit !== "unlimited") {
+    handleError(
+      res,
+      `According to your current plan, you can add a maximum of ${testRunnerLimit} test suites. Please upgrade your plan to add more test runners.`,
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "Create Test Case"
+    );
+    return { exceeded: true };
+  }
+
+  return { exceeded: false };
+};
+
 export const createTestRunner = async (
   req: Request<{}, {}, TestRunnerRequest>,
   res: Response<CreateTestRunnerResponse | ErrorResponse>
@@ -51,6 +123,22 @@ export const createTestRunner = async (
   try {
     const { name, projectId, testCaseIds, jiraTickets } = req.body;
     const userId = req.user.id;
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      const { exceeded } = await validateTestRunnerLimit(+userId, req, res);
+      if (exceeded) return;
+    } else if (
+      req.user.userType === USERTYPES.QA ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
+      const loggedInUser = await models.Users.findByPk(+userId, {});
+      const { exceeded } = await validateTestRunnerLimit(
+        +loggedInUser.clientId,
+        req,
+        res
+      );
+      if (exceeded) return;
+    }
 
     // Check if project exists
     const project = await models.Projects.findOne({
@@ -965,6 +1053,8 @@ export const createTestRunnerResult = async (
       },
     };
 
+    let jiraError: string | null = null;
+
     try {
       await axios.get(
         `${jiraConfig.jiraBaseUrl}/rest/api/3/project/${jiraConfig.jiraProjectId}`,
@@ -972,109 +1062,134 @@ export const createTestRunnerResult = async (
       );
     } catch (err: any) {
       if (err.response?.status === 404) {
-        return handleError(
-          res,
-          "Linked Jira project does not exist. Either unlink or relink and then execute.",
-          req.body,
-          {},
-          _statuscode.NOT_FOUND,
-          "Jira Project Missing"
-        );
+        console.error("Linked Jira project missing:", err);
+        jiraError = "Linked Jira project does not exist.";
+      } else {
+        console.error("Error verifying Jira project:", err);
+        jiraError = "Failed to verify Jira project before sending results.";
       }
-      console.error("Error verifying Jira project:", err);
+    }
+
+    try {
+      const notRunTestcase = total - (pass + fail + blocked + skipped);
+
+      const result = await models.TestRunnerResult.create({
+        createdBy: userId,
+        testRunnerId,
+        projectId: testRunner.projectId,
+        totalTestCase: total,
+        passTestCase: pass,
+        failedTestCase: fail,
+        blockedTestCase: blocked,
+        skippedTestCase: skipped,
+        notRunTestcase,
+        createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+        updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
+      });
+
+      const count = await models.TestRunnerResult.count({
+        where: { projectId: testRunner.projectId, deletedAt: null },
+      });
+
+      const clientIdentify = await createUniqueIdentifier(
+        "test_runner_execute",
+        count
+      );
+      result.uniqueIdentifier = clientIdentify;
+      await result.save();
+
+      await models.TestRunnerTestCaseHistory.update(
+        { isSave: true },
+        { where: { testRunnerId } }
+      );
+
+      if (projectDetails.jiraIntegration) {
+        try {
+          const jiraConfig = await models.JiraIntegration.findOne({
+            where: { projectId: testRunner.projectId, deletedAt: null },
+          });
+
+          const decryptedToken = decrypt(jiraConfig.jiraApiToken).data;
+
+          const authHeader = {
+            headers: {
+              Authorization:
+                "Basic " +
+                Buffer.from(
+                  `${jiraConfig.jiraEmail}:${decryptedToken}`
+                ).toString("base64"),
+              "Content-Type": "application/json",
+            },
+          };
+
+          await axios.get(
+            `${jiraConfig.jiraBaseUrl}/rest/api/3/project/${jiraConfig.jiraProjectId}`,
+            authHeader
+          );
+
+          const linkedTickets = testRunner.jiraTickets ?? [];
+          const pdfBuffer = await generateTestRunnerPdf(
+            projectDetails.name,
+            result,
+            testRunner.name,
+            req.user.email,
+            timeZone ?? "UTC"
+          );
+
+          for (const ticket of linkedTickets) {
+            try {
+              const attachmentUrl = await uploadPdfToJira(
+                jiraConfig.jiraBaseUrl,
+                ticket,
+                pdfBuffer,
+                authHeader
+              );
+
+              const body = buildJiraRichBody(
+                projectDetails.name,
+                result,
+                testRunner.name,
+                attachmentUrl,
+                req.user.email
+              );
+
+              await axios.post(
+                `${jiraConfig.jiraBaseUrl}/rest/api/${CONSTANT.JIRA.JIRA_REST_API_VERSION}/issue/${ticket}/comment`,
+                { body },
+                authHeader
+              );
+            } catch (err) {
+              console.error("Error uploading PDF or commenting in Jira:", err);
+              jiraError = "Jira upload/comment failed.";
+            }
+          }
+        } catch (err) {
+          console.error("Error in Jira integration:", err);
+          jiraError = "Jira integration failed.";
+        }
+      }
+
+      return handleSuccess(
+        res,
+        jiraError
+          ? "Test run executed, but Jira integration failed."
+          : "Test run executed and results have been saved.",
+        result,
+        {},
+        _statuscode.CREATED,
+        "Create TestRunnerResult"
+      );
+    } catch (err: any) {
+      console.error("Error creating test runner result:", err);
       return handleError(
         res,
-        "Failed to verify Jira project before sending results.",
+        `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
         req.body,
         {},
         _statuscode.ERROR,
-        "Jira Project Verification Error"
+        "Create TestRunnerResult"
       );
     }
-
-    const notRunTestcase = total - (pass + fail + blocked + skipped);
-    // Create test_runner_result entry
-    const result = await models.TestRunnerResult.create({
-      createdBy: userId,
-      testRunnerId,
-      projectId: testRunner.projectId,
-      totalTestCase: total,
-      passTestCase: pass,
-      failedTestCase: fail,
-      blockedTestCase: blocked,
-      skippedTestCase: skipped,
-      notRunTestcase: notRunTestcase,
-      createdAt: Sequelize.literal("CURRENT_TIMESTAMP"),
-      updatedAt: Sequelize.literal("CURRENT_TIMESTAMP"),
-    });
-
-    const count = await models.TestRunnerResult.count({
-      where: {
-        projectId: testRunner.projectId,
-        deletedAt: null,
-      },
-    });
-
-    const clientIdentify = await createUniqueIdentifier(
-      "test_runner_execute",
-      count
-    );
-    result.uniqueIdentifier = clientIdentify;
-    await result.save();
-
-    const linkedTickets = testRunner.jiraTickets ?? [];
-
-    const pdfBuffer = await generateTestRunnerPdf(
-      projectDetails.name,
-      result,
-      testRunner.name,
-      req.user.email,
-      timeZone ?? "UTC"
-    );
-
-    for (const ticket of linkedTickets) {
-      try {
-        const attachmentUrl = await uploadPdfToJira(
-          jiraConfig.jiraBaseUrl,
-          ticket,
-          pdfBuffer,
-          authHeader
-        );
-
-        result.notRunTestCase = notRunTestcase;
-        const body = buildJiraRichBody(
-          projectDetails.name,
-          result,
-          testRunner.name,
-          attachmentUrl,
-          req.user.email
-        );
-
-        await axios.post(
-          `${jiraConfig.jiraBaseUrl}/rest/api/${CONSTANT.JIRA.JIRA_REST_API_VERSION}/issue/${ticket}/comment`,
-          { body },
-          authHeader
-        );
-      } catch (err) {
-        console.error("Error uploading PDF to Jira or posting comment:", err);
-        return handleError(
-          res,
-          `${CONSTANT.INTERNAL_SERVER_ERROR} - Create TestRunnerResult`,
-          req.body,
-          {},
-          _statuscode.ERROR,
-          "Create TestRunnerResult"
-        );
-      }
-    }
-    return handleSuccess(
-      res,
-      "Test run executed and results have been saved.",
-      result,
-      {},
-      _statuscode.CREATED,
-      "Create TestRunnerResult"
-    );
   } catch (err: any) {
     console.error("Error creating test runner result:", err);
     return handleError(
