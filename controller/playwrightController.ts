@@ -119,7 +119,7 @@ export const validateAddScriptLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const scriptLimit = accessModules?.UiAutomation.script ?? 0;
 
   const checkScriptCount = await models.PlaywrightScript.count({
@@ -287,7 +287,7 @@ export const getPlaywrightCreationHistory = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 

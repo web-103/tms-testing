@@ -91,7 +91,7 @@ export const validateTestRunnerLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const testRunnerLimit = accessModules?.TestSuites ?? 0;
 
   const checkTestRunnerCount = await models.TestRunner.count({

@@ -449,8 +449,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
     }
 
     const userPlan = loggedInUser.userPlans[0];
-
-    const accessModules = userPlan.plan?.accessModules ?? {};
+    const accessModules = userPlan.accessModules ?? {};
 
     handleSuccess(
       res,

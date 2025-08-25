@@ -85,7 +85,7 @@ export const validateAddDefectLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const defectLimit = accessModules?.Defect ?? 0;
 
   const checkDefectCount = await models.DefectManagement.count({

@@ -74,7 +74,7 @@ export const validateCollectionLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const collectionLimit = accessModules?.APIRunner?.Collection ?? 0;
 
   const checkCollectionCount = await models.Collections.count({
@@ -406,7 +406,7 @@ export const getCollectionsByProjectId = async (
         {
           model: models.ApiRequest, // Replace with your actual model name
           where: { deletedAt: null, isSave: true }, // Optional: filter related records
-          required: false,            // LEFT JOIN (true for INNER JOIN)
+          required: false, // LEFT JOIN (true for INNER JOIN)
         },
       ],
       order: [["name", "ASC"]],

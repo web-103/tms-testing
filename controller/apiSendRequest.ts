@@ -70,7 +70,7 @@ export const validateAddRequestLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const httpRequestLimit = accessModules?.APIRunner?.HttpRequest ?? 0;
 
   const checkHttpRequestCount = await models.ApiRequest.count({
@@ -78,6 +78,7 @@ export const validateAddRequestLimit = async (
       deletedAt: null,
       createdBy: { [Op.in]: userIds },
       collectionId,
+      isSave: true,
     },
   });
 
