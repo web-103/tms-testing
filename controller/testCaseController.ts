@@ -116,7 +116,7 @@ export const validateTestCaseLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const testCaseLimit = accessModules?.TestCases ?? 0;
 
   const checkTestCaseCount = await models.TestCase.count({

@@ -108,7 +108,7 @@ export const validateUserLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const userLimit = accessModules?.User ?? 0;
 
   const checkUserCount = await models.Users.findAndCountAll({

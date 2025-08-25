@@ -265,7 +265,7 @@ export const validateAIRequestLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const testCaseLimit = accessModules?.AI.Requests ?? 0;
 
   const checkTestCaseCount = await models.TestCase.count({
