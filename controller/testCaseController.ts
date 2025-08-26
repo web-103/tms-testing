@@ -72,7 +72,8 @@ export const handleTestCaseAttachments = async (
 export const validateTestCaseLimit = async (
   clientId: number,
   req: any,
-  res: Response
+  res: Response,
+  newTestCaseCount?: number
 ) => {
   if (req.user.userType === USERTYPES.SUPER_ADMIN) {
     return { exceeded: false };
@@ -119,17 +120,22 @@ export const validateTestCaseLimit = async (
   const accessModules = userPlan.accessModules ?? {};
   const testCaseLimit = accessModules?.TestCases ?? 0;
 
-  const checkTestCaseCount = await models.TestCase.count({
+  let checkTestCaseCount = await models.TestCase.count({
     where: {
       deletedAt: null,
       createdBy: { [Op.in]: userIds },
     },
   });
 
+  if (newTestCaseCount) {
+    checkTestCaseCount += newTestCaseCount;
+  }
+
   if (checkTestCaseCount >= testCaseLimit && testCaseLimit !== "unlimited") {
     handleError(
       res,
-      `According to your current plan, you can add a maximum of ${testCaseLimit} test cases. Please upgrade your plan to add more test cases.`,
+      `According to your current plan, you can add a maximum of ${testCaseLimit} test cases. ` +
+        `You already have ${checkTestCaseCount}, and importing ${newTestCaseCount} more will exceed your limit.`,
       req.body,
       {},
       _statuscode.BAD_REQUEST,
@@ -490,9 +496,7 @@ export const listTestCasesWithProjectId = async (
 
     if (search && search.trim() !== "") {
       Object.assign(whereCondition, {
-        [Op.or]: [
-          { testCaseIdentifier: { [Op.iLike]: `%${search}%` } },
-        ],
+        [Op.or]: [{ testCaseIdentifier: { [Op.iLike]: `%${search}%` } }],
       });
     }
 

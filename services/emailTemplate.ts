@@ -209,7 +209,7 @@ export const mails = {
                 </p>
                 <p style="font-size: 13pt; line-height: 1.6; margin: 0 0 16px;">
                   If you have any questions or need help, please reach out to our support team at
-                  <a href="mailto:support@tms.com" style="color: #0078d4; font-weight: 500; text-decoration: underline;">support@tms.com</a>.
+                  <a href="mailto:support@tmsone.app" style="color: #0078d4; font-weight: 500; text-decoration: underline;">support@tmsone.app</a>.
                 </p>
                 <p style="font-size: 13pt; line-height: 1.6; margin: 0;">
                   We're excited to have you on board!

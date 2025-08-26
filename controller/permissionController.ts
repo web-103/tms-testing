@@ -15,8 +15,9 @@ import {
   createSearchCondition,
   SortOrder,
 } from "../utils/helper";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
+import { Op } from "sequelize";
 
 export const createPermission = async (
   req: Request<{}, {}, CreatePermissionRequest>,
@@ -294,10 +295,60 @@ export const deletePermission = async (
 
 export const getAllPermissions = async (req: Request, res: Response) => {
   try {
+    let whereCondition: any = {
+      deletedAt: null,
+    };
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+      whereCondition = {
+        ...whereCondition,
+        mainModule: { [Op.notIn]: ["Plans"] },
+      };
+
+      const loggedInUser = await models.Users.findByPk(+req.user.id, {
+        include: [
+          {
+            model: models.UserPlans,
+            as: "userPlans",
+            required: false,
+            where: { deletedAt: null },
+            include: [
+              {
+                model: models.Plan,
+                as: "plan",
+                required: false,
+                where: { deletedAt: null },
+              },
+            ],
+          },
+        ],
+      });
+
+      if (!loggedInUser?.userPlans?.length) {
+        return { exceeded: false };
+      }
+
+      const userPlan = loggedInUser.userPlans[0];
+
+      const accessModules = userPlan.accessModules ?? {};
+
+      if (!accessModules.Integrations.UiAutomation) {
+        whereCondition = {
+          ...whereCondition,
+          mainModule: { [Op.notIn]: ["Plans", "TestScript", "UIExecution"] },
+        };
+      }
+
+      if (!accessModules.Wiki) {
+        whereCondition = {
+          ...whereCondition,
+          mainModule: { [Op.notIn]: ["Plans", "TestScript", "Wiki"] },
+        };
+      }
+    }
+
     const allPermissions = await models.Permissions.findAll({
-      where: {
-        deletedAt: null,
-      },
+      where: whereCondition,
     });
 
     const results = _.groupBy(allPermissions, "mainModule");
