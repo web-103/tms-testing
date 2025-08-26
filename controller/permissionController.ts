@@ -296,15 +296,12 @@ export const deletePermission = async (
 
 export const getAllPermissions = async (req: Request, res: Response) => {
   try {
-     let whereCondition: WhereOptions<PermissionAttributes> = {
+    let whereCondition: WhereOptions<PermissionAttributes> = {
       deletedAt: null,
     };
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      whereCondition = {
-        ...whereCondition,
-        mainModule: { [Op.notIn]: ["Plans"] },
-      };
+      const excludedModules: string[] = ["Plans"];
 
       const loggedInUser = await models.Users.findByPk(+req.user.id, {
         include: [
@@ -330,22 +327,20 @@ export const getAllPermissions = async (req: Request, res: Response) => {
       }
 
       const userPlan = loggedInUser.userPlans[0];
-
       const accessModules = userPlan.accessModules ?? {};
 
-      if (!accessModules.Integrations.UiAutomation) {
-        whereCondition = {
-          ...whereCondition,
-          mainModule: { [Op.notIn]: ["Plans", "TestScript", "UIExecution"] },
-        };
+      if (!accessModules.Integrations?.UiAutomation) {
+        excludedModules.push("TestScript", "UIExecution");
       }
 
       if (!accessModules.Wiki) {
-        whereCondition = {
-          ...whereCondition,
-          mainModule: { [Op.notIn]: ["Plans", "TestScript", "Wiki"] },
-        };
+        excludedModules.push("Wiki");
       }
+
+      whereCondition = {
+        ...whereCondition,
+        mainModule: { [Op.notIn]: excludedModules },
+      };
     }
 
     const allPermissions = await models.Permissions.findAll({

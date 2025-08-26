@@ -280,7 +280,7 @@ export const validateAIRequestLimit = async (
     testCaseLimit !== "unlimited" &&
     checkTestCaseCount + scenarioCount > testCaseLimit
   ) {
-    return handleError(
+     handleError(
       res,
       `According to your current plan, you can add a maximum of ${testCaseLimit} test cases. You already have ${checkTestCaseCount}. The generated ${scenarioCount} scenarios would exceed your limit.`,
       req.body,
@@ -288,6 +288,8 @@ export const validateAIRequestLimit = async (
       _statuscode.BAD_REQUEST,
       "Generate Test Case"
     );
+
+    return { exceeded: true };
   }
 
   return { exceeded: false };
