@@ -1000,6 +1000,7 @@ export const getAllUsers = async (
         "userType",
         "isActive",
         "createdAt",
+        "clientId"
       ],
       include: [
         {
@@ -1034,6 +1035,7 @@ export const getAllUsers = async (
           "userType",
           "isActive",
           "createdAt",
+          "clientId"
         ],
       });
 

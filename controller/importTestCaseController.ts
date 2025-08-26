@@ -1,11 +1,14 @@
 import { NextFunction, Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import fs from "fs";
 import { importQueue } from "../services/importQueueService";
 import path from "path";
 import { UploadedFile } from "express-fileupload";
+import { validateTestCaseLimit } from "./testCaseController";
+import models from "../models/index";
+import { parse } from "csv-parse/sync";
 
 /**
  * Handler to import test cases from uploaded CSV using express-fileupload
@@ -63,6 +66,38 @@ export const importTestCasesFromCSV = [
       const uniqueName = `upload-${Date.now()}${path.extname(file.name)}`;
       const destPath = path.join(uploadDir, uniqueName);
       fs.renameSync(file.tempFilePath, destPath);
+
+      const fileContent = fs.readFileSync(destPath);
+      const records = parse(fileContent, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+      });
+
+      const newTestCaseCount = records.length;
+      const clientId = req.user.id;
+
+      if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+        const { exceeded } = await validateTestCaseLimit(
+          +clientId,
+          req,
+          res,
+          newTestCaseCount
+        );
+        if (exceeded) return;
+      } else if (
+        req.user.userType === USERTYPES.QA ||
+        req.user.userType === USERTYPES.ADMIN
+      ) {
+        const loggedInUser = await models.Users.findByPk(+clientId);
+        const { exceeded } = await validateTestCaseLimit(
+          +loggedInUser.clientId,
+          req,
+          res,
+          newTestCaseCount
+        );
+        if (exceeded) return;
+      }
 
       const jobId = await importQueue.addJob(
         destPath,

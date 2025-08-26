@@ -392,7 +392,7 @@ export const deletePlaywrightScriptTestHistory = async (
 
     return handleSuccess(
       res,
-      "PLAYWRIGHT_HISTORY_DELETED",
+      "UI execution history has been deleted successfully.",
       {},
       {},
       _statuscode.SUCCESS,
