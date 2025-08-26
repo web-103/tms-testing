@@ -55,7 +55,7 @@ class ImportQueue {
     const newJob: ImportJob = {
       id: jobId,
       filePath,
-      userId: user.id,
+      userId: user,
       originalFileName,
       status: "pending",
       progress: 0,

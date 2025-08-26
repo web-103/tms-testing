@@ -415,3 +415,8 @@ export const PLANTYPE = {
 };
 
 export const USER_FREE_PLAN_DAYS = 5;
+
+export const SIGN_IN_TYPE = {
+  MANUAL: "manual",
+  BY_INVITE: "by_invite",
+};

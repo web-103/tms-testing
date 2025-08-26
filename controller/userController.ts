@@ -21,6 +21,7 @@ import {
   PLANTYPE,
   restrictedModulesByRole,
   rolesToCreate,
+  SIGN_IN_TYPE,
   SOCKET_NAMESPACE,
   USER_FREE_PLAN_DAYS,
   USERTYPES,
@@ -69,6 +70,7 @@ import {
   UserModel,
 } from "../interfaces/users";
 import { ErrorResponse } from "types/auth";
+import { sign } from "crypto";
 
 export const validateUserLimit = async (
   clientId: number,
@@ -235,6 +237,7 @@ export const createUser = async (
       verificationTokenExpiry: tokenExpiry,
       companyName: companyName ?? CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       industry,
+      signInType: SIGN_IN_TYPE.MANUAL,
       // planType,
     });
 
@@ -1000,7 +1003,7 @@ export const getAllUsers = async (
         "userType",
         "isActive",
         "createdAt",
-        "clientId"
+        "clientId",
       ],
       include: [
         {
@@ -1035,7 +1038,7 @@ export const getAllUsers = async (
           "userType",
           "isActive",
           "createdAt",
-          "clientId"
+          "clientId",
         ],
       });
 
@@ -1529,6 +1532,7 @@ export const sendSignUpLink = async (
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
       clientId: req.user.id,
+      signInType: SIGN_IN_TYPE.BY_INVITE,
     });
 
     if (result.userType === USERTYPES.CLIENT_ADMIN) {
@@ -1837,7 +1841,11 @@ export const resendVerificationLink = async (
       );
     }
 
-    if (user.userType === USERTYPES.QA) {
+    if (
+      user.userType === USERTYPES.QA ||
+      (user.userType === USERTYPES.CLIENT_ADMIN &&
+        user.signInType === SIGN_IN_TYPE.MANUAL)
+    ) {
       confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
       const randomPassword = generatePassword();
 
@@ -1860,9 +1868,7 @@ export const resendVerificationLink = async (
           where: { id: user.id },
         }
       );
-    }
-
-    if (user.userType === USERTYPES.CLIENT_ADMIN) {
+    } else if (user.userType === USERTYPES.CLIENT_ADMIN) {
       const userEmail = await sendVerificationEmail(user);
       confirmEmailToken = userEmail.confirmEmailToken;
       tokenExpiry = userEmail.verificationTokenExpiryHours;
