@@ -17,7 +17,8 @@ import {
 } from "../utils/helper";
 import { CONSTANT, USERTYPES } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { Op } from "sequelize";
+import { Op, WhereOptions } from "sequelize";
+import { PermissionAttributes } from "interfaces/permission";
 
 export const createPermission = async (
   req: Request<{}, {}, CreatePermissionRequest>,
@@ -295,7 +296,7 @@ export const deletePermission = async (
 
 export const getAllPermissions = async (req: Request, res: Response) => {
   try {
-    let whereCondition: any = {
+     let whereCondition: WhereOptions<PermissionAttributes> = {
       deletedAt: null,
     };
 
