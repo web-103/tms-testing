@@ -724,6 +724,7 @@ export const getUser = async (
           required: false,
           where: {
             deletedAt: null,
+            planStatus: "active",
           },
           include: [
             {
@@ -740,6 +741,10 @@ export const getUser = async (
           model: models.Subscription,
           as: "userSubscription",
           required: false,
+          where: {
+            deletedAt: null,
+            status: "active",
+          },
           separate: true,
           limit: 1,
           order: [["id", "DESC"]],

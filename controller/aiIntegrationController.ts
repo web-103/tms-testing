@@ -246,7 +246,7 @@ export const validateAIRequestLimit = async (
         model: models.UserPlans,
         as: "userPlans",
         required: false,
-        where: { deletedAt: null },
+        where: { deletedAt: null, planStatus: "active" },
         include: [
           {
             model: models.Plan,
@@ -280,7 +280,7 @@ export const validateAIRequestLimit = async (
     testCaseLimit !== "unlimited" &&
     checkTestCaseCount + scenarioCount > testCaseLimit
   ) {
-     handleError(
+    handleError(
       res,
       `According to your current plan, you can add a maximum of ${testCaseLimit} test cases. You already have ${checkTestCaseCount}. The generated ${scenarioCount} scenarios would exceed your limit.`,
       req.body,
