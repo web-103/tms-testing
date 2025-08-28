@@ -631,55 +631,49 @@ export const queuerunPlaywright = async (data: any) => {
   let projectId = 0;
   const { testFolderdir, fileArgs, testFolder, historyIds, userId, email } = data;
   console.log("🚀 ~ queuerunPlaywright ~ data:", data)
+  console.log(testFolderdir, "testFolderdir==>");
+  await execAsync("npm install", { cwd: testFolderdir });
+  const testCommand = `npx playwright test ${fileArgs}`;
+  console.log("▶️ Running:", testCommand);
+
   try {
-    console.log(testFolderdir, "testFolderdir==>");
-    await execAsync("npm install", { cwd: testFolderdir });
-    const testCommand = `npx playwright test ${fileArgs}`;
-    console.log("▶️ Running:", testCommand);
-
-    try {
-      console.log(testFolder, "testFolder==>");
-      const { stdout } = await execAsync(testCommand, { cwd: testFolder });
-      console.log("✅ Test output:\n", stdout);
-    } catch (err) {
-      console.error("❌ Test run error:", err);
-    }
-
-    // reports
-    const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
-    const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
-    const zipPath = path.join(testFolder, "report.zip");
-
-    await zipPlaywrightReport(reportDir, zipPath);
-    const s3Path = await uploadZip(zipPath);
-
-    if (fs.existsSync(summaryPath)) {
-      const summary = JSON.parse(fs.readFileSync(summaryPath, "utf-8"));
-      await createPlaywrightScriptTestHistory({
-        playwrightScriptTestIds: historyIds,
-        projectId,
-        totalTestCase: summary.total || 0,
-        passTestCase: summary.passed || 0,
-        failedTestCase: summary.failed || 0,
-        skippedTestCase: summary.skipped || 0,
-        userId,
-        email,
-        s3FilePath: s3Path,
-      });
-    }
-
-    const newUser = await models.Users.findOne({
-      where: { email, deletedAt: null },
-    });
-
-    await sendUIAutomationTestResult(
-      newUser,
-      `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`,
-      zipPath
-    );
+    console.log(testFolder, "testFolder==>");
+    const { stdout } = await execAsync(testCommand, { cwd: testFolder });
+    console.log("✅ Test output:\n", stdout);
   } catch (err) {
-    console.error("Error processing playwright job:", err);
+    console.error("❌ Test run error:", err);
   }
 
+  // reports
+  const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
+  const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
+  const zipPath = path.join(testFolder, "report.zip");
 
+  await zipPlaywrightReport(reportDir, zipPath);
+  const s3Path = await uploadZip(zipPath);
+
+  if (fs.existsSync(summaryPath)) {
+    const summary = JSON.parse(fs.readFileSync(summaryPath, "utf-8"));
+    await createPlaywrightScriptTestHistory({
+      playwrightScriptTestIds: historyIds,
+      projectId,
+      totalTestCase: summary.total || 0,
+      passTestCase: summary.passed || 0,
+      failedTestCase: summary.failed || 0,
+      skippedTestCase: summary.skipped || 0,
+      userId,
+      email,
+      s3FilePath: s3Path,
+    });
+  }
+
+  const newUser = await models.Users.findOne({
+    where: { email, deletedAt: null },
+  });
+
+  await sendUIAutomationTestResult(
+    newUser,
+    `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`,
+    zipPath
+  );
 };
