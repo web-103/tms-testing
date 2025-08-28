@@ -302,7 +302,7 @@ export const getPlaywrightCreationHistory = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -630,12 +630,15 @@ export const runPlaywright = async (req: Request, res: Response) => {
 export const queuerunPlaywright = async (data: any) => {
   let projectId = 0;
   const { testFolderdir, fileArgs, testFolder, historyIds, userId, email } = data;
+  console.log("🚀 ~ queuerunPlaywright ~ data:", data)
   try {
+    console.log(testFolderdir, "testFolderdir==>");
     await execAsync("npm install", { cwd: testFolderdir });
     const testCommand = `npx playwright test ${fileArgs}`;
     console.log("▶️ Running:", testCommand);
 
     try {
+      console.log(testFolder, "testFolder==>");
       const { stdout } = await execAsync(testCommand, { cwd: testFolder });
       console.log("✅ Test output:\n", stdout);
     } catch (err) {
