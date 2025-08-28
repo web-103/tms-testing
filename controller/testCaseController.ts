@@ -4,6 +4,7 @@ import {
   _getError,
   _statuscode,
   createSearchCondition,
+  isAccessibleRoute,
   SortOrder,
 } from "../utils/helper";
 
@@ -539,6 +540,20 @@ export const viewTestCase = async (
 ) => {
   try {
     const { id } = req.params;
+    const projectId = req.query.projectId;
+
+    const isAccess = await isAccessibleRoute(req.user, +projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
+    }
 
     let commonQuery;
 

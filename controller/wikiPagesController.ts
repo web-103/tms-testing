@@ -5,6 +5,7 @@ import {
   _getError,
   _statuscode,
   createSearchCondition,
+  isAccessibleRoute,
   SortOrder,
 } from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -66,6 +67,19 @@ export const listAllWikiPages = async (
   try {
     const { page, size, search, sortby, sortorder, projectId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
+
+    const isAccess = await isAccessibleRoute(req.user, +projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
+    }
 
     let whereCondition: any = { deletedAt: null };
 

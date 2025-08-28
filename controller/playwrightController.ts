@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { AUTH, USERTYPES } from "../utils/constant";
-import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
+import { _statuscode, createSearchCondition, isAccessibleRoute, SortOrder } from "../utils/helper";
 import { exec, execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -270,6 +270,19 @@ export const getPlaywrightCreationHistory = async (
         ...whereCondition,
         projectId: atob(projectId as any),
       };
+    }
+
+    const isAccess = await isAccessibleRoute(req.user, atob(projectId as any));
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
     }
 
     if (typeof search === "string" && search.trim() !== "") {

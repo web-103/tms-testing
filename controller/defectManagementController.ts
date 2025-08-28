@@ -6,6 +6,7 @@ import {
   _statuscode,
   createSearchCondition,
   generateOrderBy,
+  isAccessibleRoute,
   SortOrder,
 } from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -590,6 +591,19 @@ export const getDashboardDetails = async (
     }
 
     const { projectId } = req.params;
+
+    const isAccess = await isAccessibleRoute(req.user, projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
+    }
 
     const baseWhere = {
       deletedAt: null,

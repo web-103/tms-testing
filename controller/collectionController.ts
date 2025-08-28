@@ -24,7 +24,7 @@ import {
   GetAllCollectionEnvironmentsResponse,
   GetSingleCollectionEnvironmentResponse,
 } from "./../interfaces/collectionEnvironment";
-import { createSearchCondition } from "../utils/helper";
+import { createSearchCondition, isAccessibleRoute } from "../utils/helper";
 import { ErrorResponse } from "types/auth";
 
 export const validateCollectionLimit = async (
@@ -384,6 +384,19 @@ export const getCollectionsByProjectId = async (
         {},
         _statuscode.BAD_REQUEST,
         "Project ID is required"
+      );
+    }
+
+    const isAccess = await isAccessibleRoute(req.user, projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
       );
     }
 
