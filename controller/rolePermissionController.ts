@@ -467,7 +467,11 @@ export const getRolePermission = async (req: Request, res: Response) => {
         },
       };
       for (const p of permissions) {
-        if (["TestScript", "UIExecution"].includes(p.mainModule)) {
+        if (
+          ["UI Automation", "UI Execution", "UI Execution History"].includes(
+            p.mainModule
+          )
+        ) {
           accessModules.Integrations.UiAutomation = true;
         }
 

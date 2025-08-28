@@ -19,6 +19,7 @@ import {
 import {
   createSearchCondition,
   generateOrderBy,
+  isAccessibleRoute,
   SortOrder,
 } from "../utils/helper";
 import {
@@ -313,6 +314,20 @@ export const listModuleDropdown = async (
       projectId?: number;
       moduleIdentifier?: string | { [key: symbol]: string };
     } = { deletedAt: null };
+
+       const isAccess = await isAccessibleRoute(req.user, req.query.projectId);
+    
+        if (!isAccess) {
+          return handleError(
+            res,
+            "User does not have access to this project",
+            req.body,
+            {},
+            _statuscode.FORBIDDEN,
+            "Get Dashboard Project Counts"
+          );
+        }
+    
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [

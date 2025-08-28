@@ -42,6 +42,7 @@ export const _statuscode: Record<string, number> = {
   NO_CONTENT: 204,
   NOT_FOUND: 404,
   TOO_MANY_REQUESTS: 429,
+  FORBIDDEN: 403,
 };
 
 export const _getError = (error: any): string => {
@@ -348,7 +349,8 @@ export const buildJiraRichBody = (
     },
     {
       type: "paragraph",
-      content: [{ text: `⏸️ Not Run: ${result.notRunTestCase ?? 0}`, type: "text" }
+      content: [
+        { text: `⏸️ Not Run: ${result.notRunTestCase ?? 0}`, type: "text" },
       ],
     },
     {
@@ -378,12 +380,15 @@ export const validateJiraCredentials = async (
   const auth = Buffer.from(`${jiraEmail}:${jiraApiToken}`).toString("base64");
 
   try {
-    const response = await axios.get(`${jiraBaseUrl}/rest/api/${CONSTANT.JIRA.JIRA_REST_API_VERSION}/myself`, {
-      headers: {
-        Authorization: `Basic ${auth}`,
-        Accept: "application/json",
-      },
-    });
+    const response = await axios.get(
+      `${jiraBaseUrl}/rest/api/${CONSTANT.JIRA.JIRA_REST_API_VERSION}/myself`,
+      {
+        headers: {
+          Authorization: `Basic ${auth}`,
+          Accept: "application/json",
+        },
+      }
+    );
     return { success: true, data: response.data };
   } catch (error: any) {
     return { success: false, error };
@@ -418,13 +423,13 @@ export const generateTestRunnerPdf = async (
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       margin: 50,
-      size: 'A4',
+      size: "A4",
       info: {
         Title: `${projectName} - Test Execution Report`,
         Author: email,
-        Subject: 'Test Runner Report',
-        Creator: 'Test Management System'
-      }
+        Subject: "Test Runner Report",
+        Creator: "Test Management System",
+      },
     });
     const buffers: Buffer[] = [];
 
@@ -434,71 +439,79 @@ export const generateTestRunnerPdf = async (
       reject(err instanceof Error ? err : new Error(String(err)));
     });
 
-    const addColoredRect = (x: number, y: number, width: number, height: number, color: string) => {
+    const addColoredRect = (
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      color: string
+    ) => {
       doc.rect(x, y, width, height).fill(color);
     };
 
-
-    addColoredRect(0, 0, doc.page.width, 80, '#0052CC');
-    doc.fillColor('white')
+    addColoredRect(0, 0, doc.page.width, 80, "#0052CC");
+    doc
+      .fillColor("white")
       .fontSize(24)
-      .text('TEST EXECUTION REPORT', 50, 25, { align: 'center' });
+      .text("TEST EXECUTION REPORT", 50, 25, { align: "center" });
 
-    doc.fillColor('black');
+    doc.fillColor("black");
 
     let yPosition = 100;
 
-    doc.fontSize(16)
-      .fillColor('#0052CC')
-      .text('PROJECT INFORMATION', 50, yPosition);
+    doc
+      .fontSize(16)
+      .fillColor("#0052CC")
+      .text("PROJECT INFORMATION", 50, yPosition);
 
     yPosition += 35;
 
-    doc.moveTo(50, yPosition - 10)
+    doc
+      .moveTo(50, yPosition - 10)
       .lineTo(doc.page.width - 50, yPosition - 10)
-      .strokeColor('#E0E0E0')
+      .strokeColor("#E0E0E0")
       .stroke();
 
-    doc.fillColor('black').fontSize(12);
+    doc.fillColor("black").fontSize(12);
 
     const projectInfo = [
-      { label: 'Project Name:', value: projectName },
-      { label: 'Test Suite:', value: testRunnerName },
+      { label: "Project Name:", value: projectName },
+      { label: "Test Suite:", value: testRunnerName },
       {
-        label: 'Execution Date:',
-        value: new Intl.DateTimeFormat('en-US', {
+        label: "Execution Date:",
+        value: new Intl.DateTimeFormat("en-US", {
           timeZone,
-          year: 'numeric',
-          month: 'short',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: true
-        }).format(new Date(result.createdAt))
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true,
+        }).format(new Date(result.createdAt)),
       },
-      { label: 'Executed By:', value: email }
+      { label: "Executed By:", value: email },
     ];
 
     projectInfo.forEach((info, index) => {
-      doc.fillColor('#666666')
-        .text(info.label, 50, yPosition, { width: 120 });
-      doc.fillColor('black')
-        .text(info.value, 180, yPosition, { width: 350 });
+      doc.fillColor("#666666").text(info.label, 50, yPosition, { width: 120 });
+      doc.fillColor("black").text(info.value, 180, yPosition, { width: 350 });
       yPosition += 25;
     });
 
     yPosition += 30;
 
-    doc.fontSize(16)
-      .fillColor('#0052CC')
-      .text('TEST RESULTS SUMMARY', 50, yPosition);
+    doc
+      .fontSize(16)
+      .fillColor("#0052CC")
+      .text("TEST RESULTS SUMMARY", 50, yPosition);
 
     yPosition += 35;
 
-    doc.moveTo(50, yPosition - 10)
+    doc
+      .moveTo(50, yPosition - 10)
       .lineTo(doc.page.width - 50, yPosition - 10)
-      .strokeColor('#E0E0E0')
+      .strokeColor("#E0E0E0")
       .stroke();
 
     yPosition += 15;
@@ -512,12 +525,12 @@ export const generateTestRunnerPdf = async (
     const notRun = total - (passed + failed + skipped + blocked);
 
     const summaryData = [
-      { label: 'Total Tests', value: total, color: '#2196F3' },
-      { label: 'Passed', value: passed, color: '#4CAF50' },
-      { label: 'Failed', value: failed, color: '#F44336' },
-      { label: 'Blocked', value: blocked, color: '#9E9E9E' },
-      { label: 'Skipped', value: skipped, color: '#FF9800' },
-      { label: 'Not Run', value: notRun, color: '#CCCCCC' }
+      { label: "Total Tests", value: total, color: "#2196F3" },
+      { label: "Passed", value: passed, color: "#4CAF50" },
+      { label: "Failed", value: failed, color: "#F44336" },
+      { label: "Blocked", value: blocked, color: "#9E9E9E" },
+      { label: "Skipped", value: skipped, color: "#FF9800" },
+      { label: "Not Run", value: notRun, color: "#CCCCCC" },
     ];
 
     const cardWidth = 150;
@@ -533,19 +546,23 @@ export const generateTestRunnerPdf = async (
         cardX = 50;
       }
 
-      doc.rect(cardX, cardY, cardWidth, cardHeight)
-        .fillAndStroke('#F8F9FA', '#E0E0E0');
+      doc
+        .rect(cardX, cardY, cardWidth, cardHeight)
+        .fillAndStroke("#F8F9FA", "#E0E0E0");
 
-      doc.rect(cardX, cardY, 4, cardHeight)
-        .fill(item.color);
+      doc.rect(cardX, cardY, 4, cardHeight).fill(item.color);
 
-      doc.fillColor('#666666')
+      doc
+        .fillColor("#666666")
         .fontSize(10)
         .text(item.label, cardX + 12, cardY + 12, { width: cardWidth - 20 });
 
-      doc.fillColor('black')
+      doc
+        .fillColor("black")
         .fontSize(20)
-        .text(item.value.toString(), cardX + 12, cardY + 30, { width: cardWidth - 20 });
+        .text(item.value.toString(), cardX + 12, cardY + 30, {
+          width: cardWidth - 20,
+        });
 
       cardX += cardWidth + cardSpacing;
     });
@@ -554,9 +571,10 @@ export const generateTestRunnerPdf = async (
 
     yPosition += 35;
 
-    doc.moveTo(50, yPosition - 10)
+    doc
+      .moveTo(50, yPosition - 10)
       .lineTo(doc.page.width - 50, yPosition - 10)
-      .strokeColor('#E0E0E0')
+      .strokeColor("#E0E0E0")
       .stroke();
 
     yPosition += 15;
@@ -598,7 +616,6 @@ export const uploadPdfToJira = async (
   return res.data?.[0]?.content;
 };
 
-
 export const checkIfProjectExists = async (userId: string, name: string) => {
   return models.Projects.findOne({
     where: {
@@ -638,7 +655,7 @@ export const createSuccessResponse = (
     200,
     ""
   );
-}
+};
 
 export const createErrorResponse = (
   res: Response,
@@ -648,7 +665,8 @@ export const createErrorResponse = (
   endTime?: number
 ) => {
   const responseTimeMs = endTime && startTime ? endTime - startTime : 0;
-  const isHtml = typeof err.response?.data === "string" &&
+  const isHtml =
+    typeof err.response?.data === "string" &&
     err.response?.data.startsWith("<!DOCTYPE html");
 
   const responsePayload = isHtml
@@ -676,21 +694,87 @@ export const createErrorResponse = (
     200,
     ""
   );
-}
+};
+
+export const isAccessibleRoute = async (user: any, projectId: any) => {
+  try {
+    const project = await models.Projects.findOne({
+      where: {
+        id: projectId,
+        deletedAt: null,
+      },
+    });
+
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    let userIds = [];
+
+    if (user.userType === USERTYPES.SUPER_ADMIN) {
+      return true;
+    } else if (
+      user.userType === USERTYPES.CLIENT_ADMIN ||
+      user.userType === USERTYPES.ADMIN
+    ) {
+      let clientId;
+      if (user.userType === USERTYPES.CLIENT_ADMIN) {
+        clientId = user.id.toString();
+        userIds.push(+user.id);
+      } else if (user.userType === USERTYPES.ADMIN) {
+        const loggedInUser = await models.Users.findByPk(+user.id, {});
+        clientId = loggedInUser.clientId.toString();
+        userIds.push(+clientId);
+      }
+
+      const allUsers = await models.Users.findAll({
+        where: {
+          clientId: clientId,
+          deletedAt: null,
+        },
+        attributes: ["id"],
+      });
+
+      const allUserIds = allUsers.map((u) => u.id);
+      userIds = [...userIds, ...allUserIds];
+
+      const accessibleProject = await models.Projects.findOne({
+        where: {
+          id: projectId,
+          deletedAt: null,
+          createdBy: { [Op.in]: userIds },
+        },
+      });
+
+      return !!accessibleProject;
+    } else if (user.userType === USERTYPES.QA) {
+      const hasAccess = project.assignUser.includes(+user.id);
+      return hasAccess;
+    }
+
+    return false;
+  } catch (error) {
+    console.error("Error in isAccessibleRoute:", error);
+  }
+};
 
 function getAuthHeaders(jiraUser) {
   const decryptedToken = decrypt(jiraUser.jiraApiToken).data;
   const token = `Basic ${Buffer.from(
     `${jiraUser.jiraEmail}:${decryptedToken}`
-  ).toString("base64")}`
+  ).toString("base64")}`;
   return {
     Authorization: token,
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
+    Accept: "application/json",
+    "Content-Type": "application/json",
   };
 }
 
-export const createJiraWebhook = async (jiraUser, callbackUrl, jiraProjectId) => {
+export const createJiraWebhook = async (
+  jiraUser,
+  callbackUrl,
+  jiraProjectId
+) => {
   const url = `${jiraUser.jiraBaseUrl}/rest/webhooks/1.0/webhook`;
 
   const payload = {
@@ -698,13 +782,13 @@ export const createJiraWebhook = async (jiraUser, callbackUrl, jiraProjectId) =>
     url: callbackUrl, // your backend endpoint
     events: ["jira:issue_deleted"],
     filters: {
-      "issue-related-events-section": `project = ${jiraProjectId}` // optional
+      "issue-related-events-section": `project = ${jiraProjectId}`, // optional
     },
-    excludeBody: false
+    excludeBody: false,
   };
 
   const headers = getAuthHeaders(jiraUser);
 
   const response = await axios.post(url, payload, { headers });
   return response.data;
-}
+};
