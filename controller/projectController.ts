@@ -54,7 +54,7 @@ export const validateProjectLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const projectLimit = accessModules?.Project ?? 0;
 
   const checkProjectCount = await models.Projects.count({

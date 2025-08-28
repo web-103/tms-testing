@@ -31,6 +31,7 @@ import {
   buildJiraRichBody,
   createUniqueIdentifier,
   generateTestRunnerPdf,
+  isAccessibleRoute,
   SortOrder,
   uploadPdfToJira,
 } from "./../utils/helper";
@@ -91,7 +92,7 @@ export const validateTestRunnerLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const testRunnerLimit = accessModules?.TestSuites ?? 0;
 
   const checkTestRunnerCount = await models.TestRunner.count({
@@ -464,6 +465,19 @@ export const getTestRunners = async (
         {},
         _statuscode.BAD_REQUEST,
         "Missing Query Parameters"
+      );
+    }
+
+    const isAccess = await isAccessibleRoute(req.user, +projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
       );
     }
 
@@ -1211,6 +1225,19 @@ export const getTestRunnerResult = async (
     const { projectId } = req.params;
     const { page, size, search } = req.query;
     const { limit, offset } = getPagination(+page, +size);
+
+    const isAccess = await isAccessibleRoute(req.user, +projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
+    }
 
     let whereCondition: WhereOptions = {
       projectId: +projectId,

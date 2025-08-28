@@ -21,6 +21,7 @@ export interface IUser extends BaseModelAttributes {
   industry?: string | null;
   socketId?: string | null;
   organizationId?: string | null;
+  signInType?: string | null;
   planType?: PlanTypes | null;
   stripeCustomerId?: string | null;
 }

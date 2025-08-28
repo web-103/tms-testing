@@ -24,7 +24,7 @@ import {
   GetAllCollectionEnvironmentsResponse,
   GetSingleCollectionEnvironmentResponse,
 } from "./../interfaces/collectionEnvironment";
-import { createSearchCondition } from "../utils/helper";
+import { createSearchCondition, isAccessibleRoute } from "../utils/helper";
 import { ErrorResponse } from "types/auth";
 
 export const validateCollectionLimit = async (
@@ -74,7 +74,7 @@ export const validateCollectionLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const collectionLimit = accessModules?.APIRunner?.Collection ?? 0;
 
   const checkCollectionCount = await models.Collections.count({
@@ -387,6 +387,19 @@ export const getCollectionsByProjectId = async (
       );
     }
 
+    const isAccess = await isAccessibleRoute(req.user, projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
+    }
+
     let whereCondition: any = {
       projectId: +projectId,
       deletedAt: null,
@@ -406,7 +419,7 @@ export const getCollectionsByProjectId = async (
         {
           model: models.ApiRequest, // Replace with your actual model name
           where: { deletedAt: null, isSave: true }, // Optional: filter related records
-          required: false,            // LEFT JOIN (true for INNER JOIN)
+          required: false, // LEFT JOIN (true for INNER JOIN)
         },
       ],
       order: [["name", "ASC"]],

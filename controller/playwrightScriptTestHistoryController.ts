@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { AUTH, CONSTANT, PROJECT } from "../utils/constant";
-import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
+import {
+  _statuscode,
+  createSearchCondition,
+  isAccessibleRoute,
+  SortOrder,
+} from "../utils/helper";
 import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { Op } from "sequelize";
@@ -188,6 +193,19 @@ export const getAllPlaywrightScriptTestHistories = async (
     const whereCondition: any = { deletedAt: null };
     if (projectId) {
       whereCondition.projectId = projectId;
+    }
+
+    const isAccess = await isAccessibleRoute(req.user, projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
     }
 
     let matchedScriptIds: number[] | null = null;
@@ -393,7 +411,7 @@ export const deletePlaywrightScriptTestHistory = async (
 
     return handleSuccess(
       res,
-      "PLAYWRIGHT_HISTORY_DELETED",
+      "UI execution history has been deleted successfully.",
       {},
       {},
       _statuscode.SUCCESS,

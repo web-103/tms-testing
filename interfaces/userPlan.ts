@@ -9,6 +9,7 @@ export interface IUserPlan extends BaseModelAttributes {
   isActive?: boolean | null;
   subscriptionId?: number | null;
   planName?: string | null;
+  planStatus?: string | null;
   planFeatures?: Record<string, any> | null;
   accessModules?: Record<string, any> | null;
 }

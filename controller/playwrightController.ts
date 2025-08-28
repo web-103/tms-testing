@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { AUTH, USERTYPES } from "../utils/constant";
-import { _statuscode, createSearchCondition, SortOrder } from "../utils/helper";
+import { _statuscode, createSearchCondition, getFEUrl, isAccessibleRoute, SortOrder } from "../utils/helper";
 import { exec, execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -20,6 +20,7 @@ const execAsync = promisify(exec);
 export const createPlaywrightReport = async (req: Request, res: Response) => {
   try {
     const folder = path.resolve(__dirname, "../playwright");
+    const feUrl = getFEUrl(req);
 
     console.log("Resolved folder:", folder);
     if (!fs.existsSync(folder)) {
@@ -54,7 +55,7 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
       res,
       "PLAYWRIGHT_REPORT_SUCCESS",
       {
-        data: `${process.env.FRONTED_BASE_URL}/playwright-report`,
+        data: `${feUrl}/playwright-report`,
       },
       {},
       _statuscode.SUCCESS,
@@ -121,7 +122,7 @@ export const validateAddScriptLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const scriptLimit = accessModules?.UiAutomation.script ?? 0;
 
   const checkScriptCount = await models.PlaywrightScript.count({
@@ -273,6 +274,19 @@ export const getPlaywrightCreationHistory = async (
       };
     }
 
+    const isAccess = await isAccessibleRoute(req.user, atob(projectId as any));
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
+    }
+
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "title",
@@ -288,7 +302,7 @@ export const getPlaywrightCreationHistory = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 

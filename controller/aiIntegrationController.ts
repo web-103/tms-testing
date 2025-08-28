@@ -246,7 +246,7 @@ export const validateAIRequestLimit = async (
         model: models.UserPlans,
         as: "userPlans",
         required: false,
-        where: { deletedAt: null },
+        where: { deletedAt: null, planStatus: "active" },
         include: [
           {
             model: models.Plan,
@@ -265,7 +265,7 @@ export const validateAIRequestLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const testCaseLimit = accessModules?.AI.Requests ?? 0;
 
   const checkTestCaseCount = await models.TestCase.count({
@@ -280,7 +280,7 @@ export const validateAIRequestLimit = async (
     testCaseLimit !== "unlimited" &&
     checkTestCaseCount + scenarioCount > testCaseLimit
   ) {
-    return handleError(
+    handleError(
       res,
       `According to your current plan, you can add a maximum of ${testCaseLimit} test cases. You already have ${checkTestCaseCount}. The generated ${scenarioCount} scenarios would exceed your limit.`,
       req.body,
@@ -288,6 +288,8 @@ export const validateAIRequestLimit = async (
       _statuscode.BAD_REQUEST,
       "Generate Test Case"
     );
+
+    return { exceeded: true };
   }
 
   return { exceeded: false };

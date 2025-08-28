@@ -25,6 +25,7 @@ import {
   UpdatePlanResponse,
 } from "interfaces/plan";
 import { Op } from "sequelize";
+import { createPrice } from "../utils/stripe";
 
 export const createPlan = async (
   req: Request<{}, {}, CreatePlanRequest>,
@@ -384,24 +385,47 @@ export const updatePlan = async (
       );
     }
 
-    const [affectedCount, [updatedPlan]] = await models.Plan.update(
-      updatePayload,
+    const plan = await models.Plan.findOne({
+      where: { id: +id, deletedAt: null },
+    });
+
+    const priceChanged = body.price && body.price !== plan.price;
+    let stripePriceId = plan.stripePriceId;
+
+    if (priceChanged) {
+      const stripePrice = await createPrice(plan, +body.price * 100, "month");
+      stripePriceId = stripePrice.id;
+    }
+
+    const updatedPlan = await models.Plan.update(
+      {
+        ...updatePayload,
+        stripePriceId,
+      },
       {
         where: { id: +id, deletedAt: null },
         returning: true,
       }
     );
 
-    if (affectedCount === 0) {
-      return handleError(
-        res,
-        CONSTANT.PLAN.PLAN_NOT_FOUND,
-        body,
-        {},
-        _statuscode.NOT_FOUND,
-        "Update Plan"
-      );
-    }
+    // const [affectedCount, [updatedPlan]] = await models.Plan.update(
+    //   updatePayload,
+    //   {
+    //     where: { id: +id, deletedAt: null },
+    //     returning: true,
+    //   }
+    // );
+
+    // if (affectedCount === 0) {
+    //   return handleError(
+    //     res,
+    //     CONSTANT.PLAN.PLAN_NOT_FOUND,
+    //     body,
+    //     {},
+    //     _statuscode.NOT_FOUND,
+    //     "Update Plan"
+    //   );
+    // }
 
     const planResponse = {
       id: updatedPlan.id,

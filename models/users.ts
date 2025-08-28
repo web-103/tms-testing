@@ -120,6 +120,11 @@ export default function (sequelize: Sequelize): typeof UserModel {
         allowNull: true,
         field: "organization_id",
       },
+      signInType:{
+        type: DataTypes.ENUM("manual", "by_invite",),
+        allowNull: true,
+        field: "sign_in_type",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

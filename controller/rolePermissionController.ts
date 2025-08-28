@@ -407,7 +407,13 @@ export const getRolePermission = async (req: Request, res: Response) => {
           [Op.in]: rolePermissions.permissionIds,
         },
       },
-      attributes: ["id", "displayName", "routeName", "subModuleName"],
+      attributes: [
+        "id",
+        "displayName",
+        "routeName",
+        "subModuleName",
+        "mainModule",
+      ],
     });
 
     const role = await models.Roles.findOne({
@@ -444,13 +450,43 @@ export const getRolePermission = async (req: Request, res: Response) => {
       ],
     });
 
-    if (!loggedInUser?.userPlans?.length) {
-      return { exceeded: false };
+    let accessModules = {
+      Wiki: false,
+      Integrations: {
+        jira: true,
+        UiAutomation: false,
+      },
+    };
+
+    if (loggedInUser.userType === USERTYPES.SUPER_ADMIN) {
+      accessModules = {
+        Wiki: false,
+        Integrations: {
+          jira: true,
+          UiAutomation: false,
+        },
+      };
+      for (const p of permissions) {
+        if (
+          ["UI Automation", "UI Execution", "UI Execution History"].includes(
+            p.mainModule
+          )
+        ) {
+          accessModules.Integrations.UiAutomation = true;
+        }
+
+        if (p.mainModule === "Wiki") {
+          accessModules.Wiki = true;
+        }
+      }
+    } else {
+      if (!loggedInUser?.userPlans?.length) {
+        return { exceeded: false };
+      }
+
+      const userPlan = loggedInUser.userPlans[0];
+      accessModules = userPlan.accessModules ?? {};
     }
-
-    const userPlan = loggedInUser.userPlans[0];
-
-    const accessModules = userPlan.plan?.accessModules ?? {};
 
     handleSuccess(
       res,

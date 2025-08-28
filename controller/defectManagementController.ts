@@ -6,6 +6,8 @@ import {
   _statuscode,
   createSearchCondition,
   generateOrderBy,
+  getFEUrl,
+  isAccessibleRoute,
   SortOrder,
 } from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -85,7 +87,7 @@ export const validateAddDefectLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const defectLimit = accessModules?.Defect ?? 0;
 
   const checkDefectCount = await models.DefectManagement.count({
@@ -114,6 +116,8 @@ export const createDefect = async (
   req: Request<{}, {}, CreateDefectRequest>,
   res: Response<CreateDefectResponse | ErrorResponse>
 ) => {
+  const feUrl = getFEUrl(req);
+
   if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
     const { exceeded } = await validateAddDefectLimit(+req.user.id, req, res);
     if (exceeded) return;
@@ -291,7 +295,7 @@ export const createDefect = async (
     }
     if (assignUser) {
       const encodedId = defect.projectId && btoa(String(defect.projectId));
-      const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+      const defectLink = `${feUrl}/${encodedId}/defect-listing`;
 
       sendEmail(
         mails.DEFECT_ASSIGNMENT_MAIL,
@@ -591,6 +595,19 @@ export const getDashboardDetails = async (
 
     const { projectId } = req.params;
 
+    const isAccess = await isAccessibleRoute(req.user, projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
+    }
+
     const baseWhere = {
       deletedAt: null,
       projectId: +projectId,
@@ -716,6 +733,8 @@ export const updateDefect = async (
   const ioRoot = req.app.locals.io;
   const ioNs = ioRoot.of(SOCKET_NAMESPACE);
 
+  const feUrl = getFEUrl(req);
+
   try {
     const { id } = req.params;
     const body = req.body;
@@ -810,7 +829,7 @@ export const updateDefect = async (
       }
 
       const encodedId = defect.projectId && btoa(String(defect.projectId));
-      const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+      const defectLink = `${feUrl}/${encodedId}/defect-listing`;
 
       sendEmail(
         mails.DEFECT_ASSIGNMENT_MAIL,
@@ -835,7 +854,7 @@ export const updateDefect = async (
 
     if (+req.user.id === +defect.assignUser && statusChanged) {
       const encodedId = defect.projectId && btoa(String(defect.projectId));
-      const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+      const defectLink = `${feUrl}/${encodedId}/defect-listing`;
 
       sendEmail(
         mails.DEFECT_STATUS_CHANGE_MAIL,
@@ -870,7 +889,7 @@ export const updateDefect = async (
       const email = assignedUser?.email || defect.assignee.email;
       const firstname = assignedUser?.firstName || defect.assignee.firstName;
       const encodedId = defect.projectId && btoa(String(defect.projectId));
-      const defectLink = `${process.env.FRONTED_BASE_URL}/${encodedId}/defect-listing`;
+      const defectLink = `${feUrl}/${encodedId}/defect-listing`;
 
       if (!assignedUser) {
         sendEmail(

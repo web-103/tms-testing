@@ -10,6 +10,7 @@ import {
   encodeSignupData,
   generatePassword,
   generateRandomToken,
+  getFEUrl,
   getProjects,
   hashPassword,
   SortOrder,
@@ -21,6 +22,7 @@ import {
   PLANTYPE,
   restrictedModulesByRole,
   rolesToCreate,
+  SIGN_IN_TYPE,
   SOCKET_NAMESPACE,
   USER_FREE_PLAN_DAYS,
   USERTYPES,
@@ -69,6 +71,7 @@ import {
   UserModel,
 } from "../interfaces/users";
 import { ErrorResponse } from "types/auth";
+import { sign } from "crypto";
 
 export const validateUserLimit = async (
   clientId: number,
@@ -108,7 +111,7 @@ export const validateUserLimit = async (
 
   const userPlan = loggedInUser.userPlans[0];
 
-  const accessModules = userPlan.plan?.accessModules ?? {};
+  const accessModules = userPlan.accessModules ?? {};
   const userLimit = accessModules?.User ?? 0;
 
   const checkUserCount = await models.Users.findAndCountAll({
@@ -158,6 +161,8 @@ export const createUser = async (
       planId,
       roleId,
     } = req.body;
+
+    const feUrl = getFEUrl(req);
 
     const clientId = req.user.id;
 
@@ -235,6 +240,7 @@ export const createUser = async (
       verificationTokenExpiry: tokenExpiry,
       companyName: companyName ?? CONSTANT.USER.USER_DEFAULT_COMPANY_NAME,
       industry,
+      signInType: SIGN_IN_TYPE.MANUAL,
       // planType,
     });
 
@@ -259,7 +265,7 @@ export const createUser = async (
 
     await newUser.save();
 
-    const confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
+    const confirmationLink = `${feUrl}/set-password/${confirmEmailToken}`;
 
     sendEmail(
       mails.SET_PASSWORD,
@@ -336,7 +342,8 @@ export const updateUser = async (
       payload,
       userToUpdate,
       loggedInUser,
-      req.app.locals.io
+      req.app.locals.io,
+      req
     );
     await handleClientInfoSetting(payload.canEditClientInfo, req.user, res);
     await handlePlanUpdate(payload.planId, id, res);
@@ -391,7 +398,7 @@ async function handleEmailChangeIfNeeded(
   payload: UpdateUser,
   user: IUser,
   loggedInUser: IUser,
-  ioRoot
+  ioRoot, req:any
 ) {
   const { oldEmail, email: newEmail } = payload;
   if (!oldEmail || !newEmail || oldEmail === newEmail) return;
@@ -412,7 +419,7 @@ async function handleEmailChangeIfNeeded(
   user.email = newEmail;
   // 3. set up verification
   const { confirmEmailToken, verificationTokenExpiryHours } =
-    await sendVerificationEmail(user);
+    await sendVerificationEmail(user, req);
   user.isVerified = false;
   user.verificationToken = confirmEmailToken;
   user.verificationTokenExpiry = verificationTokenExpiryHours;
@@ -721,6 +728,7 @@ export const getUser = async (
           required: false,
           where: {
             deletedAt: null,
+            planStatus: "active",
           },
           include: [
             {
@@ -737,6 +745,10 @@ export const getUser = async (
           model: models.Subscription,
           as: "userSubscription",
           required: false,
+          where: {
+            deletedAt: null,
+            status: "active",
+          },
           separate: true,
           limit: 1,
           order: [["id", "DESC"]],
@@ -1000,6 +1012,7 @@ export const getAllUsers = async (
         "userType",
         "isActive",
         "createdAt",
+        "clientId",
       ],
       include: [
         {
@@ -1034,6 +1047,7 @@ export const getAllUsers = async (
           "userType",
           "isActive",
           "createdAt",
+          "clientId",
         ],
       });
 
@@ -1463,6 +1477,7 @@ export const sendSignUpLink = async (
 ) => {
   try {
     let { email, planType, userType, roleId, planId } = req.body;
+    const feUrl = getFEUrl(req);
 
     const { exceeded } = await validateUserLimit(+req.user.id, req, res);
     if (exceeded) return;
@@ -1494,9 +1509,7 @@ export const sendSignUpLink = async (
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
       : encodeSignupData(email, planType);
-    const signupLink = `${
-      process.env.FRONTED_BASE_URL
-    }/invite/${encodeURIComponent(encodedToken)}`;
+    const signupLink = `${feUrl}/invite/${encodeURIComponent(encodedToken)}`;
 
     let isPlanExist;
 
@@ -1527,6 +1540,7 @@ export const sendSignUpLink = async (
       verificationToken: encodedToken,
       verificationTokenExpiryHours: tokenExpiry,
       clientId: req.user.id,
+      signInType: SIGN_IN_TYPE.BY_INVITE,
     });
 
     if (result.userType === USERTYPES.CLIENT_ADMIN) {
@@ -1784,6 +1798,7 @@ export const resendVerificationLink = async (
   res: Response<ResendVerificationLinkSuccessResponse | ErrorResponse>
 ) => {
   try {
+    const feUrl = getFEUrl(req);
     const { email } = req.body;
     let confirmationLink;
     let confirmEmailToken = generateRandomToken();
@@ -1835,8 +1850,12 @@ export const resendVerificationLink = async (
       );
     }
 
-    if (user.userType === USERTYPES.QA) {
-      confirmationLink = `${process.env.FRONTED_BASE_URL}/set-password/${confirmEmailToken}`;
+    if (
+      user.userType === USERTYPES.QA ||
+      (user.userType === USERTYPES.CLIENT_ADMIN &&
+        user.signInType === SIGN_IN_TYPE.MANUAL)
+    ) {
+      confirmationLink = `${feUrl}/set-password/${confirmEmailToken}`;
       const randomPassword = generatePassword();
 
       sendEmail(
@@ -1858,10 +1877,8 @@ export const resendVerificationLink = async (
           where: { id: user.id },
         }
       );
-    }
-
-    if (user.userType === USERTYPES.CLIENT_ADMIN) {
-      const userEmail = await sendVerificationEmail(user);
+    } else if (user.userType === USERTYPES.CLIENT_ADMIN) {
+      const userEmail = await sendVerificationEmail(user, req);
       confirmEmailToken = userEmail.confirmEmailToken;
       tokenExpiry = userEmail.verificationTokenExpiryHours;
     }

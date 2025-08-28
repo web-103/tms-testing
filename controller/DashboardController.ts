@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { _getError, _statuscode } from "../utils/helper";
+import { _getError, _statuscode, isAccessibleRoute } from "../utils/helper";
 import models from "../models/index";
 import { Op, WhereOptions } from "sequelize";
 import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
@@ -123,6 +123,19 @@ export const getDashboardProjectCounts = async (
     id: projectId,
     deletedAt: null,
   };
+
+  const isAccess = await isAccessibleRoute(req.user, projectId);
+
+  if(!isAccess){
+    return handleError(
+      res,
+      "User does not have access to this project",
+      req.body,
+      {},
+      _statuscode.FORBIDDEN,
+      "Get Dashboard Project Counts"
+    );
+  }
 
   let userId;
 
