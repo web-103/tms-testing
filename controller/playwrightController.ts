@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { AUTH, USERTYPES } from "../utils/constant";
-import { _statuscode, createSearchCondition, isAccessibleRoute, SortOrder } from "../utils/helper";
+import { _statuscode, createSearchCondition, getFEUrl, isAccessibleRoute, SortOrder } from "../utils/helper";
 import { exec, execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -19,6 +19,7 @@ const execAsync = promisify(exec);
 export const createPlaywrightReport = async (req: Request, res: Response) => {
   try {
     const folder = path.resolve(__dirname, "../playwright");
+    const feUrl = getFEUrl(req);
 
     console.log("Resolved folder:", folder);
     if (!fs.existsSync(folder)) {
@@ -53,7 +54,7 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
       res,
       "PLAYWRIGHT_REPORT_SUCCESS",
       {
-        data: `${process.env.FRONTED_BASE_URL}/playwright-report`,
+        data: `${feUrl}/playwright-report`,
       },
       {},
       _statuscode.SUCCESS,
