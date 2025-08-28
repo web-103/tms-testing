@@ -524,6 +524,14 @@ export const getDefectById = async (
           model: models.TestCase,
           as: "testCase",
           attributes: ["id", "title", "description", "testCaseIdentifier"],
+          include: [
+            {
+              model: models.Modules,
+              as: "modules",
+              where: { deletedAt: null },
+              attributes: ["id", "name", "description"],
+            },
+          ],
         },
       ],
     });
@@ -926,6 +934,9 @@ export const updateDefect = async (
     }
 
     finalAttachmentUrls.push(...attachmentUrls);
+    if (!body.testCaseId) {
+      body.testCaseId = null;
+    }
 
     const [affected, [updated]] = await models.DefectManagement.update(
       { ...body, attachments: finalAttachmentUrls },
