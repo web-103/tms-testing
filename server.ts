@@ -12,7 +12,8 @@ import apiRouter from "./routes";
 import { rateLimiterMiddleware } from "./middlewares/rateLimitMiddleware";
 import redisClient from "./utils/redis";
 import { initSocket } from "./services/socketHandler";
-
+import { jobQueue } from "./utils/jobQueue";
+import "./utils/worker";
 const app = express(); // Create an instance of the Express application
 app.use(cors());
 
@@ -49,6 +50,15 @@ app.use(
 );
 
 const server = http.createServer(app);
+redisClient.on("connect", () => console.log("✅ Redis connected"));
+jobQueue.on("waiting", (jobId) => console.log(`📥 Job ${jobId} waiting in queue`));
+jobQueue.on("active", (job) => console.log(`⚡ Job ${job.id} started`));
+jobQueue.on("completed", (job, result) =>
+  console.log(`✅ Job ${job.id} completed with result:`, result)
+);
+jobQueue.on("failed", (job, err) =>
+  console.error(`❌ Job ${job?.id} failed with error:`, err.message)
+);
 
 const io = require("socket.io")(server, {
   pingInterval: 3000, // how often to ping/pong.
