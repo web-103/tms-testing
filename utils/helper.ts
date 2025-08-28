@@ -802,8 +802,6 @@ export const getFEUrl = (req) => {
 
   const refererOrigin = new URL(referer).origin;
 
-  console.log("refererOrigin:", refererOrigin);
-
   let finalURL;
 
   if (refererOrigin === new URL(process.env.PRODUCTION_BASE_URL).origin) {
@@ -814,6 +812,5 @@ export const getFEUrl = (req) => {
     finalURL = process.env.FRONTED_BASE_URL;
   }
 
-  console.log("finalURL:", finalURL);
   return finalURL;
 };
