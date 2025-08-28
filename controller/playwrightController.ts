@@ -12,6 +12,8 @@ import { sendUIAutomationTestResult } from "./../services/emailService";
 import archiver from "archiver";
 import { Op } from "sequelize";
 import { createPlaywrightScriptTestHistory } from "./playwrightScriptTestHistoryController";
+import { uploadZip } from "./../utils/fileUpload";
+import { addJob } from "./../utils/jobQueue";
 
 const execAsync = promisify(exec);
 
@@ -261,7 +263,6 @@ export const getPlaywrightCreationHistory = async (
   try {
     const { page, size, search, sortby, sortorder, projectId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
-
     let whereCondition: { [key: string]: any } = {
       deletedAt: null,
     };
@@ -301,7 +302,7 @@ export const getPlaywrightCreationHistory = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -356,7 +357,6 @@ export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
     const projectId = req.query.projectId;
-
     const playwrightData = await models.PlaywrightScript.findOne({
       where: {
         id: id,
@@ -578,6 +578,54 @@ export const zipPlaywrightReport = async (
   });
 };
 
+// export const runPlaywright = async (req: Request, res: Response) => {
+//   const id = req.params.id;
+//   const historyIds = req.body.ids;
+//   const email = req.user.email;
+//   const userId = req.user.id;
+//   const rootPath = process.cwd();
+//   const testFolder = path.join(rootPath, "dist", "playwright", id);
+//   const testFolderdir = path.join(rootPath, "dist", "playwright");
+//   let projectId = 0;
+
+//   try {
+//     let fileArgs = "";
+//     if (Array.isArray(historyIds) && historyIds.length > 0) {
+//       const scripts = await models.PlaywrightScript.findAll({
+//         where: { id: historyIds },
+//         raw: true,
+//       });
+//       projectId = scripts[0]?.projectId || 0;
+//       const filePaths = scripts
+//         .map((s) => s.fileName?.trim())
+//         .filter(Boolean)
+//         .map((n) => `tests/${n}`);
+//       if (filePaths.length > 0) fileArgs = filePaths.join(" ");
+//     }
+//     await addJob({ testFolderdir, fileArgs, testFolder, historyIds, userId, email });
+//     return handleSuccess(
+//       res,
+//       "Playwright Updated Successfully",
+//       {},
+//       {},
+//       _statuscode.SUCCESS,
+//       "Updated playwright history"
+//     );
+//   } catch (err) {
+//     console.error("Error processing playwright job:", err);
+//   }
+
+//   // API response is immediate (job is queued)
+//   return handleSuccess(
+//     res,
+//     "PLAYWRIGHT_REPORT_QUEUED",
+//     { queued: true },
+//     {},
+//     _statuscode.SUCCESS,
+//     "Job added to queue"
+//   );
+// };
+
 export const runPlaywright = async (req: Request, res: Response) => {
   const id = req.params.id;
   const historyIds = req.body.ids;
@@ -670,4 +718,56 @@ export const runPlaywright = async (req: Request, res: Response) => {
     console.error("Error running commands:", error);
     return res.status(500).json({ error: error.stderr || error.message });
   }
+};
+
+
+export const queuerunPlaywright = async (data: any) => {
+  let projectId = 0;
+  const { testFolderdir, fileArgs, testFolder, historyIds, userId, email } = data;
+  console.log("🚀 ~ queuerunPlaywright ~ data:", data)
+  console.log(testFolderdir, "testFolderdir==>");
+  await execAsync("npm install", { cwd: testFolderdir });
+  const testCommand = `npx playwright test ${fileArgs}`;
+  console.log("▶️ Running:", testCommand);
+
+  try {
+    console.log(testFolder, "testFolder==>");
+    const { stdout } = await execAsync(testCommand, { cwd: testFolder });
+    console.log("✅ Test output:\n", stdout);
+  } catch (err) {
+    console.error("❌ Test run error:", err);
+  }
+
+  // reports
+  const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
+  const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
+  const zipPath = path.join(testFolder, "report.zip");
+
+  await zipPlaywrightReport(reportDir, zipPath);
+  const s3Path = await uploadZip(zipPath);
+
+  if (fs.existsSync(summaryPath)) {
+    const summary = JSON.parse(fs.readFileSync(summaryPath, "utf-8"));
+    await createPlaywrightScriptTestHistory({
+      playwrightScriptTestIds: historyIds,
+      projectId,
+      totalTestCase: summary.total || 0,
+      passTestCase: summary.passed || 0,
+      failedTestCase: summary.failed || 0,
+      skippedTestCase: summary.skipped || 0,
+      userId,
+      email,
+      s3FilePath: s3Path,
+    });
+  }
+
+  const newUser = await models.Users.findOne({
+    where: { email, deletedAt: null },
+  });
+
+  await sendUIAutomationTestResult(
+    newUser,
+    `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`,
+    zipPath
+  );
 };
