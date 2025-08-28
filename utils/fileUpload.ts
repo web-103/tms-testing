@@ -11,7 +11,7 @@ AWS.config.update({
 });
 
 export const s3Instance = new AWS.S3({
-  apiVersion:AWS_CONFIG.apiVersion,
+  apiVersion: AWS_CONFIG.apiVersion,
   signatureVersion: AWS_CONFIG.signatureVersion
 });
 
@@ -91,7 +91,7 @@ export const _upload = async (filePath: any): Promise<UploadResult> => {
               Key: `${process.env.AWS_STORAGE_KEY}/${fileName}.${extension}`,
               Body: data,
               ContentType: sampleFile.mimetype,
-              ACL: 'public-read', 
+              ACL: 'public-read',
             };
 
             s3Instance.putObject(s3Params, (err, rese) => {
@@ -180,3 +180,26 @@ export const _uploadLocal = async (filePath: any): Promise<UploadResult> => {
     };
   }
 };
+
+export const uploadZip = async (filePath) => {
+  const fileContent = fs.createReadStream(filePath);
+  const timestamp = Date.now(); // e.g., 1692967393000
+  const originalName = path.basename(filePath); // myfile.zip
+  const uniqueName = `${timestamp}-${originalName}`;
+  const params: AWS.S3.PutObjectRequest = {
+    Bucket: process.env.BUCKET_NAME as string,
+    Key: `zip/${uniqueName}`, // e.g., uploads/myfile.zip
+    Body: fileContent,
+    ContentType: "application/zip",
+    ACL: 'public-read',
+  };
+  try {
+    const result = await s3Instance.upload(params).promise();
+    console.log("✅ File uploaded successfully:", result);
+    return result.Key;
+  }
+  catch (err) {
+    console.error("❌ Error uploading file:", err);
+    throw err;
+  }
+}
