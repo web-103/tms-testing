@@ -798,18 +798,22 @@ export const createJiraWebhook = async (
 
 export const getFEUrl = (req) => {
   const referer = req.get("referer");
+  if (!referer) return process.env.FRONTED_BASE_URL;
 
-  console.log("referer: ", referer);
-  console.log("PRODUCTION_BASE_URL: ", process.env.PRODUCTION_BASE_URL);
-  console.log("FRONTED_BASE_URL: ", process.env.FRONTED_BASE_URL);
+  const refererOrigin = new URL(referer).origin;
 
-  let finalURL = process.env.FRONTED_BASE_URL;
-  if (process.env.FRONTED_BASE_URL.startsWith(referer)) {
-    finalURL = process.env.FRONTED_BASE_URL;
-  } else if (process.env.PRODUCTION_BASE_URL.startsWith(referer)) {
+  console.log("refererOrigin:", refererOrigin);
+
+  let finalURL;
+
+  if (refererOrigin === new URL(process.env.PRODUCTION_BASE_URL).origin) {
     finalURL = process.env.PRODUCTION_BASE_URL;
+  } else if (refererOrigin === new URL(process.env.FRONTED_BASE_URL).origin) {
+    finalURL = process.env.FRONTED_BASE_URL;
+  } else {
+    finalURL = process.env.FRONTED_BASE_URL;
   }
 
-  console.log("finalURL: ", finalURL);
+  console.log("finalURL:", finalURL);
   return finalURL;
 };
