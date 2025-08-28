@@ -13,6 +13,7 @@ import archiver from "archiver";
 import { Op } from "sequelize";
 import { createPlaywrightScriptTestHistory } from "./playwrightScriptTestHistoryController";
 import { uploadZip } from "./../utils/fileUpload";
+import { addJob } from "./../utils/jobQueue";
 
 const execAsync = promisify(exec);
 
@@ -262,7 +263,6 @@ export const getPlaywrightCreationHistory = async (
   try {
     const { page, size, search, sortby, sortorder, projectId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
-
     let whereCondition: { [key: string]: any } = {
       deletedAt: null,
     };
@@ -357,7 +357,6 @@ export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
     const projectId = req.query.projectId;
-
     const playwrightData = await models.PlaywrightScript.findOne({
       where: {
         id: id,
@@ -590,8 +589,6 @@ export const runPlaywright = async (req: Request, res: Response) => {
   let projectId = 0;
 
   try {
-    await execAsync("npm install", { cwd: testFolderdir });
-
     let fileArgs = "";
     if (Array.isArray(historyIds) && historyIds.length > 0) {
       const scripts = await models.PlaywrightScript.findAll({
@@ -605,7 +602,8 @@ export const runPlaywright = async (req: Request, res: Response) => {
         .map((n) => `tests/${n}`);
       if (filePaths.length > 0) fileArgs = filePaths.join(" ");
     }
-    handleSuccess(
+    await addJob({ testFolderdir, fileArgs, testFolder, historyIds, userId, email });
+    return handleSuccess(
       res,
       "Playwright Updated Successfully",
       {},
@@ -613,6 +611,27 @@ export const runPlaywright = async (req: Request, res: Response) => {
       _statuscode.SUCCESS,
       "Updated playwright history"
     );
+  } catch (err) {
+    console.error("Error processing playwright job:", err);
+  }
+
+  // API response is immediate (job is queued)
+  return handleSuccess(
+    res,
+    "PLAYWRIGHT_REPORT_QUEUED",
+    { queued: true },
+    {},
+    _statuscode.SUCCESS,
+    "Job added to queue"
+  );
+};
+
+
+export const queuerunPlaywright = async (data: any) => {
+  let projectId = 0;
+  const { testFolderdir, fileArgs, testFolder, historyIds, userId, email } = data;
+  try {
+    await execAsync("npm install", { cwd: testFolderdir });
     const testCommand = `npx playwright test ${fileArgs}`;
     console.log("▶️ Running:", testCommand);
 
@@ -659,13 +678,5 @@ export const runPlaywright = async (req: Request, res: Response) => {
     console.error("Error processing playwright job:", err);
   }
 
-  // API response is immediate (job is queued)
-  return handleSuccess(
-    res,
-    "PLAYWRIGHT_REPORT_QUEUED",
-    { queued: true },
-    {},
-    _statuscode.SUCCESS,
-    "Job added to queue"
-  );
+
 };
