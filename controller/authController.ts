@@ -15,6 +15,7 @@ import {
   hashPassword,
   verifyPassword,
   createUniqueIdentifier,
+  getFEUrl,
 } from "../utils/helper";
 import { sendEmail, sendVerificationEmail } from "../services/emailService";
 import { CONSTANT, MIDDLEWARE, USERTYPES } from "../utils/constant";
@@ -71,7 +72,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     const newUser = await models.Users.findOne({
       where: { email, deletedAt: null },
     });
-    const userEmail = await sendVerificationEmail(newUser);
+    const userEmail = await sendVerificationEmail(newUser, req);
 
     newUser.verificationToken = userEmail.confirmEmailToken;
     newUser.verificationTokenExpiry = userEmail.verificationTokenExpiryHours;
@@ -224,8 +225,10 @@ export const login = async (
     }
     const token = _generateToken(user);
 
-
-    if (user.userType === USERTYPES.SUPER_ADMIN || user.userType === USERTYPES.CLIENT_ADMIN) {
+    if (
+      user.userType === USERTYPES.SUPER_ADMIN ||
+      user.userType === USERTYPES.CLIENT_ADMIN
+    ) {
       const response = {
         token,
         user: {
@@ -248,7 +251,7 @@ export const login = async (
         "Login"
       );
     }
-    
+
     const rolePermissions = await models.RolePermissions.findOne({
       where: { roleId: user.roleId, deletedAt: null },
       attributes: {
@@ -266,7 +269,7 @@ export const login = async (
         "Not Found"
       );
     }
-  
+
     const permissions = await models.Permissions.findAll({
       where: {
         id: {
@@ -409,6 +412,7 @@ export const forgotPassword = async (
   res: Response<{ message: string; success: boolean } | ErrorResponse>
 ) => {
   const { email } = req.body;
+  const feUrl = getFEUrl(req);
 
   try {
     const user = await models.Users.findOne({
@@ -452,7 +456,7 @@ export const forgotPassword = async (
     user.forgotTokenExpiry = tokenExpiry;
     await user.save();
 
-    const resetLink = `${process.env.FRONTED_BASE_URL}/reset-password/${resetToken}`;
+    const resetLink = `${feUrl}/reset-password/${resetToken}`;
     sendEmail(
       mails.FORGOT_PASSWORD,
       { firstname: user.firstName, tokenMail: resetLink, email },

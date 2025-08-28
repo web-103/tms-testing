@@ -3,7 +3,7 @@ import { Op } from "sequelize";
 import Stripe from "stripe";
 import models from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { _getError, _statuscode } from "../utils/helper";
+import { _getError, _statuscode, getFEUrl } from "../utils/helper";
 import stripe, {
   createCheckoutSession,
   createCustomer,
@@ -22,9 +22,10 @@ export const createCheckoutSessionHandler = async (
   try {
     const { planId } = req.body;
     const userId = +req.user.id;
+    const feUrl = getFEUrl(req);
 
-    const successUrl = process.env.FRONTED_BASE_URL + "/my-plans";
-    const cancelUrl = process.env.FRONTED_BASE_URL + "/my-plans";
+    const successUrl = `${feUrl}/my-plans`;
+    const cancelUrl = `${feUrl}/my-plans`;
 
     // 1️⃣ Get user from DB
     const user = await models.Users.findByPk(userId);

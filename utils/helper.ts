@@ -13,6 +13,9 @@ import { handleErrorAPIRunner, handleSuccess } from "./responseHandler";
 import { Response } from "express";
 import { decrypt } from "./../config/decrypt";
 
+import dotenv from "dotenv";
+dotenv.config();
+
 interface AuthData {
   [key: string]: any; // You can be more specific based on the structure of your data
 }
@@ -791,4 +794,15 @@ export const createJiraWebhook = async (
 
   const response = await axios.post(url, payload, { headers });
   return response.data;
+};
+
+export const getFEUrl = (req) => {
+  const referer = req.get("referer");
+  let finalURL = process.env.FRONTED_BASE_URL;
+  if (process.env.FRONTED_BASE_URL.startsWith(referer)) {
+    finalURL = process.env.FRONTED_BASE_URL;
+  } else if (process.env.PRODUCTION_BASE_URL.startsWith(referer)) {
+    finalURL = process.env.PRODUCTION_BASE_URL;
+  }
+  return finalURL;
 };

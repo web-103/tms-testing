@@ -1,7 +1,7 @@
 // External dependencies
 import * as ejs from "ejs";
 import * as path from "path";
-import { generateRandomToken } from "../utils/helper";
+import { generateRandomToken, getFEUrl } from "../utils/helper";
 import { mails, mailsSubject } from "./emailTemplate";
 import fs from "fs";
 
@@ -99,7 +99,7 @@ export const formatEmail = async (
   return tempEmailContent;
 };
 
-export const sendVerificationEmail = async (user: any) => {
+export const sendVerificationEmail = async (user: any, req: any) => {
   // Generate email confirmation token & expiry
   const confirmEmailToken = generateRandomToken();
 
@@ -109,8 +109,9 @@ export const sendVerificationEmail = async (user: any) => {
   );
   const tokenExpiry = new Date();
 
+  const feUrl = getFEUrl(req);
   tokenExpiry.setHours(tokenExpiry.getHours() + verificationTokenExpiryHours);
-  const confirmationLink = `${process.env.FRONTED_BASE_URL}/verify-email/${confirmEmailToken}`;
+  const confirmationLink = `${feUrl}/verify-email/${confirmEmailToken}`;
   sendEmail(
     mails.VERIFY_EMAIL,
     {
@@ -139,7 +140,9 @@ export const sendUIAutomationTestResult = async (
       const absolutePath = path.resolve(attachmentFilePath);
 
       if (fs.existsSync(absolutePath)) {
-        const fileContent = fs.readFileSync(absolutePath, { encoding: "utf-8" });
+        const fileContent = fs.readFileSync(absolutePath, {
+          encoding: "utf-8",
+        });
 
         if (!fileContent.trim()) {
           console.warn("Warning: Attachment file is empty.");
@@ -150,7 +153,6 @@ export const sendUIAutomationTestResult = async (
           path: attachmentFilePath,
           contentType: "application/zip",
         });
-
       } else {
         console.error("Attachment file not found:", absolutePath);
       }
@@ -207,4 +209,3 @@ export const sendUIAutomationTestResult = async (
     };
   }
 };
-
