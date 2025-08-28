@@ -101,6 +101,7 @@ export const updateDefectSchema = Joi.object({
   reportedBy: globalDefectValidationSchema.reportedBy.optional(),
   assignUser: globalDefectValidationSchema.assignUser.optional(),
   environment: globalDefectValidationSchema.environment.optional(),
+  testCaseId: globalDefectValidationSchema.testCaseId.optional(),
   attachments: Joi.optional(),
   existingUrls: Joi.optional(),
   indexing: globalDefectValidationSchema.indexing.optional(),
