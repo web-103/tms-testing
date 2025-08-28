@@ -602,7 +602,7 @@ export const runPlaywright = async (req: Request, res: Response) => {
         .map((n) => `tests/${n}`);
       if (filePaths.length > 0) fileArgs = filePaths.join(" ");
     }
-    await addJob({ testFolderdir, fileArgs, testFolder, historyIds, userId, email });
+    await addJob({ testFolderdir, fileArgs, testFolder, historyIds, userId, email, projectId });
     return handleSuccess(
       res,
       "Playwright Updated Successfully",
@@ -626,104 +626,8 @@ export const runPlaywright = async (req: Request, res: Response) => {
   );
 };
 
-// export const runPlaywright = async (req: Request, res: Response) => {
-//   const id = req.params.id;
-//   const historyIds = req.body.ids;
-//   const email = req.user.email;
-//   const rootPath = process.cwd();
-//   const testFolder = path.join(rootPath, "dist", "playwright", id);
-//   console.log("🚀 ~ runPlaywright ~ testFolder:", testFolder);
-//   const testFolderdir = path.join(rootPath, "dist", "playwright");
-//   let projectId = 0;
-//   try {
-//     const command1 = "npm install";
-//     console.log("🚀 ~ runPlaywright ~ command1:", command1);
-//     const { stdout: installOut } = await execAsync(command1, {
-//       cwd: testFolderdir,
-//     });
-//     console.log("🚀 ~ npm install output:", installOut);
-
-//     handleSuccess(
-//       res,
-//       "PLAYWRIGHT_REPORT_SUCCESS",
-//       { output: "" },
-//       {},
-//       _statuscode.SUCCESS,
-//       ""
-//     );
-//     let fileArgs = "";
-//     if (Array.isArray(historyIds) && historyIds.length > 0) {
-//       const scripts = await models.PlaywrightScript.findAll({
-//         where: { id: historyIds },
-//         raw: true,
-//       });
-//       projectId = scripts[0]?.projectId || 0;
-//       const filePaths = scripts
-//         .map((script) => script.fileName?.trim())
-//         .filter((name) => !!name)
-//         .map((name) => `tests/${name}`);
-
-//       if (filePaths.length > 0) {
-//         fileArgs = filePaths.join(" ");
-//       }
-//     }
-//     const testCommand = `npx playwright test ${fileArgs}`;
-//     console.log("▶️ Running:", testCommand);
-//     try {
-//       const { stdout: testOutput } = await execAsync(testCommand, {
-//         cwd: testFolder,
-//       });
-//       console.log("✅ Test output:\n", testOutput);
-//     } catch (err: any) {
-//       console.error("❌ Test run error:", err);
-//     }
-
-//     const summaryPath = `${testFolder}/dist/playwright/summary.json`;
-//     if (fs.existsSync(summaryPath)) {
-//       const summary = JSON.parse(fs.readFileSync(summaryPath, "utf-8"));
-//       await createPlaywrightScriptTestHistory({
-//         playwrightScriptTestIds: historyIds,
-//         projectId: +projectId,
-//         totalTestCase: summary.total || 0,
-//         passTestCase: summary.passed || 0,
-//         failedTestCase: summary.failed || 0,
-//         skippedTestCase: summary.skipped || 0,
-//         userId: +req.user.id,
-//         email: req.user.email,
-//       });
-//     } else {
-//       console.error("❌ No summary.json found");
-//     }
-
-//     const reportDir = path.join(
-//       testFolder,
-//       "dist/playwright/playwright-report"
-//     );
-//     const zipPath = path.join(testFolder, "report.zip");
-//     await zipPlaywrightReport(reportDir, zipPath);
-
-//     const newUser = await models.Users.findOne({
-//       where: { email, deletedAt: null },
-//     });
-
-//     const userEmail = await sendUIAutomationTestResult(
-//       newUser,
-//       `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`,
-//       zipPath
-//     );
-//     console.log("🚀 ~ runPlaywright ~ userEmail:", userEmail);
-
-//     return true;
-//   } catch (error: any) {
-//     console.error("Error running commands:", error);
-//     return res.status(500).json({ error: error.stderr || error.message });
-//   }
-// };
-
-
 export const queuerunPlaywright = async (data: any) => {
-  let projectId = 0;
-  const { testFolderdir, fileArgs, testFolder, historyIds, userId, email } = data;
+  const { testFolderdir, fileArgs, testFolder, historyIds, userId, email, projectId } = data;
   console.log("🚀 ~ queuerunPlaywright ~ data:", data)
   console.log(testFolderdir, "testFolderdir==>");
   await execAsync("npm install", { cwd: testFolderdir });
@@ -734,40 +638,41 @@ export const queuerunPlaywright = async (data: any) => {
     console.log(testFolder, "testFolder==>");
     const { stdout } = await execAsync(testCommand, { cwd: testFolder });
     console.log("✅ Test output:\n", stdout);
+    const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
+    const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
+    const zipPath = path.join(testFolder, "report.zip");
+
+    await zipPlaywrightReport(reportDir, zipPath);
+    const s3Path = await uploadZip(zipPath);
+
+    if (fs.existsSync(summaryPath)) {
+      const summary = JSON.parse(fs.readFileSync(summaryPath, "utf-8"));
+      await createPlaywrightScriptTestHistory({
+        playwrightScriptTestIds: historyIds,
+        projectId,
+        totalTestCase: summary.total || 0,
+        passTestCase: summary.passed || 0,
+        failedTestCase: summary.failed || 0,
+        skippedTestCase: summary.skipped || 0,
+        userId,
+        email,
+        s3FilePath: s3Path,
+      });
+    }
+
+    const newUser = await models.Users.findOne({
+      where: { email, deletedAt: null },
+    });
+
+    await sendUIAutomationTestResult(
+      newUser,
+      `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`,
+      zipPath
+    );
   } catch (err) {
-    console.error("❌ Test run error:", err);
+    console.log("❌ Test run error:", err);
   }
 
   // reports
-  const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
-  const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
-  const zipPath = path.join(testFolder, "report.zip");
 
-  await zipPlaywrightReport(reportDir, zipPath);
-  const s3Path = await uploadZip(zipPath);
-
-  if (fs.existsSync(summaryPath)) {
-    const summary = JSON.parse(fs.readFileSync(summaryPath, "utf-8"));
-    await createPlaywrightScriptTestHistory({
-      playwrightScriptTestIds: historyIds,
-      projectId,
-      totalTestCase: summary.total || 0,
-      passTestCase: summary.passed || 0,
-      failedTestCase: summary.failed || 0,
-      skippedTestCase: summary.skipped || 0,
-      userId,
-      email,
-      s3FilePath: s3Path,
-    });
-  }
-
-  const newUser = await models.Users.findOne({
-    where: { email, deletedAt: null },
-  });
-
-  await sendUIAutomationTestResult(
-    newUser,
-    `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`,
-    zipPath
-  );
 };
