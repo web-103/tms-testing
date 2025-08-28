@@ -71,6 +71,11 @@ export default function (
         allowNull: true,
         field: "deleted_at",
       },
+      filePath: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        field: "file_path",
+      }
     },
     {
       sequelize,

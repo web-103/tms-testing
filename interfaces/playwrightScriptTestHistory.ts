@@ -9,6 +9,7 @@ export interface IPlaywrightScriptTestHistory extends BaseModelAttributes {
   passTestCase?: number;
   failedTestCase?: number;
   skippedTestCase?: number;
+  filePath?: string;
 }
 
 export type PlaywrightScriptTestHistoryAttributes = Optional<
@@ -21,8 +22,7 @@ export class PlaywrightScriptTestHistoryModel
     IPlaywrightScriptTestHistory,
     PlaywrightScriptTestHistoryAttributes
   >
-  implements IPlaywrightScriptTestHistory
-{
+  implements IPlaywrightScriptTestHistory {
   id!: number;
   playwrightScriptTestIds!: number[];
   projectId!: number;
@@ -34,4 +34,5 @@ export class PlaywrightScriptTestHistoryModel
   createdAt!: Date;
   updatedAt!: Date;
   deletedAt?: Date;
+  filePath?: string;
 }

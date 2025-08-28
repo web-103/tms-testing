@@ -37,6 +37,7 @@ export const createPlaywrightScriptTestHistory = async (body) => {
       failedTestCase: body.failedTestCase || 0,
       skippedTestCase: body.skippedTestCase || 0,
       createdBy: body.userId,
+      filePath: body.s3FilePath || null
     });
 
     const jiraConfig = await models.JiraIntegration.findOne({
@@ -62,7 +63,7 @@ export const createPlaywrightScriptTestHistory = async (body) => {
           `${jiraConfig.jiraBaseUrl}/rest/api/3/project/${jiraConfig.jiraProjectId}`,
           authHeader
         );
-      } catch (err: any) {}
+      } catch (err: any) { }
 
       const result = {
         createdAt: created.createdAt,
