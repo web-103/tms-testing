@@ -150,60 +150,60 @@ module.exports = {
         "/api/v1/module/delete-module/:id",
       ],
 
-      // Testcase permissions
+      // Test Case Management permissions
       [
-        "Create Testcase",
+        "Create Test Case",
         "Create",
-        "Testcase",
+        "Test Case Management",
         "create_testcase",
         "/api/v1/test-case/create-test-case",
       ],
       [
-        "List Testcase",
+        "List Test Case",
         "List",
-        "Testcase",
+        "Test Case Management",
         "list_testcase",
         "/api/v1/test-case/list",
       ],
       [
-        "Update Testcase",
+        "Update Test Case",
         "Update",
-        "Testcase",
+        "Test Case Management",
         "update_testcase",
         "/api/v1/test-case/update-test-case/:id",
       ],
       [
-        "Delete Testcase",
+        "Delete Test Case",
         "Delete",
-        "Testcase",
+        "Test Case Management",
         "delete_testcase",
         "/api/v1/test-case/delete-test-case/:id",
       ],
       [
-        "View Testcase",
+        "View Test Case",
         "Get By Id",
-        "Testcase",
+        "Test Case Management",
         "get_by_id_testcase",
         "/api/v1/test-case/:id",
       ],
       [
         "Import Test Cases",
         "Import",
-        "Testcase",
+        "Test Case Management",
         "import_testcase",
         "/api/v1/test-case/import",
       ],
       [
         "Generate AI Test Case",
         "Generate",
-        "AI",
+        "AI Test Generation",
         "generate_testcase",
         "/api/v1/test-case/generate-test-case",
       ],
       [
         "Save AI Generated Test Case",
         "Save",
-        "AI",
+        "AI Test Generation",
         "save_testcase",
         "/api/v1/test-case/save-ai-generated-test-case",
       ],
@@ -333,13 +333,6 @@ module.exports = {
         "Execute & Run",
         "create_test_runner",
         "/api/v1/apiTestExecute/create-test-runner",
-      ],
-      [
-        "View Test Runners",
-        "Get",
-        "Execute & Run",
-        "get_test_runners",
-        "/api/v1/apiTestExecute/get-test-runner",
       ],
       [
         "Update Test Case Status",
@@ -611,7 +604,7 @@ module.exports = {
       "/api/v1/module/update-module/:id",
       "/api/v1/module/delete-module/:id",
 
-      // Testcase
+      // Test Case Management
       "/api/v1/test-case/create-test-case",
       "/api/v1/test-case/list",
       "/api/v1/test-case/update-test-case/:id",

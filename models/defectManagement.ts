@@ -80,6 +80,12 @@ export default function (sequelize: Sequelize): typeof DefectmangementModel {
           key: "id",
         },
       },
+      isReopened: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+        field: "is_reopened",
+      },
       indexing: {
         type: DataTypes.BIGINT,
         allowNull: true,

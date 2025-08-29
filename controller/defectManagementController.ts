@@ -39,6 +39,7 @@ import { NotificationRequest } from "../interfaces/notifications";
 import { handleHistoryAttachments } from "./apitestExecute";
 import { Op } from "sequelize";
 import { attachFileJiraTicket, createJiraTicket } from "./../utils/jiraApi";
+import _ from "lodash";
 
 export const validateAddDefectLimit = async (
   clientId: number,
@@ -934,8 +935,20 @@ export const updateDefect = async (
     }
 
     finalAttachmentUrls.push(...attachmentUrls);
-    if (!body.testCaseId) {
+
+    if (Object.keys(body).length > 2 && !body.testCaseId) {
       body.testCaseId = null;
+    }
+
+    if (statusChanged) {
+      if (
+        (defect.status === "Fixed" && body.status === "New") ||
+        (defect.status === "Retest" && body.status === "New")
+      ) {
+        body.isReopened = true;
+      } else {
+        body.isReopened = false;
+      }
     }
 
     const [affected, [updated]] = await models.DefectManagement.update(
@@ -1109,5 +1122,242 @@ export const listDefectSeverity = async (req: Request, res: Response) => {
       _statuscode.SERVER_ERROR,
       "List Defect Severity"
     );
+  }
+};
+
+export const generateDefectReport = async (
+  req: Request<{ projectId: string }>,
+  res: Response
+) => {
+  try {
+    const { projectId } = req.params;
+    let { startDate, endDate } = req.query;
+
+    if (!startDate) {
+      const firstDefect = await models.DefectManagement.findOne({
+        where: { deletedAt: null, projectId: +projectId },
+        attributes: ["createdAt"],
+        order: [["createdAt", "ASC"]],
+      });
+      startDate = firstDefect ? firstDefect.createdAt.toISOString() : null;
+    }
+
+    if (!endDate) {
+      endDate = new Date().toISOString();
+    }
+
+    const createdAtFilter: any = {};
+    if (startDate) createdAtFilter[Op.gte] = new Date(startDate as string);
+    if (endDate) createdAtFilter[Op.lte] = new Date(endDate as string);
+
+    const baseWhere = {
+      deletedAt: null,
+      projectId: +projectId,
+      ...(startDate || endDate ? { createdAt: createdAtFilter } : {}),
+    };
+
+    const defect = await models.DefectManagement.findOne({
+      where: { ...baseWhere },
+      include: [
+        {
+          model: models.Projects,
+          as: "project",
+          attributes: ["id", "name"],
+        },
+      ],
+    });
+
+    const totalLogged = await models.DefectManagement.count({
+      where: baseWhere,
+    });
+
+    const totalOpen = await models.DefectManagement.count({
+      where: {
+        ...baseWhere,
+        status: { [Op.in]: ["New", "In-progress", "Retest", "Fixed"] },
+      },
+    });
+
+    const totalClosed = await models.DefectManagement.count({
+      where: {
+        ...baseWhere,
+        status: { [Op.in]: ["Closed", "Rejected"] },
+      },
+    });
+
+    const defectsTrend = await models.DefectManagement.findAll({
+      attributes: [
+        [Sequelize.fn("DATE", Sequelize.col("created_at")), "date"],
+        "status",
+        [Sequelize.fn("COUNT", Sequelize.col("id")), "count"],
+      ],
+      where: baseWhere,
+      group: [Sequelize.fn("DATE", Sequelize.col("created_at")), "status"],
+      order: [[Sequelize.fn("DATE", Sequelize.col("created_at")), "ASC"]],
+      raw: true,
+    });
+
+    const OPEN_STATUSES = ["New", "In-progress", "Retest", "Fixed"];
+    const CLOSED_STATUSES = ["Closed", "Rejected"];
+
+    const trendByDate = _(defectsTrend)
+      .groupBy("date")
+      .map((rows, date) => ({
+        date,
+        open: _.sumBy(rows, (r) =>
+          OPEN_STATUSES.includes(r.status) ? Number(r.count) : 0
+        ),
+        closed: _.sumBy(rows, (r) =>
+          CLOSED_STATUSES.includes(r.status) ? Number(r.count) : 0
+        ),
+      }))
+      .sortBy("date")
+      .value();
+
+    const reopenedDefects = await models.DefectManagement.count({
+      where: { ...baseWhere, isReopened: true },
+    });
+
+    const reopenRate =
+      totalLogged > 0
+        ? Number(((reopenedDefects / totalLogged) * 100).toFixed(2))
+        : 0;
+
+    // ---- Group by Status ----
+    const defectsByStatus = await models.DefectManagement.findAll({
+      attributes: [
+        "status",
+        [Sequelize.fn("COUNT", Sequelize.col("status")), "count"],
+      ],
+      where: baseWhere,
+      group: ["status"],
+      raw: true,
+    });
+
+    const defectsBySeverity = await models.DefectManagement.findAll({
+      attributes: [
+        "severity",
+        [Sequelize.fn("COUNT", Sequelize.col("severity")), "count"],
+      ],
+      where: baseWhere,
+      group: ["severity"],
+      raw: true,
+    });
+
+    const defectsByModule = await models.DefectManagement.findAll({
+      attributes: [
+        [Sequelize.col("testCase->modules.id"), "moduleId"],
+        [Sequelize.col("testCase->modules.name"), "moduleName"],
+        "severity",
+        [
+          Sequelize.fn("COUNT", Sequelize.col("DefectmangementModel.id")),
+          "defectCount",
+        ],
+      ],
+      where: baseWhere,
+      include: [
+        {
+          model: models.TestCase,
+          as: "testCase",
+          attributes: [],
+          include: [
+            {
+              model: models.Modules,
+              as: "modules",
+              attributes: [],
+              where: { deletedAt: null },
+            },
+          ],
+        },
+      ],
+      group: [
+        "testCase->modules.id",
+        "testCase->modules.name",
+        "DefectmangementModel.severity",
+      ],
+      raw: true,
+    });
+
+    const grouped = _.chain(defectsByModule)
+      .groupBy("moduleId")
+      .map((rows, moduleId) => {
+        const moduleName = rows[0].moduleName || "Not Linked";
+        return {
+          moduleId,
+          moduleName,
+          critical:
+            rows.find((r) => r.severity === "Critical")?.defectCount || 0,
+          major: rows.find((r) => r.severity === "Major")?.defectCount || 0,
+          minor: rows.find((r) => r.severity === "Minor")?.defectCount || 0,
+          total: _.sumBy(rows, (r) => Number(r.defectCount)),
+        };
+      })
+      .value();
+
+    const topCriticals = await models.DefectManagement.findAll({
+      where: {
+        ...baseWhere,
+        severity: "Critical",
+        status: { [Op.notIn]: ["Closed", "Rejected"] },
+      },
+      attributes: ["id", "title", "status", "createdAt"],
+      include: [
+        {
+          model: models.Users,
+          as: "assignee",
+          attributes: ["id", "firstName", "lastName"],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+      limit: 5,
+    });
+
+    const existingUser = await models.Users.findOne({
+      where: {
+        id: req.user.id,
+        deletedAt: null,
+      },
+    });
+
+    const report = {
+      header: {
+        project: defect?.project?.name || "",
+        period: { startDate, endDate },
+        generatedOn: new Date(),
+        generatedBy: `${existingUser.firstName} ${existingUser.lastName}`,
+      },
+      overview: {
+        totalLogged,
+        totalOpen,
+        totalClosed,
+        reopenedDefects,
+        reopenRate,
+      },
+      byStatus: defectsByStatus,
+      bySeverity: defectsBySeverity,
+      byModule: grouped,
+      topCriticalDefects: topCriticals.map((d: any) => ({
+        id: d.id,
+        title: d.title,
+        assignee: d.assignee
+          ? `${d.assignee.firstName} ${d.assignee.lastName}`
+          : "Unassigned",
+        status: d.status,
+        reportedDate: d.createdAt,
+      })),
+      trend: trendByDate,
+    };
+
+    return handleSuccess(
+      res,
+      "Defect Summary Report generated",
+      report,
+      {},
+      200,
+      "Generate Report"
+    );
+  } catch (error) {
+    console.error("Generate Defect Report Error:", error);
+    return handleError(res, _getError(error), {}, {}, 500, "Generate Report");
   }
 };
