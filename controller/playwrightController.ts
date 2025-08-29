@@ -216,6 +216,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       urlLink: body.page_url,
       testCaseId: body.testCaseId || null,
       jiraTickets: body.jiraTickets || null,
+      scenario: JSON.stringify(body.multipleTest) || null,
     });
 
     if (body.test_steps && body.test_steps.length > 0) {
