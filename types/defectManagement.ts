@@ -18,7 +18,7 @@ export interface UpdateDefectRequest {
   title?: string;
   description?: string;
   severity?: "Low" | "Medium" | "High" | "Critical";
-  status?: "Open" | "In Progress" | "Resolved" | "Closed" | "Fixed";
+  status?: "New" | "In Progress" | "Resolved" | "Closed" | "Fixed" | "Rejected";
   priority?: "Low" | "Medium" | "High";
   assignUser?: number;
   reportedBy?: number;
@@ -26,6 +26,7 @@ export interface UpdateDefectRequest {
   environment?: string;
   existingUrls?: string[];
   testCaseId?: number;
+  isReopened?: boolean;
 }
 
 export interface ListDefectQuery {

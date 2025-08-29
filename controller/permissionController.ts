@@ -330,7 +330,7 @@ export const getAllPermissions = async (req: Request, res: Response) => {
       const accessModules = userPlan.accessModules ?? {};
 
       if (!accessModules.Integrations?.UiAutomation) {
-        excludedModules.push("TestScript", "UIExecution");
+        excludedModules.push("UI Automation", "UI Execution", "UI Execution History");
       }
 
       if (!accessModules.Wiki) {

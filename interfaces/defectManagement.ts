@@ -18,6 +18,7 @@ export interface DefectmangementAttributes {
   updatedAt?: Date;
   deletedAt?: Date | null;
   indexing?: number | null;
+  isReopened?: boolean | null;
 }
 
 export class DefectmangementModel
