@@ -13,14 +13,14 @@ export interface IPlaywrightScript extends BaseModelAttributes {
   urlLink?: string;
   testCaseId?: number;
   jiraTickets: string[];
+  scenario?: string[];
 }
 
 export type PlaywrightScriptAttributes = Optional<IPlaywrightScript, "id">;
 
 export class PlaywrightScriptModel
   extends Model<IPlaywrightScript, PlaywrightScriptAttributes>
-  implements IPlaywrightScript
-{
+  implements IPlaywrightScript {
   createdAt: Date | null;
   createdBy?: number | null;
   deletedAt?: Date | null;
@@ -36,4 +36,5 @@ export class PlaywrightScriptModel
   urlLink?: string | null;
   testCaseId?: number | null;
   jiraTickets: string[];
+  scenario: string[];
 }

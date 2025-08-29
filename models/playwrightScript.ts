@@ -98,6 +98,12 @@ export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
           key: "id",
         },
       },
+      scenario: {
+        type: DataTypes.JSON,
+        allowNull: true,
+        defaultValue: [],
+        field: "scenario",
+      },
     },
     {
       sequelize,
