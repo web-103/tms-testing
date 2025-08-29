@@ -328,7 +328,7 @@ module.exports = {
 
       // API Test Execute permissions (Test Runner)
       [
-        "Create Test Runner",
+        "Create Test Suite",
         "Create",
         "Execute & Run",
         "create_test_runner",
@@ -342,32 +342,53 @@ module.exports = {
         "/api/v1/apiTestExecute/test-runners/test-cases/status",
       ],
       [
-        "Create Test Runner Result",
+        "Create Test Suite Result",
         "Create",
         "Execute & Run",
         "create_test_runner_result",
         "/api/v1/apiTestExecute/test-runner-result",
       ],
       [
-        "View Test Runner Result",
+        "List Test Runner",
         "Get",
         "Execute & Run",
         "get_test_runner_result",
         "/api/v1/apiTestExecute/test-runner-result/:id",
       ],
       [
-        "Delete Test Runner",
+        "Delete Test Suite",
         "Delete",
         "Execute & Run",
         "delete_test_runner",
         "/api/v1/apiTestExecute/test-runners/:id",
       ],
       [
-        "Execute Test Runner",
+        "Execute Test Suite",
         "Execute",
         "Execute & Run",
         "execute_testcase",
         "/api/v1/apiTestExecute/test-runners/:id/execute",
+      ],
+      [
+        "Update Test Suite",
+        "Execute",
+        "Execute & Run",
+        "update_test_runner",
+        "/api/v1/apiTestExecute/test-runners/:id/update",
+      ],
+      [
+        "View Test Run",
+        "Execute",
+        "Execute & Run",
+        "view_test_runner_result",
+        "/api/v1/apiTestExecute/test-runners/:id/view",
+      ],
+      [
+        "Delete Test Run",
+        "Execute",
+        "Execute & Run",
+        "delete_test_runner_result",
+        "/api/v1/apiTestExecute/test-runners/:id/delete",
       ],
 
       // User permissions
