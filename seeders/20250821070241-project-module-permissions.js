@@ -48,7 +48,6 @@ module.exports = {
         "delete_tag",
         "/api/v1/tags/delete-tag/:id",
       ],
-      ["View Tag", "Get", "Tags", "get_tag", "/api/v1/tags/:id"],
       ["List All Tags", "List", "Tags", "list_tags", "/api/v1/tags"],
 
       // Plans permissions
@@ -207,6 +206,20 @@ module.exports = {
         "save_testcase",
         "/api/v1/test-case/save-ai-generated-test-case",
       ],
+      [
+        "Regenerate AI Test Case",
+        "Save",
+        "AI Test Generation",
+        "regenerate_ai_test_case",
+        "/api/v1/test-case/re-generate-test-case",
+      ],
+      [
+        "Edit AI Test Case",
+        "Save",
+        "AI Test Generation",
+        "update_ai_test_case",
+        "/api/v1/test-case/update_ai_test_case",
+      ],
 
       // API Test Runner permissions (Collections)
       [
@@ -252,7 +265,7 @@ module.exports = {
         "/api/v1/api-test-runner/api-send-request",
       ],
       [
-        "Update Save API Request",
+        "Save API Request",
         "Update",
         "API Runner",
         "update_save_request",
@@ -281,13 +294,6 @@ module.exports = {
         "delete_environment",
         "/api/v1/environment/delete/:id",
       ],
-      [
-        "View Environment",
-        "View",
-        "API Runner",
-        "get_by_id_environment",
-        "/api/v1/environment/:id",
-      ],
 
       // Request permissions
       [
@@ -298,25 +304,11 @@ module.exports = {
         "/api/v1/request/create",
       ],
       [
-        "Update Request",
-        "Update",
-        "API Runner",
-        "update_request",
-        "/api/v1/request/update/:id",
-      ],
-      [
         "Delete Request",
         "Delete",
         "API Runner",
         "delete_request",
         "/api/v1/request/delete/:id",
-      ],
-      [
-        "View Request",
-        "View",
-        "API Runner",
-        "get_by_id_request",
-        "/api/v1/request/:id",
       ],
       [
         "Export Collection",

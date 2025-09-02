@@ -17,11 +17,10 @@ export const findCollection = async (projectId, name, userId) => {
   });
 };
 
-export const findProject = async (projectId, userId) => {
+export const findProject = async (projectId) => {
   return await models.Projects.findOne({
     where: {
       id: +projectId,
-      createdBy: userId,
       deletedAt: null,
     },
   });

@@ -126,34 +126,13 @@ export const createCollection = async (
       if (exceeded) return;
     }
 
-    let project;
-    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
-      project = await models.Projects.findOne({
-        where: {
-          id: projectId,
-          deletedAt: null,
-        },
-      });
-    }
-    if (req.user.userType === USERTYPES.QA) {
-      project = await models.Projects.findOne({
-        where: {
-          id: projectId,
-          deletedAt: null,
-          assignUser: {
-            [Op.contains]: [userId],
-          },
-        },
-      });
-    } else if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      project = await models.Projects.findOne({
-        where: {
-          id: projectId,
-          deletedAt: null,
-          createdBy: userId,
-        },
-      });
-    }
+    let project = await models.Projects.findOne({
+      where: {
+        id: projectId,
+        deletedAt: null,
+      },
+    });
+
     if (!project) {
       return handleError(
         res,
@@ -219,7 +198,7 @@ export const updateCollection = async (
     const userId = req.user.id;
 
     // Check if project exists
-    const project = await findProject(projectId, userId);
+    const project = await findProject(projectId);
 
     if (!project) {
       return handleError(

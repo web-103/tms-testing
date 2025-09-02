@@ -6,13 +6,22 @@ import {
   _statuscode,
   assignOrganizationId,
   createSearchCondition,
+  getCommonCreatedByCondition,
   SortOrder,
 } from "../utils/helper";
 import { AUTH, CONSTANT, USERTYPES } from "../utils/constant";
 import models from "../models/index";
 import { PaginationParams } from "types/projects";
 import { ErrorResponse } from "types/auth";
-import { CreateRoleSuccessResponse, DeleteRoleSuccessResponse, GetRoleByIdResponse, GetRolesSuccessResponse, ListRolesResponse, UpdateRoleSuccessResponse } from "interfaces/roles";
+import {
+  CreateRoleSuccessResponse,
+  DeleteRoleSuccessResponse,
+  GetRoleByIdResponse,
+  GetRolesSuccessResponse,
+  ListRolesResponse,
+  UpdateRoleSuccessResponse,
+} from "interfaces/roles";
+import { Op } from "sequelize";
 
 export const createRole = async (
   req: Request<{}, {}, CreateRoleRequest>,
@@ -87,6 +96,12 @@ export const getRoles = async (
       createdBy: req.user.id,
     };
 
+    const createdBy = await getCommonCreatedByCondition(req.user);
+    whereCondition = {
+      ...whereCondition,
+      ...createdBy,
+    };
+
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
         "name",
@@ -142,10 +157,19 @@ export const getRoles = async (
   }
 };
 
-export const listRoles = async (req: Request, res: Response<ListRolesResponse | ErrorResponse>) => {
-  const whereCondition: { [key: string]: any } = {
+export const listRoles = async (
+  req: Request,
+  res: Response<ListRolesResponse | ErrorResponse>
+) => {
+  let whereCondition: { [key: string]: any } = {
     deletedAt: null,
     createdBy: req.user.id,
+  };
+
+  const createdBy = await getCommonCreatedByCondition(req.user);
+  whereCondition = {
+    ...whereCondition,
+    ...createdBy,
   };
 
   const roles = await models.Roles.findAll({
@@ -359,7 +383,10 @@ export const deleteRole = async (
   }
 };
 
-export const getRoleId = async (req: Request<{id:string},{},{}>, res: Response<GetRoleByIdResponse | ErrorResponse>) => {
+export const getRoleId = async (
+  req: Request<{ id: string }, {}, {}>,
+  res: Response<GetRoleByIdResponse | ErrorResponse>
+) => {
   try {
     const roleData = await models.Roles.findOne({
       where: {

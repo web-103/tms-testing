@@ -761,6 +761,35 @@ export const isAccessibleRoute = async (user: any, projectId: any) => {
   }
 };
 
+export const getCommonCreatedByCondition = async (user: any) => {
+  const isClientAdmin = user.userType === USERTYPES.CLIENT_ADMIN;
+  const isAdmin = user.userType === USERTYPES.ADMIN;
+
+  let whereCondition: any = {};
+
+  if (isClientAdmin || isAdmin) {
+    const loggedInUser = await models.Users.findByPk(+user.id);
+    const clientId = isClientAdmin ? user.id : loggedInUser.clientId;
+
+    const adminUsers = await models.Users.findAll({
+      where: {
+        clientId: clientId,
+        deletedAt: null,
+        userType: USERTYPES.ADMIN,
+      },
+      attributes: ["id"],
+    });
+
+    const adminUserIds = adminUsers.map((user) => user.id);
+
+    whereCondition.createdBy = {
+      [Op.in]: [clientId, ...adminUserIds],
+    };
+  }
+
+  return whereCondition; 
+};
+
 function getAuthHeaders(jiraUser) {
   const decryptedToken = decrypt(jiraUser.jiraApiToken).data;
   const token = `Basic ${Buffer.from(

@@ -555,34 +555,12 @@ export const viewTestCase = async (
       );
     }
 
-    let commonQuery;
-
     let whereCondition = {};
 
-    if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
-      if (req.user.userType === USERTYPES.ADMIN) {
-        const loggedInuser = await models.Users.findByPk(+req.user.id, {
-          attributes: ["id", "clientId"],
-        });
+    whereCondition = {
+      deletedAt: null,
+    };
 
-        commonQuery = await commonProjectQuery(loggedInuser.clientId);
-
-        whereCondition = {
-          deletedAt: null,
-          ...commonQuery,
-        };
-      } else {
-        commonQuery = await commonProjectQuery(req.user.id);
-        whereCondition = {
-          deletedAt: null,
-          ...commonQuery,
-        };
-      }
-    } else {
-      whereCondition = {
-        deletedAt: null,
-      };
-    }
     const testCase = await models.TestCase.findOne({
       where: {
         id,
@@ -685,11 +663,9 @@ export const updateTestCase = async (
       );
     }
 
-    const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       id: testCaseToUpdate.projectId,
       deletedAt: null,
-      ...commonQuery,
     };
 
     const project = await models.Projects.findOne({
@@ -881,11 +857,9 @@ export const deleteTestCase = async (
       );
     }
 
-    const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       id: testCase.projectId,
       deletedAt: null,
-      ...commonQuery,
     };
 
     const project = await models.Projects.findOne({
