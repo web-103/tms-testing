@@ -143,16 +143,19 @@ export const listProjects = async (
     const trimmedSearch = typeof search === "string" ? search.trim() : "";
     const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
     const isClientAdmin = req.user.userType === USERTYPES.CLIENT_ADMIN;
-    const isQA = req.user.userType === USERTYPES.QA;
     const isAdmin = req.user.userType === USERTYPES.ADMIN;
+    const isQA = req.user.userType === USERTYPES.QA;
 
     let whereCondition: { [key: string]: any } = { deletedAt: null };
 
     // User-based access control
-    if (isClientAdmin) {
+    if (isClientAdmin || isAdmin) {
+      const user = await models.Users.findByPk(+req.user.id);
+      const clientId = isClientAdmin ? req.user.id : user.clientId;
+
       const adminUsers = await models.Users.findAll({
         where: {
-          clientId: req.user.id,
+          clientId: clientId,
           deletedAt: null,
           userType: USERTYPES.ADMIN,
         },
@@ -162,16 +165,10 @@ export const listProjects = async (
       const adminUserIds = adminUsers.map((user) => user.id);
 
       whereCondition.createdBy = {
-        [Op.in]: [req.user.id, ...adminUserIds],
+        [Op.in]: [clientId, ...adminUserIds],
       };
     }
 
-    const user = await models.Users.findByPk(+req.user.id);
-    if (isAdmin) {
-      whereCondition.createdBy = {
-        [Op.in]: [+user.clientId, +req.user.id],
-      };
-    }
     if (isQA) whereCondition.assignUser = { [Op.contains]: [req.user.id] };
     if (organizationId) whereCondition.organizationId = organizationId;
     if (isSuperAdmin && clientId) whereCondition.createdBy = clientId;
