@@ -592,7 +592,6 @@ export const getModule = async (
         ],
       };
 
-      console.dir(whereCondition, { depth: null });
     } else if (req.user.userType === USERTYPES.ADMIN) {
       whereCondition = { deletedAt: null };
     } else {
