@@ -119,7 +119,7 @@ async function getSuperAdminDashboard(whereCondition, organizationId: string) {
       where: {
         isActive: true,
         deletedAt: null,
-        organizationId,
+        slug: { [Op.ne]: null },
       },
     }),
   ]);

@@ -1543,7 +1543,7 @@ export const sendSignUpLink = async (
 
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
-      : encodeSignupData(email, planType);
+      : encodeSignupData(email, planType, finalUserType);
     const signupLink = `${feUrl}/invite/${encodeURIComponent(encodedToken)}`;
 
     let isPlanExist;

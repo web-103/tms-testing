@@ -41,24 +41,24 @@ export const globalValidationSchema = {
     "string.empty": "Role ID is required",
     "any.required": "Role ID is required",
   }),
-    companyName: Joi.string().required().messages({
+  companyName: Joi.string().optional().messages({
     "string.base": "companyName must be a string",
     "string.empty": "companyName  is required",
-    "any.required": "companyName is required",
   }),
-    industry: Joi.string().allow("", null).optional().messages({
-      "string.base": "industry must be a string or null",
-    }),
-    planType: Joi.string().optional().messages({
+  industry: Joi.string().allow("", null).optional().messages({
+    "string.base": "industry must be a string or null",
+  }),
+  planType: Joi.string().optional().messages({
     "string.base": "planType a string",
     "string.empty": "planType is required",
     "any.required": "planType is required",
   }),
-      token: Joi.string().optional().messages({
+  token: Joi.string().optional().messages({
     "string.base": "token a string",
     "string.empty": "token is required",
     "any.required": "token is required",
   }),
+  phoneNumber: Joi.number().optional(),
 };
 
 /**
@@ -69,10 +69,11 @@ export const registerUserSchema = Joi.object({
   lastName: globalValidationSchema.lastName,
   email: globalValidationSchema.email,
   password: globalValidationSchema.password,
-  companyName:  globalValidationSchema.companyName,
+  companyName: globalValidationSchema.companyName,
   industry: globalValidationSchema.industry,
   planType: globalValidationSchema.planType,
-  token: globalValidationSchema.token
+  token: globalValidationSchema.token,
+  phoneNumber: globalValidationSchema.phoneNumber,
 });
 
 /**
@@ -120,7 +121,7 @@ export const connectedToJiraSchema = Joi.object({
     "string.empty": "jiraEmail is required",
     "any.required": "jiraEmail is required",
   }),
-  jiraBaseUrl:  Joi.string().required().messages({
+  jiraBaseUrl: Joi.string().required().messages({
     "string.empty": "jiraBaseUrl is required",
     "any.required": "jiraBaseUrl is required",
   }),
@@ -128,9 +129,9 @@ export const connectedToJiraSchema = Joi.object({
     "string.empty": "jiraApiToken is required",
     "any.required": "jiraApiToken is required",
   }),
-  projectId: Joi.string().allow(null, '').optional().messages({
+  projectId: Joi.string().allow(null, "").optional().messages({
     "string.base": "projectId must be a string",
-  }),  
+  }),
 });
 
 /**

@@ -241,16 +241,28 @@ export const listProjects = async (
         include: [
           [
             Sequelize.literal(`(
-              SELECT COUNT(*)
-              FROM "modules" AS md
-              WHERE md."project_id" = "ProjectModel"."id"
-              AND md."deleted_at" IS NULL
-            )`),
+          SELECT COUNT(*)
+          FROM "modules" AS md
+          WHERE md."project_id" = "ProjectModel"."id"
+          AND md."deleted_at" IS NULL
+        )`),
             "modulesCount",
           ],
         ],
       },
-      include: modelIncludes,
+      include: [
+        ...modelIncludes,
+        {
+          model: models.Users,
+          as: "clientAdmin",
+          attributes: ["companyName"],
+          required: false,
+          where: {
+            userType: USERTYPES.CLIENT_ADMIN,
+            deletedAt: null,
+          },
+        },
+      ],
       limit,
       offset,
       order: orderby,
