@@ -637,8 +637,12 @@ export const queuerunPlaywright = async (data: any) => {
 
   try {
     console.log(testFolder, "testFolder==>");
-    const { stdout } = await execAsync(testCommand, { cwd: testFolder });
-    console.log("✅ Test output:\n", stdout);
+    try {
+      const { stdout } = await execAsync(testCommand, { cwd: testFolder });
+      console.log("✅ Test output:\n", stdout);
+    } catch (error) {
+      console.log("🚀 ~ queuerunPlaywright ~ error:", error)
+    }
     const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
     const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
     const zipPath = path.join(testFolder, "report.zip");
