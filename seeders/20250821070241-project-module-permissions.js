@@ -432,59 +432,66 @@ module.exports = {
       [
         "Generate Test Script",
         "Generate",
-        "UI Automation",
+        "Test Builder",
         "generate_test_script",
         "/api/v1/test-script/generate",
       ],
       [
         "Save Test Script",
         "Save",
-        "UI Automation",
+        "Test Builder",
         "save_test_script",
         "/api/v1/test-script/save",
       ],
 
       // UI Execution
       [
-        "List UI Executions",
+        "List Executions",
         "List",
-        "UI Execution",
+        "Execute Tests",
         "ui_execution_list",
         "/api/v1/ui-execution/list",
       ],
       [
-        "View UI Execution",
+        "View Execution",
         "View",
-        "UI Execution",
+        "Execute Tests",
         "ui_execution_view",
         "/api/v1/ui-execution/:id",
       ],
       [
-        "Execute UI Test",
+        "Execute Test",
         "Execute",
-        "UI Execution",
+        "Execute Tests",
         "ui_execution_execute",
         "/api/v1/ui-execution/execute/:id",
       ],
       [
-        "Delete UI Execution",
+        "Update Execute Test",
+        "Execute",
+        "Execute Tests",
+        "update_execution_execute",
+        "/api/v1/ui-execution/execute/:id",
+      ],
+      [
+        "Delete Execution",
         "Delete",
-        "UI Execution",
+        "Execute Tests",
         "ui_execution_delete",
         "/api/v1/ui-execution/delete/:id",
       ],
 
       [
-        "List UI Execution History",
+        "List Execution History",
         "List",
-        "UI Execution History",
+        "Execution History",
         "ui_execution_history_list",
         "/api/v1/ui-execution/history",
       ],
       [
-        "Delete UI Execution History",
+        "Delete Execution History",
         "Delete",
-        "UI Execution History",
+        "Execution History",
         "ui_execution_history_delete",
         "/api/v1/ui-execution/history/delete/:id",
       ],
@@ -511,7 +518,6 @@ module.exports = {
         "delete_wiki",
         "/api/v1/wiki/delete-wiki/:id",
       ],
-      ["View Wiki", "View", "Wiki", "get_by_id_wiki", "/api/v1/wiki/:id"],
 
       // Defect permissions
       [

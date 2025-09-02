@@ -241,6 +241,12 @@ DB.Projects.belongsTo(DB.Users, {
   as: "user", // alias used in your include
 });
 
+DB.Projects.belongsTo(DB.Users, {
+  foreignKey: "organizationId",
+  targetKey: "organizationId",
+  as: "clientAdmin",
+});
+
 DB.TestRunnerTestCase.belongsTo(DB.TestCase, {
   foreignKey: "testCaseId",
 });
