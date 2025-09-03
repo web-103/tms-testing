@@ -9,6 +9,8 @@ import {
   _statuscode,
   SortOrder,
   checkIfProjectExists,
+  getClient,
+  getCommonCreatedByCondition,
 } from "../utils/helper";
 import {
   CreateProjectRequest,
@@ -27,6 +29,10 @@ export const validateProjectLimit = async (
 ) => {
   if (req.user.userType === USERTYPES.SUPER_ADMIN) {
     return { exceeded: false };
+  }
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
   }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
@@ -495,15 +501,13 @@ export const updateProject = async (
       deletedAt: null,
     };
     if (req.user.userType != USERTYPES.SUPER_ADMIN) {
-      if (req.user.userType === USERTYPES.ADMIN) {
-        const loggedInuser = await models.Users.findByPk(+req.user.id, {
-          attributes: ["id", "clientId"],
-        });
-        whereCondition.createdBy = loggedInuser.clientId;
-      } else {
-        whereCondition.createdBy = req.user.id;
-      }
+      const createdBy = await getCommonCreatedByCondition(req.user);
+      whereCondition = {
+        ...whereCondition,
+        ...createdBy,
+      };
     }
+
     const project = await models.Projects.findOne({
       where: { id, ...whereCondition },
     });

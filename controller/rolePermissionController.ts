@@ -468,7 +468,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
       };
       for (const p of permissions) {
         if (
-          ["UI Automation", "UI Execution", "UI Execution History"].includes(
+          ["Test Builder", "Execute Tests", "Execution History"].includes(
             p.mainModule
           )
         ) {

@@ -58,7 +58,7 @@ export const globalValidationSchema = {
     "string.empty": "token is required",
     "any.required": "token is required",
   }),
-  phoneNumber: Joi.number().optional(),
+  phoneNumber: Joi.number().optional().allow("", null),
 };
 
 /**
