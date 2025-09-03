@@ -367,4 +367,15 @@ DB.Users.hasMany(DB.Subscription, {
   foreignKey: "user_id",
   as: "userSubscription",
 });
+
+DB.UserPlans.belongsTo(DB.Subscription, {
+  foreignKey: "subscriptionId",
+  as: "subscription",
+});
+
+DB.Subscription.hasMany(DB.UserPlans, {
+  foreignKey: "subscriptionId",
+  as: "userPlans",
+});
+
 export default DB;

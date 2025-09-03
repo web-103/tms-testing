@@ -61,6 +61,11 @@ export default function (sequelize: Sequelize): typeof UserPlanModel {
         defaultValue: "active",
         field: "plan_status",
       },
+      planPrice: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+        field: "plan_price",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

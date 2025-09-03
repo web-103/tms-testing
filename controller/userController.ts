@@ -12,6 +12,7 @@ import {
   generateRandomToken,
   getFEUrl,
   getProjects,
+  getUserSubscriptionsAndPlans,
   hashPassword,
   SortOrder,
   validateJiraCredentials,
@@ -254,6 +255,7 @@ export const createUser = async (
         planName: isPlanExist.name,
         planFeatures: isPlanExist.features,
         accessModules: isPlanExist.accessModules,
+        planPrice: isPlanExist.price,
       });
     }
 
@@ -486,6 +488,7 @@ async function handlePlanUpdate(planId: number, userId: string, res: Response) {
     planName: plan.name,
     planFeatures: plan.features,
     accessModules: plan.accessModules,
+    planPrice: plan.price,
   });
 }
 
@@ -757,6 +760,8 @@ export const getUser = async (
       ],
     });
 
+    const result = await getUserSubscriptionsAndPlans(+id);
+
     if (!user) {
       return handleError(
         res,
@@ -811,6 +816,7 @@ export const getUser = async (
       canEditClientInfo: false,
       userType: user.userType,
       userSubscription: user.userSubscription?.[0] || null,
+      UserPlans:result
     };
 
     if (user.settings) {
@@ -1588,6 +1594,7 @@ export const sendSignUpLink = async (
         planName: isPlanExist.name,
         planFeatures: isPlanExist.features,
         accessModules: isPlanExist.accessModules,
+        planPrice: isPlanExist.price,
       });
     }
 
