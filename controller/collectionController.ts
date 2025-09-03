@@ -24,7 +24,7 @@ import {
   GetAllCollectionEnvironmentsResponse,
   GetSingleCollectionEnvironmentResponse,
 } from "./../interfaces/collectionEnvironment";
-import { createSearchCondition, isAccessibleRoute } from "../utils/helper";
+import { createSearchCondition, getClient, isAccessibleRoute } from "../utils/helper";
 import { ErrorResponse } from "types/auth";
 
 export const validateCollectionLimit = async (
@@ -48,6 +48,10 @@ export const validateCollectionLimit = async (
 
   const allUserIds = allUsers.map((u) => u.id);
   userIds = [...userIds, ...allUserIds];
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
+  }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [

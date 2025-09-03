@@ -791,6 +791,21 @@ export const getCommonCreatedByCondition = async (user: any) => {
   return whereCondition;
 };
 
+export const getClient = async (req: any) => {
+  let clientId;
+  const findClient = await models.Users.findOne({
+    attributes: ["id", "clientId"],
+    where: {
+      organizationId: req.user.organizationId,
+      deletedAt: null,
+      userType: USERTYPES.CLIENT_ADMIN,
+    },
+  });
+  clientId = +findClient.id;
+
+  return clientId;
+};
+
 function getAuthHeaders(jiraUser) {
   const decryptedToken = decrypt(jiraUser.jiraApiToken).data;
   const token = `Basic ${Buffer.from(

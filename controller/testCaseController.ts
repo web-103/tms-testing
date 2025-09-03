@@ -4,6 +4,7 @@ import {
   _getError,
   _statuscode,
   createSearchCondition,
+  getClient,
   isAccessibleRoute,
   SortOrder,
 } from "../utils/helper";
@@ -92,6 +93,10 @@ export const validateTestCaseLimit = async (
 
   const allUserIds = allUsers.map((u) => u.id);
   userIds = [...userIds, ...allUserIds];
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
+  }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [

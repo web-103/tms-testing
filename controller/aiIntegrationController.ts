@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { _getError, _statuscode } from "../utils/helper";
+import { _getError, _statuscode, getClient } from "../utils/helper";
 
 import models from "../models/index";
 import { GeneratedTestCaseRequest } from "../types/testcase";
@@ -239,6 +239,10 @@ export const validateAIRequestLimit = async (
 
   const allUserIds = allUsers.map((u) => u.id);
   userIds = [...userIds, ...allUserIds];
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
+  }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [

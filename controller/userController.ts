@@ -10,6 +10,7 @@ import {
   encodeSignupData,
   generatePassword,
   generateRandomToken,
+  getClient,
   getFEUrl,
   getProjects,
   getUserSubscriptionsAndPlans,
@@ -81,6 +82,10 @@ export const validateUserLimit = async (
 ) => {
   if (req.user.userType === USERTYPES.SUPER_ADMIN) {
     return { exceeded: false };
+  }
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
   }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
@@ -816,7 +821,7 @@ export const getUser = async (
       canEditClientInfo: false,
       userType: user.userType,
       userSubscription: user.userSubscription?.[0] || null,
-      UserPlans:result
+      UserPlans: result,
     };
 
     if (user.settings) {

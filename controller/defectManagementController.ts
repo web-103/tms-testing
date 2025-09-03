@@ -6,6 +6,7 @@ import {
   _statuscode,
   createSearchCondition,
   generateOrderBy,
+  getClient,
   getFEUrl,
   isAccessibleRoute,
   SortOrder,
@@ -62,6 +63,10 @@ export const validateAddDefectLimit = async (
 
   const allUserIds = allUsers.map((u) => u.id);
   userIds = [...userIds, ...allUserIds];
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
+  }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [

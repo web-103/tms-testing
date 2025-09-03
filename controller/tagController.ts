@@ -282,7 +282,7 @@ export const deleteTag = async (
     }
 
     const tag = await models.Tags.findOne({
-      where: { id: tagId, deletedAt: null, createdBy: userId },
+      where: { id: tagId, deletedAt: null },
     });
 
     if (!tag) {
@@ -299,7 +299,7 @@ export const deleteTag = async (
     const [affectedCount, [deletedTag]] = await models.Tags.update(
       { deletedAt: new Date() },
       {
-        where: { id: tagId, deletedAt: null, createdBy: userId },
+        where: { id: tagId, deletedAt: null },
         returning: true,
       }
     );
