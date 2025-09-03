@@ -14,6 +14,7 @@ import { Response } from "express";
 import { decrypt } from "./../config/decrypt";
 
 import dotenv from "dotenv";
+import { getLatestInvoiceLink } from "./stripe";
 dotenv.config();
 
 interface AuthData {
@@ -787,7 +788,7 @@ export const getCommonCreatedByCondition = async (user: any) => {
     };
   }
 
-  return whereCondition; 
+  return whereCondition;
 };
 
 function getAuthHeaders(jiraUser) {
@@ -842,4 +843,75 @@ export const getFEUrl = (req) => {
   }
 
   return finalURL;
+};
+
+export const getUserSubscriptionsAndPlans = async (userId: number) => {
+  try {
+    const userPlans = await models.UserPlans.findAll({
+      where: { userId },
+      attributes: [
+        "id",
+        "userId",
+        "planId",
+        "numberOfDays",
+        "numberOfQa",
+        "isActive",
+        "planPrice",
+        "subscriptionId",
+        "planName",
+        "planStatus",
+        "createdAt",
+        "deletedAt",
+      ],
+      include: [
+        {
+          model: models.Plan,
+          as: "plan",
+          attributes: ["id", "name", "description", "price"],
+        },
+        {
+          model: models.Subscription,
+          as: "subscription",
+        },
+      ],
+    });
+
+    const enrichedPlans = await Promise.all(
+      userPlans.map(async (plan: any) => {
+        let invoiceLinks = null;
+
+        if (plan.subscription?.stripeSubscriptionId) {
+          try {
+            invoiceLinks = await getLatestInvoiceLink(
+              plan.subscription.stripeSubscriptionId
+            );
+          } catch (err) {
+            console.error(
+              `Failed to fetch invoice for subscription ${plan.subscription.stripeSubscriptionId}:`,
+              err
+            );
+          }
+        }
+
+        return {
+          ...plan.toJSON(),
+          invoiceLinks,
+        };
+      })
+    );
+
+    return {
+      success: true,
+      data: {
+        userPlans: enrichedPlans,
+      },
+    };
+  } catch (error) {
+    console.error("Error fetching user subscriptions & plans:", error);
+    return {
+      success: false,
+      message: "Failed to fetch user subscriptions and plans",
+      error,
+    };
+  }
 };

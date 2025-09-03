@@ -471,7 +471,7 @@ module.exports = {
         "Execute",
         "Execute Tests",
         "update_execution_execute",
-        "/api/v1/ui-execution/execute/:id",
+        "/api/v1/ui-execution/update-execute/:id",
       ],
       [
         "Delete Execution",

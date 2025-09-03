@@ -103,6 +103,7 @@ export const createCheckoutSessionHandler = async (
       subscriptionId: Subscription.id,
       planName: plan.name,
       planFeatures: plan.features,
+      planPrice: plan.price,
       accessModules: plan.accessModules,
       planStatus: "pending",
     });
