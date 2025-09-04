@@ -493,7 +493,7 @@ async function updateRef(owner, repo, branch, commitSha, token) {
   );
 }
 
-async function pushFiles(jsonFile, owner, repo, branch, token) {
+async function pushFiles(jsonFile, owner, repo, branch, token, message = "Initial commit") {
 
   // 1. Get branch ref
   const refRes = await axios.get(
@@ -517,7 +517,7 @@ async function pushFiles(jsonFile, owner, repo, branch, token) {
   ], jsonFile);
 
   // 5. Create commit
-  const newCommitSha = await createCommit("Initial commit", parentSha, treeSha, owner, repo, token);
+  const newCommitSha = await createCommit(message, parentSha, treeSha, owner, repo, token);
 
   // 6. Update ref
   await updateRef(owner, repo, branch, newCommitSha, token);
@@ -526,8 +526,8 @@ async function pushFiles(jsonFile, owner, repo, branch, token) {
 }
 export async function commitAndPush(req: Request, res: Response) {
   try {
-    const { jsonFile, owner, repo, branch, token, collectionId } = req.body;
-    const [affectedRows, [updatedCollection]] = await models.Collections.update(
+    const { jsonFile, owner, repo, branch, token, collectionId, message } = req.body;
+    await models.Collections.update(
       { githubRepo: repo, githubSourceBranch: branch, githubBranch: branch },
       {
         where: {
@@ -537,7 +537,7 @@ export async function commitAndPush(req: Request, res: Response) {
         returning: true,
       }
     );
-    await pushFiles(jsonFile, owner, repo, branch, token).catch(console.error);
+    await pushFiles(jsonFile, owner, repo, branch, token, message).catch(console.error);
 
     return handleSuccess(
       res,
