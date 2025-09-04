@@ -261,6 +261,7 @@ export const createUser = async (
         planFeatures: isPlanExist.features,
         accessModules: isPlanExist.accessModules,
         planPrice: isPlanExist.price,
+        planStatus: "Trial",
       });
     }
 
@@ -737,7 +738,9 @@ export const getUser = async (
           required: false,
           where: {
             deletedAt: null,
-            planStatus: "active",
+            planStatus: {
+              [Op.in]: ["active", "Trial"],
+            },
           },
           include: [
             {
@@ -825,6 +828,9 @@ export const getUser = async (
       userResponse.canEditClientInfo = user.settings.canEditClientInfo;
     } else {
       userResponse.canEditClientInfo = false;
+    }
+
+    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
     }
 
     if (user.userPlans) {
@@ -1597,6 +1603,7 @@ export const sendSignUpLink = async (
         planFeatures: isPlanExist.features,
         accessModules: isPlanExist.accessModules,
         planPrice: isPlanExist.price,
+        planStatus: "Trial",
       });
     }
 
@@ -1896,7 +1903,8 @@ export const resendVerificationLink = async (
 
     if (
       user.userType === USERTYPES.QA ||
-      (user.userType === USERTYPES.CLIENT_ADMIN &&
+      ((user.userType === USERTYPES.CLIENT_ADMIN ||
+        user.userType === USERTYPES.ADMIN) &&
         user.signInType === SIGN_IN_TYPE.MANUAL)
     ) {
       confirmationLink = `${feUrl}/set-password/${confirmEmailToken}`;
