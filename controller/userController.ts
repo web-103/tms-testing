@@ -10,6 +10,7 @@ import {
   encodeSignupData,
   generatePassword,
   generateRandomToken,
+  getClient,
   getFEUrl,
   getProjects,
   hashPassword,
@@ -72,6 +73,7 @@ import {
 } from "../interfaces/users";
 import { ErrorResponse } from "types/auth";
 import { sign } from "crypto";
+import { getLatestInvoiceLink } from "../utils/stripe";
 
 export const validateUserLimit = async (
   clientId: number,
@@ -80,6 +82,10 @@ export const validateUserLimit = async (
 ) => {
   if (req.user.userType === USERTYPES.SUPER_ADMIN) {
     return { exceeded: false };
+  }
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
   }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
@@ -254,6 +260,7 @@ export const createUser = async (
         planName: isPlanExist.name,
         planFeatures: isPlanExist.features,
         accessModules: isPlanExist.accessModules,
+        planPrice: isPlanExist.price,
       });
     }
 
@@ -398,7 +405,8 @@ async function handleEmailChangeIfNeeded(
   payload: UpdateUser,
   user: IUser,
   loggedInUser: IUser,
-  ioRoot, req:any
+  ioRoot,
+  req: any
 ) {
   const { oldEmail, email: newEmail } = payload;
   if (!oldEmail || !newEmail || oldEmail === newEmail) return;
@@ -485,6 +493,7 @@ async function handlePlanUpdate(planId: number, userId: string, res: Response) {
     planName: plan.name,
     planFeatures: plan.features,
     accessModules: plan.accessModules,
+    planPrice: plan.price,
   });
 }
 
@@ -957,7 +966,9 @@ export const getAllUsers = async (
     } = req.query;
 
     const { limit, offset } = getPagination(+page, +size);
-    const whereCondition = { deletedAt: null };
+    const whereCondition = {
+      deletedAt: null,
+    };
 
     const loggedInuser = await models.Users.findByPk(+req.user.id, {
       attributes: ["id", "clientId"],
@@ -1051,7 +1062,34 @@ export const getAllUsers = async (
         ],
       });
 
-      enrichedUsers.push(user);
+      // enrichedUsers.push(user);
+
+      const adminUsers = await models.Users.findAndCountAll({
+        where: {
+          organizationId: user.organizationId,
+          deletedAt: null,
+          isVerified: true,
+          isActive: true,
+          [Op.or]: [
+            { userType: USERTYPES.ADMIN },
+            { userType: USERTYPES.CLIENT_ADMIN },
+          ],
+        },
+        attributes: [
+          "id",
+          "firstName",
+          "lastName",
+          "email",
+          "isVerified",
+          "organizationId",
+          "userType",
+          "isActive",
+          "createdAt",
+          "clientId",
+        ],
+      });
+
+      enrichedUsers.push(...adminUsers.rows);
     }
 
     return handleSuccess(
@@ -1089,7 +1127,7 @@ export const listUsers = async (
     let whereCondition: {
       deletedAt: null;
       userType: string;
-      clientId?: string;
+      clientId?: string | number | { [Op.or]: (string | number)[] };
       isVerified?: boolean;
       isActive?: boolean;
     } = {
@@ -1104,6 +1142,11 @@ export const listUsers = async (
       req.user.userType === USERTYPES.SUPER_ADMIN
     ) {
       whereCondition.clientId = req.user.id;
+    } else if (req.user.userType === USERTYPES.ADMIN) {
+      const loggedInUser = await models.Users.findByPk(req.user.id, {});
+      whereCondition.clientId = {
+        [Op.or]: [loggedInUser.clientId, req.user.id],
+      };
     }
 
     if (typeof search === "string" && search.trim() !== "") {
@@ -1508,7 +1551,7 @@ export const sendSignUpLink = async (
 
     const encodedToken = roleId
       ? encodeSignupData(email, planType, finalUserType, roleId)
-      : encodeSignupData(email, planType);
+      : encodeSignupData(email, planType, finalUserType);
     const signupLink = `${feUrl}/invite/${encodeURIComponent(encodedToken)}`;
 
     let isPlanExist;
@@ -1553,6 +1596,7 @@ export const sendSignUpLink = async (
         planName: isPlanExist.name,
         planFeatures: isPlanExist.features,
         accessModules: isPlanExist.accessModules,
+        planPrice: isPlanExist.price,
       });
     }
 
@@ -2304,7 +2348,6 @@ export const deleteJiraIntegration = async (
       where: {
         projectId: projectId,
         deletedAt: null,
-        userId: userId,
       },
     });
 
@@ -2383,20 +2426,16 @@ async function handleFilters(
     );
   }
 
-  // User visibility
-  // const isClientAdminOrAdmin = [
-  //   USERTYPES.CLIENT_ADMIN,
-  //   USERTYPES.ADMIN,
-  // ].includes(req.user.userType);
+  const isClientAdmin = req.user.userType === USERTYPES.CLIENT_ADMIN;
+  const isAdmin = req.user.userType === USERTYPES.ADMIN;
 
-  // if (isClientAdminOrAdmin) {
-  //   whereCondition.client_id = req.user.id;
-  // }
+  if (isClientAdmin || isAdmin) {
+    const loggedInUser = await models.Users.findByPk(+req.user.id);
+    const clientId = isClientAdmin ? req.user.id : loggedInUser.clientId;
 
-  if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
     const adminUsers = await models.Users.findAll({
       where: {
-        clientId: req.user.id,
+        clientId: clientId,
         deletedAt: null,
         userType: USERTYPES.ADMIN,
       },
@@ -2406,13 +2445,7 @@ async function handleFilters(
     const adminUserIds = adminUsers.map((user) => user.id);
 
     whereCondition.client_id = {
-      [Op.in]: [req.user.id, ...adminUserIds],
-    };
-  }
-
-  if (req.user.userType === USERTYPES.ADMIN) {
-    whereCondition.client_id = {
-      [Op.in]: [filters.loggedInuser.clientId, req.user.id],
+      [Op.in]: [clientId, ...adminUserIds],
     };
   }
 
@@ -2449,18 +2482,13 @@ async function handleProjectFilter(
   }
 
   const assignedUserIds: number[] = project.get("assignUser") ?? [];
-  if (!assignedUserIds.length) {
-    return handleSuccess(
-      res,
-      "No users assigned to this project",
-      getPaginationData({ count: 0, rows: [] }, +page, limit),
-      {},
-      _statuscode.SUCCESS,
-      "User listing"
-    );
+
+  if (assignedUserIds.length !== 0) {
+    whereCondition.id = assignedUserIds;
+  } else {
+    whereCondition.userType = [];
   }
 
-  whereCondition.id = assignedUserIds;
   return null;
 }
 
@@ -2479,22 +2507,40 @@ async function enrichUsers(users: UserModel[]) {
       ]);
 
       const projectIds = projects.map((p) => p.id);
-      const [manualTestCaseCount, aiTestCaseCount] = await Promise.all([
-        models.TestCase.count({
-          where: {
-            deletedAt: null,
-            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
-            projectId: projectIds,
-          },
-        }),
-        models.TestCase.count({
-          where: {
-            deletedAt: null,
-            testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
-            projectId: projectIds,
-          },
-        }),
-      ]);
+      const collections = await models.Collections.findAll({
+        where: {
+          deletedAt: null,
+          projectId: { [Op.in]: projectIds },
+        },
+        attributes: ["id"],
+        raw: true,
+      });
+      const collectionIds = collections.map((col) => col.id);
+
+      const [manualTestCaseCount, aiTestCaseCount, apirunCount] =
+        await Promise.all([
+          models.TestCase.count({
+            where: {
+              deletedAt: null,
+              testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.MANUAL,
+              projectId: projectIds,
+            },
+          }),
+          models.TestCase.count({
+            where: {
+              deletedAt: null,
+              testCaseType: CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AI,
+              projectId: projectIds,
+            },
+          }),
+          await models.ApiRequest.count({
+            where: {
+              deletedAt: null,
+              isSave: true,
+              collectionId: { [Op.in]: collectionIds },
+            },
+          }),
+        ]);
 
       return {
         ...user.toJSON(),
@@ -2502,7 +2548,113 @@ async function enrichUsers(users: UserModel[]) {
         projectCount,
         manualTestCaseCount,
         aiTestCaseCount,
+        apirunCount,
       };
     })
   );
 }
+
+export const getUserPlansWithSubscription = async (
+  req: Request<{ id: string }, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const { page, size, sortby, sortorder } = req.query;
+
+    const { limit, offset } = getPagination(+page, +size);
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : SortOrder.DESC;
+
+    let orderby: any;
+
+    if (sortByString === "planName") {
+      orderby = [["planName", sortOrderString]];
+    } else if (sortByString === "createdAt") {
+      orderby = [["createdAt", sortOrderString]];
+    } else {
+      orderby = [["id", SortOrder.DESC]];
+    }
+
+    const { count, rows: userPlans } = await models.UserPlans.findAndCountAll({
+      where: { userId: +id },
+      attributes: [
+        "id",
+        "userId",
+        "planId",
+        "numberOfDays",
+        "numberOfQa",
+        "isActive",
+        "planPrice",
+        "subscriptionId",
+        "planName",
+        "planStatus",
+        "createdAt",
+        "deletedAt",
+        "accessModules",
+      ],
+      include: [
+        {
+          model: models.Plan,
+          as: "plan",
+          attributes: ["id", "name", "description", "price"],
+        },
+        {
+          model: models.Subscription,
+          as: "subscription",
+        },
+      ],
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    const enrichedPlans = await Promise.all(
+      userPlans.map(async (plan: any) => {
+        let invoiceLinks = null;
+        if (plan.subscription?.stripeSubscriptionId) {
+          try {
+            invoiceLinks = await getLatestInvoiceLink(
+              plan.subscription.stripeSubscriptionId
+            );
+          } catch (err) {
+            console.error(
+              `Failed to fetch invoice for subscription ${plan.subscription.stripeSubscriptionId}:`,
+              err
+            );
+          }
+        }
+        return {
+          ...plan.toJSON(),
+          invoiceLinks,
+        };
+      })
+    );
+
+    handleSuccess(
+      res,
+      "User subscriptions & plans fetched successfully",
+      getPaginationData({ count, rows: enrichedPlans }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "User subscriptions & plans listing"
+    );
+  } catch (err: any) {
+    console.error("Error fetching user subscriptions & plans:", err);
+    return handleError(
+      res,
+      CONSTANT.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get User Subscriptions & Plans"
+    );
+  }
+};

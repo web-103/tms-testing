@@ -171,57 +171,6 @@ export const listModule = async (
       };
     }
 
-    let commonQuery;
-
-    if (req.user.userType === USERTYPES.ADMIN) {
-      const loggedInuser = await models.Users.findByPk(+req.user.id, {
-        attributes: ["id", "clientId"],
-      });
-
-      commonQuery = await commonProjectQuery(loggedInuser.clientId);
-    } else {
-      commonQuery = await commonProjectQuery(req.user.id);
-    }
-
-    let projectWhereCondition;
-
-    if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
-      projectWhereCondition = {
-        deletedAt: null,
-        ...commonQuery,
-      };
-
-      const adminUsers = await models.Users.findAll({
-        where: {
-          clientId: req.user.id,
-          deletedAt: null,
-          userType: USERTYPES.ADMIN,
-        },
-        attributes: ["id"],
-      });
-
-      const adminUserIds = adminUsers.map((user) => user.id);
-      const userIds = [req.user.id, ...adminUserIds];
-
-      commonQuery = await commonProjectQuery(req.user.id);
-
-      projectWhereCondition = {
-        deletedAt: null,
-        [Op.or]: [
-          {
-            createdBy: {
-              [Op.in]: userIds,
-            },
-          },
-          ...commonQuery[Op.or].filter((q) => !q.createdBy),
-        ],
-      };
-    } else {
-      projectWhereCondition = {
-        deletedAt: null,
-      };
-    }
-
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
@@ -268,7 +217,9 @@ export const listModule = async (
         {
           association: "project",
           attributes: ["id", "name"],
-          where: projectWhereCondition,
+          where: {
+            deletedAt: null,
+          },
         },
         {
           model: models.Users,
@@ -315,19 +266,18 @@ export const listModuleDropdown = async (
       moduleIdentifier?: string | { [key: symbol]: string };
     } = { deletedAt: null };
 
-       const isAccess = await isAccessibleRoute(req.user, req.query.projectId);
-    
-        if (!isAccess) {
-          return handleError(
-            res,
-            "User does not have access to this project",
-            req.body,
-            {},
-            _statuscode.FORBIDDEN,
-            "Get Dashboard Project Counts"
-          );
-        }
-    
+    const isAccess = await isAccessibleRoute(req.user, req.query.projectId);
+
+    if (!isAccess) {
+      return handleError(
+        res,
+        "User does not have access to this project",
+        req.body,
+        {},
+        _statuscode.FORBIDDEN,
+        "Get Dashboard Project Counts"
+      );
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), [
@@ -533,10 +483,8 @@ export const deleteModule = async (
   try {
     const { id } = req.params;
 
-    const commonQuery = await commonProjectQuery(req.user.id);
     const whereCondition = {
       deletedAt: null,
-      ...commonQuery,
     };
 
     const module = await models.Modules.findOne({
@@ -640,8 +588,6 @@ export const getModule = async (
           ...commonQuery[Op.or].filter((q) => !q.createdBy),
         ],
       };
-
-      console.dir(whereCondition, { depth: null });
     } else if (req.user.userType === USERTYPES.ADMIN) {
       whereCondition = { deletedAt: null };
     } else {

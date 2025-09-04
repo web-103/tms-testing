@@ -9,6 +9,8 @@ import {
   _statuscode,
   SortOrder,
   checkIfProjectExists,
+  getClient,
+  getCommonCreatedByCondition,
 } from "../utils/helper";
 import {
   CreateProjectRequest,
@@ -27,6 +29,10 @@ export const validateProjectLimit = async (
 ) => {
   if (req.user.userType === USERTYPES.SUPER_ADMIN) {
     return { exceeded: false };
+  }
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
   }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
@@ -143,16 +149,19 @@ export const listProjects = async (
     const trimmedSearch = typeof search === "string" ? search.trim() : "";
     const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
     const isClientAdmin = req.user.userType === USERTYPES.CLIENT_ADMIN;
-    const isQA = req.user.userType === USERTYPES.QA;
     const isAdmin = req.user.userType === USERTYPES.ADMIN;
+    const isQA = req.user.userType === USERTYPES.QA;
 
     let whereCondition: { [key: string]: any } = { deletedAt: null };
 
     // User-based access control
-    if (isClientAdmin) {
+    if (isClientAdmin || isAdmin) {
+      const user = await models.Users.findByPk(+req.user.id);
+      const clientId = isClientAdmin ? req.user.id : user.clientId;
+
       const adminUsers = await models.Users.findAll({
         where: {
-          clientId: req.user.id,
+          clientId: clientId,
           deletedAt: null,
           userType: USERTYPES.ADMIN,
         },
@@ -162,16 +171,10 @@ export const listProjects = async (
       const adminUserIds = adminUsers.map((user) => user.id);
 
       whereCondition.createdBy = {
-        [Op.in]: [req.user.id, ...adminUserIds],
+        [Op.in]: [clientId, ...adminUserIds],
       };
     }
 
-    const user = await models.Users.findByPk(+req.user.id);
-    if (isAdmin) {
-      whereCondition.createdBy = {
-        [Op.in]: [+user.clientId, +req.user.id],
-      };
-    }
     if (isQA) whereCondition.assignUser = { [Op.contains]: [req.user.id] };
     if (organizationId) whereCondition.organizationId = organizationId;
     if (isSuperAdmin && clientId) whereCondition.createdBy = clientId;
@@ -244,16 +247,28 @@ export const listProjects = async (
         include: [
           [
             Sequelize.literal(`(
-              SELECT COUNT(*)
-              FROM "modules" AS md
-              WHERE md."project_id" = "ProjectModel"."id"
-              AND md."deleted_at" IS NULL
-            )`),
+          SELECT COUNT(*)
+          FROM "modules" AS md
+          WHERE md."project_id" = "ProjectModel"."id"
+          AND md."deleted_at" IS NULL
+        )`),
             "modulesCount",
           ],
         ],
       },
-      include: modelIncludes,
+      include: [
+        ...modelIncludes,
+        {
+          model: models.Users,
+          as: "clientAdmin",
+          attributes: ["companyName"],
+          required: false,
+          where: {
+            userType: USERTYPES.CLIENT_ADMIN,
+            deletedAt: null,
+          },
+        },
+      ],
       limit,
       offset,
       order: orderby,
@@ -486,15 +501,13 @@ export const updateProject = async (
       deletedAt: null,
     };
     if (req.user.userType != USERTYPES.SUPER_ADMIN) {
-      if (req.user.userType === USERTYPES.ADMIN) {
-        const loggedInuser = await models.Users.findByPk(+req.user.id, {
-          attributes: ["id", "clientId"],
-        });
-        whereCondition.createdBy = loggedInuser.clientId;
-      } else {
-        whereCondition.createdBy = req.user.id;
-      }
+      const createdBy = await getCommonCreatedByCondition(req.user);
+      whereCondition = {
+        ...whereCondition,
+        ...createdBy,
+      };
     }
+
     const project = await models.Projects.findOne({
       where: { id, ...whereCondition },
     });

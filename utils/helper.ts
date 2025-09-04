@@ -14,6 +14,7 @@ import { Response } from "express";
 import { decrypt } from "./../config/decrypt";
 
 import dotenv from "dotenv";
+import { getLatestInvoiceLink } from "./stripe";
 dotenv.config();
 
 interface AuthData {
@@ -759,6 +760,50 @@ export const isAccessibleRoute = async (user: any, projectId: any) => {
   } catch (error) {
     console.error("Error in isAccessibleRoute:", error);
   }
+};
+
+export const getCommonCreatedByCondition = async (user: any) => {
+  const isClientAdmin = user.userType === USERTYPES.CLIENT_ADMIN;
+  const isAdmin = user.userType === USERTYPES.ADMIN;
+
+  let whereCondition: any = {};
+
+  if (isClientAdmin || isAdmin) {
+    const loggedInUser = await models.Users.findByPk(+user.id);
+    const clientId = isClientAdmin ? user.id : loggedInUser.clientId;
+
+    const adminUsers = await models.Users.findAll({
+      where: {
+        clientId: clientId,
+        deletedAt: null,
+        userType: USERTYPES.ADMIN,
+      },
+      attributes: ["id"],
+    });
+
+    const adminUserIds = adminUsers.map((user) => user.id);
+
+    whereCondition.createdBy = {
+      [Op.in]: [clientId, ...adminUserIds],
+    };
+  }
+
+  return whereCondition;
+};
+
+export const getClient = async (req: any) => {
+  let clientId;
+  const findClient = await models.Users.findOne({
+    attributes: ["id", "clientId"],
+    where: {
+      organizationId: req.user.organizationId,
+      deletedAt: null,
+      userType: USERTYPES.CLIENT_ADMIN,
+    },
+  });
+  clientId = +findClient.id;
+
+  return clientId;
 };
 
 function getAuthHeaders(jiraUser) {

@@ -34,6 +34,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
     industry,
     planType,
     token,
+    phoneNumber,
   } = req.body;
   try {
     // Hash the password
@@ -65,6 +66,7 @@ export const register = async (req: Request<{}, {}>, res: Response<{}, {}>) => {
         companyName,
         industry,
         planType,
+        phoneNumber,
       },
       { where: { email, deletedAt: null } }
     );

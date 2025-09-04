@@ -9,6 +9,7 @@ import {
   listDefectStatus,
   listDefectSeverity,
   getDashboardDetails,
+  generateDefectReport,
 } from "../controller/defectManagementController";
 import { authenticate } from "../middlewares/authMiddleware";
 import { createDefectSchema, updateDefectSchema } from "../validators/index";
@@ -41,4 +42,10 @@ router.put(
 router.delete("/delete-defect/:id", authenticate(), deleteDefect);
 
 router.get("/dashboardDetails/:projectId", authenticate(), getDashboardDetails);
+
+router.get(
+  "/report/:projectId",
+  authenticate(),
+  generateDefectReport
+);
 export default router;

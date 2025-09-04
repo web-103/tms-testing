@@ -18,6 +18,7 @@ import axiosInstance from "./../utils/axiosInstance";
 import { AxiosResponse } from "axios";
 import { ErrorResponse } from "types/auth";
 import { Op } from "sequelize";
+import { getClient } from "../utils/helper";
 
 export const validateAddRequestLimit = async (
   clientId: number,
@@ -44,6 +45,10 @@ export const validateAddRequestLimit = async (
 
   const allUserIds = allUsers.map((u) => u.id);
   userIds = [...userIds, ...allUserIds];
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
+  }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [

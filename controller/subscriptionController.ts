@@ -103,6 +103,7 @@ export const createCheckoutSessionHandler = async (
       subscriptionId: Subscription.id,
       planName: plan.name,
       planFeatures: plan.features,
+      planPrice: plan.price,
       accessModules: plan.accessModules,
       planStatus: "pending",
     });
@@ -194,7 +195,7 @@ export const stripeWebhook = async (req: Request, res: Response) => {
         );
 
         await models.UserPlans.update(
-          { deletedAt: new Date() },
+          { deletedAt: new Date(), planStatus: "expired" },
           {
             where: {
               userId: +subs.userId,

@@ -31,6 +31,7 @@ import {
   buildJiraRichBody,
   createUniqueIdentifier,
   generateTestRunnerPdf,
+  getClient,
   isAccessibleRoute,
   SortOrder,
   uploadPdfToJira,
@@ -67,6 +68,10 @@ export const validateTestRunnerLimit = async (
   const allUserIds = allUsers.map((u) => u.id);
   userIds = [...userIds, ...allUserIds];
 
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
+  }
+
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [
       {
@@ -102,7 +107,10 @@ export const validateTestRunnerLimit = async (
     },
   });
 
-  if (checkTestRunnerCount >= testRunnerLimit && testRunnerLimit !== "unlimited") {
+  if (
+    checkTestRunnerCount >= testRunnerLimit &&
+    testRunnerLimit !== "unlimited"
+  ) {
     handleError(
       res,
       `According to your current plan, you can add a maximum of ${testRunnerLimit} test suites. Please upgrade your plan to add more test runners.`,

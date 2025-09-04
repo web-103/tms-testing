@@ -1,7 +1,14 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 import { AUTH, USERTYPES } from "../utils/constant";
-import { _statuscode, createSearchCondition, getFEUrl, isAccessibleRoute, SortOrder } from "../utils/helper";
+import {
+  _statuscode,
+  createSearchCondition,
+  getClient,
+  getFEUrl,
+  isAccessibleRoute,
+  SortOrder,
+} from "../utils/helper";
 import { exec, execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -96,6 +103,10 @@ export const validateAddScriptLimit = async (
 
   const allUserIds = allUsers.map((u) => u.id);
   userIds = [...userIds, ...allUserIds];
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
+  }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [
@@ -303,7 +314,7 @@ export const getPlaywrightCreationHistory = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -603,7 +614,15 @@ export const runPlaywright = async (req: Request, res: Response) => {
         .map((n) => `tests/${n}`);
       if (filePaths.length > 0) fileArgs = filePaths.join(" ");
     }
-    await addJob({ testFolderdir, fileArgs, testFolder, historyIds, userId, email, projectId });
+    await addJob({
+      testFolderdir,
+      fileArgs,
+      testFolder,
+      historyIds,
+      userId,
+      email,
+      projectId,
+    });
     return handleSuccess(
       res,
       "Playwright Updated Successfully",
@@ -628,8 +647,16 @@ export const runPlaywright = async (req: Request, res: Response) => {
 };
 
 export const queuerunPlaywright = async (data: any) => {
-  const { testFolderdir, fileArgs, testFolder, historyIds, userId, email, projectId } = data;
-  console.log("🚀 ~ queuerunPlaywright ~ data:", data)
+  const {
+    testFolderdir,
+    fileArgs,
+    testFolder,
+    historyIds,
+    userId,
+    email,
+    projectId,
+  } = data;
+  console.log("🚀 ~ queuerunPlaywright ~ data:", data);
   console.log(testFolderdir, "testFolderdir==>");
   await execAsync("npm install", { cwd: testFolderdir });
   const testCommand = `npx playwright test ${fileArgs}`;
@@ -637,10 +664,17 @@ export const queuerunPlaywright = async (data: any) => {
 
   try {
     console.log(testFolder, "testFolder==>");
-    const { stdout } = await execAsync(testCommand, { cwd: testFolder });
-    console.log("✅ Test output:\n", stdout);
+    try {
+      const { stdout } = await execAsync(testCommand, { cwd: testFolder });
+      console.log("✅ Test output:\n", stdout);
+    } catch (error) {
+      console.log("🚀 ~ queuerunPlaywright ~ error:", error);
+    }
     const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
-    const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
+    const reportDir = path.join(
+      testFolder,
+      "dist/playwright/playwright-report"
+    );
     const zipPath = path.join(testFolder, "report.zip");
 
     await zipPlaywrightReport(reportDir, zipPath);
@@ -675,5 +709,4 @@ export const queuerunPlaywright = async (data: any) => {
   }
 
   // reports
-
 };

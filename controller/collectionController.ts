@@ -24,7 +24,7 @@ import {
   GetAllCollectionEnvironmentsResponse,
   GetSingleCollectionEnvironmentResponse,
 } from "./../interfaces/collectionEnvironment";
-import { createSearchCondition, isAccessibleRoute } from "../utils/helper";
+import { createSearchCondition, getClient, isAccessibleRoute } from "../utils/helper";
 import { ErrorResponse } from "types/auth";
 
 export const validateCollectionLimit = async (
@@ -48,6 +48,10 @@ export const validateCollectionLimit = async (
 
   const allUserIds = allUsers.map((u) => u.id);
   userIds = [...userIds, ...allUserIds];
+
+  if (req.user.userType === USERTYPES.ADMIN) {
+    clientId = await getClient(req);
+  }
 
   const loggedInUser = await models.Users.findByPk(clientId, {
     include: [
@@ -126,34 +130,13 @@ export const createCollection = async (
       if (exceeded) return;
     }
 
-    let project;
-    if (req.user.userType === USERTYPES.SUPER_ADMIN) {
-      project = await models.Projects.findOne({
-        where: {
-          id: projectId,
-          deletedAt: null,
-        },
-      });
-    }
-    if (req.user.userType === USERTYPES.QA) {
-      project = await models.Projects.findOne({
-        where: {
-          id: projectId,
-          deletedAt: null,
-          assignUser: {
-            [Op.contains]: [userId],
-          },
-        },
-      });
-    } else if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      project = await models.Projects.findOne({
-        where: {
-          id: projectId,
-          deletedAt: null,
-          createdBy: userId,
-        },
-      });
-    }
+    let project = await models.Projects.findOne({
+      where: {
+        id: projectId,
+        deletedAt: null,
+      },
+    });
+
     if (!project) {
       return handleError(
         res,
@@ -219,7 +202,7 @@ export const updateCollection = async (
     const userId = req.user.id;
 
     // Check if project exists
-    const project = await findProject(projectId, userId);
+    const project = await findProject(projectId);
 
     if (!project) {
       return handleError(

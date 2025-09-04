@@ -28,7 +28,31 @@ export const getDashboardCounts = async (
     }
 
     let dashboardData = {};
+
     const organizationId = req.user.organizationId;
+    let whereCondition: any = {};
+    const isClientAdmin = req.user.userType === USERTYPES.CLIENT_ADMIN;
+    const isAdmin = req.user.userType === USERTYPES.ADMIN;
+
+    if (isClientAdmin || isAdmin) {
+      const user = await models.Users.findByPk(+req.user.id);
+      const clientId = isClientAdmin ? req.user.id : user.clientId;
+
+      const adminUsers = await models.Users.findAll({
+        where: {
+          clientId: clientId,
+          deletedAt: null,
+          userType: USERTYPES.ADMIN,
+        },
+        attributes: ["id"],
+      });
+
+      const adminUserIds = adminUsers.map((user) => user.id);
+
+      whereCondition.createdBy = {
+        [Op.in]: [clientId, ...adminUserIds],
+      };
+    }
 
     switch (req.user.userType) {
       case "super_admin":
@@ -39,14 +63,20 @@ export const getDashboardCounts = async (
         break;
 
       case "client_admin":
-        dashboardData = await getClientAdminDashboard(req.user.id);
+        dashboardData = await getClientAdminDashboard(
+          req.user.id,
+          whereCondition
+        );
         break;
 
       case "admin":
         const loggedInuser = await models.Users.findByPk(+req.user.id, {
           attributes: ["id", "clientId"],
         });
-        dashboardData = await getClientAdminDashboard(loggedInuser.clientId);
+        dashboardData = await getClientAdminDashboard(
+          loggedInuser.clientId,
+          whereCondition
+        );
         break;
     }
 
@@ -89,7 +119,7 @@ async function getSuperAdminDashboard(whereCondition, organizationId: string) {
       where: {
         isActive: true,
         deletedAt: null,
-        organizationId,
+        slug: { [Op.ne]: null },
       },
     }),
   ]);
@@ -102,9 +132,9 @@ async function getSuperAdminDashboard(whereCondition, organizationId: string) {
   };
 }
 
-async function getClientAdminDashboard(userId) {
+async function getClientAdminDashboard(userId, whereCondition) {
   const [totalProjectsCount, totalQAUsersCount] = await Promise.all([
-    models.Projects.count({ where: { createdBy: userId, deletedAt: null } }),
+    models.Projects.count({ where: { ...whereCondition, deletedAt: null } }),
     models.Users.count({ where: { client_id: userId, deletedAt: null } }),
   ]);
 
@@ -126,7 +156,7 @@ export const getDashboardProjectCounts = async (
 
   const isAccess = await isAccessibleRoute(req.user, projectId);
 
-  if(!isAccess){
+  if (!isAccess) {
     return handleError(
       res,
       "User does not have access to this project",
@@ -316,11 +346,12 @@ export const getDashboardProjectCounts = async (
           (latestRun.skippedTestCase ?? 0));
     }
 
-    const playwrightHistories = await models.PlaywrightScriptTestHistory.findAll({
-      where: { deletedAt: null, projectId: +projectId },
-      order: [["createdAt", "DESC"]],
-      limit: 1,
-    });
+    const playwrightHistories =
+      await models.PlaywrightScriptTestHistory.findAll({
+        where: { deletedAt: null, projectId: +projectId },
+        order: [["createdAt", "DESC"]],
+        limit: 1,
+      });
 
     return handleSuccess(
       res,

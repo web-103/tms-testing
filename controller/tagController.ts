@@ -9,6 +9,7 @@ import {
   _statuscode,
   assignOrganizationId,
   createSearchCondition,
+  getCommonCreatedByCondition,
   SortOrder,
 } from "../utils/helper";
 import { Op, where, fn, col } from "sequelize";
@@ -91,30 +92,11 @@ export const listAllTags = async (
 
     let whereCondition: any = { deletedAt: null, createdBy: +req.user.id };
 
-    const loggedInuser = await models.Users.findByPk(+req.user.id, {
-      attributes: ["id", "clientId"],
-    });
-
-    if (req.user.userType === USERTYPES.ADMIN) {
-      whereCondition.createdBy = {
-        [Op.in]: [+loggedInuser.clientId, +req.user.id],
-      };
-    } else if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
-      const adminUsers = await models.Users.findAll({
-        where: {
-          clientId: req.user.id,
-          deletedAt: null,
-          userType: USERTYPES.ADMIN,
-        },
-        attributes: ["id"],
-      });
-
-      const adminUserIds = adminUsers.map((user) => user.id);
-
-      whereCondition.createdBy = {
-        [Op.in]: [req.user.id, ...adminUserIds],
-      };
-    }
+    const createdBy = await getCommonCreatedByCondition(req.user);
+    whereCondition = {
+      ...whereCondition,
+      ...createdBy,
+    };
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), ["value"]);
@@ -300,7 +282,7 @@ export const deleteTag = async (
     }
 
     const tag = await models.Tags.findOne({
-      where: { id: tagId, deletedAt: null, createdBy: userId },
+      where: { id: tagId, deletedAt: null },
     });
 
     if (!tag) {
@@ -317,7 +299,7 @@ export const deleteTag = async (
     const [affectedCount, [deletedTag]] = await models.Tags.update(
       { deletedAt: new Date() },
       {
-        where: { id: tagId, deletedAt: null, createdBy: userId },
+        where: { id: tagId, deletedAt: null },
         returning: true,
       }
     );

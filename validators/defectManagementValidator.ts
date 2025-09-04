@@ -105,6 +105,7 @@ export const updateDefectSchema = Joi.object({
   attachments: Joi.optional(),
   existingUrls: Joi.optional(),
   indexing: globalDefectValidationSchema.indexing.optional(),
+  isReopened: Joi.boolean().optional(),
 })
   .min(1)
   .messages({
