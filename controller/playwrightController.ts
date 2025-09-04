@@ -26,7 +26,7 @@ const execAsync = promisify(exec);
 
 export const createPlaywrightReport = async (req: Request, res: Response) => {
   try {
-    const folder = path.resolve(__dirname, "../playwright");
+    const folder = path.resolve(__dirname, "../../playwright");
     const feUrl = getFEUrl(req);
 
     console.log("Resolved folder:", folder);
@@ -179,7 +179,10 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     }
 
     const body = req.body;
-    const folder = path.resolve(__dirname, `../playwright/${body.projectId}`);
+    const folder = path.resolve(
+      __dirname,
+      `../../playwright/${body.projectId}`
+    );
 
     console.log("Resolved folder:", folder);
     if (!fs.existsSync(folder)) {
@@ -193,7 +196,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     // Create playwright.config.ts file
     const sourceConfig = path.resolve(
       __dirname,
-      `../playwright/playwright.config.ts`
+      `../../playwright/playwright.config.ts`
     );
     const targetConfig = path.resolve(folder, `playwright.config.ts`);
 
@@ -201,7 +204,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
 
     const sourceConfigSummery = path.resolve(
       __dirname,
-      `../playwright/summary-reporter.js`
+      `../../playwright/summary-reporter.js`
     );
     const targetConfigSummery = path.resolve(folder, `summary-reporter.js`);
 
