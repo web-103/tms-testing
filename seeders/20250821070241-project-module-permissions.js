@@ -237,13 +237,6 @@ module.exports = {
         "/api/v1/api-test-runner/get-all-collection/:id",
       ],
       [
-        "View Collection Details",
-        "Get",
-        "API Runner",
-        "get_collection_details",
-        "/api/v1/api-test-runner/get-single-collection/:id",
-      ],
-      [
         "Update Collection",
         "Update",
         "API Runner",

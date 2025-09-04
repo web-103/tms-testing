@@ -13,6 +13,7 @@ import {
   _getError,
   _statuscode,
   createSearchCondition,
+  getClient,
   SortOrder,
 } from "../utils/helper";
 import { CONSTANT, USERTYPES } from "../utils/constant";
@@ -300,10 +301,20 @@ export const getAllPermissions = async (req: Request, res: Response) => {
       deletedAt: null,
     };
 
-    if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
+    if (
+      req.user.userType === USERTYPES.CLIENT_ADMIN ||
+      req.user.userType === USERTYPES.ADMIN
+    ) {
+      let clientId;
+      if (req.user.userType === USERTYPES.ADMIN) {
+        clientId = await getClient(req);
+      } else {
+        clientId = req.user.id;
+      }
+
       const excludedModules: string[] = ["Plans"];
 
-      const loggedInUser = await models.Users.findByPk(+req.user.id, {
+      const loggedInUser = await models.Users.findByPk(+clientId, {
         include: [
           {
             model: models.UserPlans,
@@ -339,6 +350,13 @@ export const getAllPermissions = async (req: Request, res: Response) => {
 
       if (!accessModules.Wiki) {
         excludedModules.push("Wiki");
+      }
+
+      if (!accessModules.AI.Edit) {
+        whereCondition = {
+          ...whereCondition,
+          subModuleName: { [Op.notIn]: ["update_ai_test_case"] },
+        };
       }
 
       whereCondition = {

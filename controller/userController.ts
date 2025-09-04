@@ -13,7 +13,6 @@ import {
   getClient,
   getFEUrl,
   getProjects,
-  getUserSubscriptionsAndPlans,
   hashPassword,
   SortOrder,
   validateJiraCredentials,
@@ -74,6 +73,7 @@ import {
 } from "../interfaces/users";
 import { ErrorResponse } from "types/auth";
 import { sign } from "crypto";
+import { getLatestInvoiceLink } from "../utils/stripe";
 
 export const validateUserLimit = async (
   clientId: number,
@@ -765,8 +765,6 @@ export const getUser = async (
       ],
     });
 
-    const result = await getUserSubscriptionsAndPlans(+id);
-
     if (!user) {
       return handleError(
         res,
@@ -821,7 +819,6 @@ export const getUser = async (
       canEditClientInfo: false,
       userType: user.userType,
       userSubscription: user.userSubscription?.[0] || null,
-      UserPlans: result,
     };
 
     if (user.settings) {
@@ -2351,7 +2348,6 @@ export const deleteJiraIntegration = async (
       where: {
         projectId: projectId,
         deletedAt: null,
-        userId: userId,
       },
     });
 
@@ -2557,3 +2553,108 @@ async function enrichUsers(users: UserModel[]) {
     })
   );
 }
+
+export const getUserPlansWithSubscription = async (
+  req: Request<{ id: string }, {}, {}, PaginationParams>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const { page, size, sortby, sortorder } = req.query;
+
+    const { limit, offset } = getPagination(+page, +size);
+
+    const sortByString: string | null =
+      typeof sortby === "string" ? sortby : null;
+    const sortOrderString: SortOrder =
+      typeof sortorder === "string" &&
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        ? (sortorder as SortOrder)
+        : SortOrder.DESC;
+
+    let orderby: any;
+
+    if (sortByString === "planName") {
+      orderby = [["planName", sortOrderString]];
+    } else if (sortByString === "createdAt") {
+      orderby = [["createdAt", sortOrderString]];
+    } else {
+      orderby = [["id", SortOrder.DESC]];
+    }
+
+    const { count, rows: userPlans } = await models.UserPlans.findAndCountAll({
+      where: { userId: +id },
+      attributes: [
+        "id",
+        "userId",
+        "planId",
+        "numberOfDays",
+        "numberOfQa",
+        "isActive",
+        "planPrice",
+        "subscriptionId",
+        "planName",
+        "planStatus",
+        "createdAt",
+        "deletedAt",
+        "accessModules",
+      ],
+      include: [
+        {
+          model: models.Plan,
+          as: "plan",
+          attributes: ["id", "name", "description", "price"],
+        },
+        {
+          model: models.Subscription,
+          as: "subscription",
+        },
+      ],
+      limit,
+      offset,
+      order: orderby,
+      distinct: true,
+    });
+
+    const enrichedPlans = await Promise.all(
+      userPlans.map(async (plan: any) => {
+        let invoiceLinks = null;
+        if (plan.subscription?.stripeSubscriptionId) {
+          try {
+            invoiceLinks = await getLatestInvoiceLink(
+              plan.subscription.stripeSubscriptionId
+            );
+          } catch (err) {
+            console.error(
+              `Failed to fetch invoice for subscription ${plan.subscription.stripeSubscriptionId}:`,
+              err
+            );
+          }
+        }
+        return {
+          ...plan.toJSON(),
+          invoiceLinks,
+        };
+      })
+    );
+
+    handleSuccess(
+      res,
+      "User subscriptions & plans fetched successfully",
+      getPaginationData({ count, rows: enrichedPlans }, +page, limit),
+      {},
+      _statuscode.SUCCESS,
+      "User subscriptions & plans listing"
+    );
+  } catch (err: any) {
+    console.error("Error fetching user subscriptions & plans:", err);
+    return handleError(
+      res,
+      CONSTANT.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Get User Subscriptions & Plans"
+    );
+  }
+};
