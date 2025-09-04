@@ -21,6 +21,7 @@ import {
   listJiraTickets,
   listJiraProjects,
   deleteJiraIntegration,
+  getUserPlansWithSubscription,
 } from "../controller/userController";
 import { validateRequest } from "../middlewares/validationMiddleware";
 import {
@@ -84,6 +85,7 @@ router.delete("/delete-user/:id", authenticate(), deleteUser);
 
 // API 16.10
 router.get("/:id", authenticate(), getUser);
+router.get("/subscription/:id", authenticate(), getUserPlansWithSubscription);
 
 // API 16.11
 router.put(
