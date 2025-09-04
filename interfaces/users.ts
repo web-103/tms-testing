@@ -24,6 +24,7 @@ export interface IUser extends BaseModelAttributes {
   signInType?: string | null;
   planType?: PlanTypes | null;
   stripeCustomerId?: string | null;
+  githubToken?: string | null;
 }
 
 export type UserAttributes = Optional<IUser, "id">;
@@ -54,6 +55,7 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   socketId?: string | null;
   organizationId?: string | null;
   stripeCustomerId?: string | null;
+  githubToken?: string | null;
 }
 
 export type UserTypes = "super_admin" | "client_admin" | "qa_user" | "admin";

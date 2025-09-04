@@ -39,6 +39,8 @@
     "mongoose": "^8.14.0",
     "multer": "^1.4.5-lts.2",
     "nodemailer": "^6.10.1",
+    "passport": "^0.7.0",
+    "passport-github2": "^0.1.12",
     "path": "^0.12.7",
     "pdfkit": "^0.17.1",
     "pg": "^8.15.6",
@@ -58,7 +60,10 @@
     "@types/express": "^5.0.3",
     "@types/i18n": "^0.13.12",
     "@types/nodemailer": "^6.4.17",
+    "@types/passport": "^1.0.17",
+    "@types/passport-github2": "^1.2.9",
     "@types/redis": "^4.0.11",
-    "copyfiles": "^2.4.1"
+    "copyfiles": "^2.4.1",
+    "newman": "^6.2.1"
   }
 }

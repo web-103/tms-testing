@@ -9,6 +9,10 @@ export interface CollectionAttributes {
     createdAt: Date;
     updatedAt: Date;
     deletedAt: Date;
+    githubRepo?: string;
+    githubSourceBranch?: string;
+    githubBranch?: string;
+    githubTokenResponse?: any;
 }
 
 export class CollectionModel extends Model<CollectionAttributes> implements CollectionAttributes {

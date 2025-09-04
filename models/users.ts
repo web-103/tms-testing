@@ -120,7 +120,7 @@ export default function (sequelize: Sequelize): typeof UserModel {
         allowNull: true,
         field: "organization_id",
       },
-      signInType:{
+      signInType: {
         type: DataTypes.ENUM("manual", "by_invite",),
         allowNull: true,
         field: "sign_in_type",
@@ -146,6 +146,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         type: DataTypes.STRING,
         allowNull: true,
         field: "stripe_customer_id",
+        defaultValue: null,
+      },
+      githubToken: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "github_token",
         defaultValue: null,
       },
     },
