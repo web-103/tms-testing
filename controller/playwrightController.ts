@@ -26,7 +26,7 @@ const execAsync = promisify(exec);
 
 export const createPlaywrightReport = async (req: Request, res: Response) => {
   try {
-    const folder = path.resolve(__dirname, "../playwright");
+    const folder = path.resolve(__dirname, "../../playwright");
     const feUrl = getFEUrl(req);
 
     console.log("Resolved folder:", folder);
@@ -49,7 +49,7 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
     const folder1 = path.resolve(__dirname, "../playwright/playwright-report");
     console.log("folder1 ,", folder1);
     execAsync(
-      "npx playwright show-report dist/playwright/dist/playwright/playwright-report",
+      "npx playwright show-report playwright/dist/playwright/playwright-report",
       {
         // cwd: folder1,
       }
@@ -179,7 +179,10 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     }
 
     const body = req.body;
-    const folder = path.resolve(__dirname, `../playwright/${body.projectId}`);
+    const folder = path.resolve(
+      __dirname,
+      `../../playwright/${body.projectId}`
+    );
 
     console.log("Resolved folder:", folder);
     if (!fs.existsSync(folder)) {
@@ -193,15 +196,15 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     // Create playwright.config.ts file
     const sourceConfig = path.resolve(
       __dirname,
-      `../playwright/playwright.config.js`
+      `../../playwright/playwright.config.ts`
     );
-    const targetConfig = path.resolve(folder, `playwright.config.js`);
+    const targetConfig = path.resolve(folder, `playwright.config.ts`);
 
     fs.copyFileSync(sourceConfig, targetConfig);
 
     const sourceConfigSummery = path.resolve(
       __dirname,
-      `../playwright/summary-reporter.js`
+      `../../playwright/summary-reporter.js`
     );
     const targetConfigSummery = path.resolve(folder, `summary-reporter.js`);
 
@@ -596,8 +599,8 @@ export const runPlaywright = async (req: Request, res: Response) => {
   const email = req.user.email;
   const userId = req.user.id;
   const rootPath = process.cwd();
-  const testFolder = path.join(rootPath, "dist", "playwright", id);
-  const testFolderdir = path.join(rootPath, "dist", "playwright");
+  const testFolder = path.join(rootPath, "playwright", id);
+  const testFolderdir = path.join(rootPath, "playwright");
   let projectId = 0;
 
   try {
@@ -670,11 +673,8 @@ export const queuerunPlaywright = async (data: any) => {
     } catch (error) {
       console.log("🚀 ~ queuerunPlaywright ~ error:", error);
     }
-    const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
-    const reportDir = path.join(
-      testFolder,
-      "dist/playwright/playwright-report"
-    );
+    const summaryPath = path.join(testFolder, "playwright/summary.json");
+    const reportDir = path.join(testFolder, "playwright/playwright-report");
     const zipPath = path.join(testFolder, "report.zip");
 
     await zipPlaywrightReport(reportDir, zipPath);
