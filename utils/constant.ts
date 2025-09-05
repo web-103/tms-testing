@@ -258,7 +258,7 @@ export const _statuscode = {
   NOT_FOUND: 404,
   VALIDATON_ERROR: 422,
   UNAUTHORISED: 401,
-  FORBIDDEN: 403
+  FORBIDDEN: 403,
 };
 
 export const USER = {

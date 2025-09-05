@@ -47,6 +47,7 @@ export const _statuscode: Record<string, number> = {
   NOT_FOUND: 404,
   TOO_MANY_REQUESTS: 429,
   FORBIDDEN: 403,
+  PLAN_EXPIRED: 402,
 };
 
 export const _getError = (error: any): string => {

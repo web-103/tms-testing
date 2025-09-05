@@ -195,7 +195,7 @@ export const stripeWebhook = async (req: Request, res: Response) => {
         );
 
         await models.UserPlans.update(
-          { deletedAt: new Date(), planStatus: "expired" },
+          { deletedAt: new Date(), planStatus: "expired", isActive: false },
           {
             where: {
               userId: +subs.userId,
