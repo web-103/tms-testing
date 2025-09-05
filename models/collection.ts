@@ -63,7 +63,7 @@ export default function (sequelize: Sequelize): typeof CollectionModel {
         allowNull: false,
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
         field: "updated_at",
-      },
+      }
     },
     {
       sequelize,

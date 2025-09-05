@@ -55,6 +55,7 @@ export class UserModel extends Model<IUser, UserAttributes> implements IUser {
   socketId?: string | null;
   organizationId?: string | null;
   stripeCustomerId?: string | null;
+  githubToken?: string | null;
 }
 
 export type UserTypes = "super_admin" | "client_admin" | "qa_user" | "admin";

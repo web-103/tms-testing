@@ -422,3 +422,5 @@ export const SIGN_IN_TYPE = {
   MANUAL: "manual",
   BY_INVITE: "by_invite",
 };
+
+export const GITHUBAPIURL = "https://api.github.com";
