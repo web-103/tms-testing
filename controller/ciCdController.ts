@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { AUTH, CONSTANT } from "../utils/constant";
+import { AUTH, CONSTANT, GITHUBAPIURL } from "../utils/constant";
 import { _statuscode } from "../utils/helper";
 import passport from "passport";
 import { Strategy as GitHubStrategy } from "passport-github2";
@@ -142,7 +142,7 @@ export const githubRepoList = async (req: Request, res: Response) => {
       );
     }
 
-    const response = await axios.get("https://api.github.com/user/repos", {
+    const response = await axios.get(`${GITHUBAPIURL}/user/repos`, {
       headers: { Authorization: `token ${user.githubToken}` },
       params: { per_page: 100, sort: "updated" },
     });
@@ -189,7 +189,7 @@ export const githubBranchList = async (req: Request, res: Response) => {
     const { owner, repo } = req.params;
 
     const response = await axios.get(
-      `https://api.github.com/repos/${owner}/${repo}/branches`,
+      `${GITHUBAPIURL}/repos/${owner}/${repo}/branches`,
       {
         headers: { Authorization: `token ${user.githubToken}` },
       }
@@ -239,7 +239,7 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
 
     // Get latest commit SHA from base branch
     const branchResponse = await axios.get(
-      `https://api.github.com/repos/${owner}/${repo}/git/ref/heads/${baseBranch}`,
+      `${GITHUBAPIURL}/repos/${owner}/${repo}/git/ref/heads/${baseBranch}`,
       {
         headers: { Authorization: `token ${user.githubToken}` },
       }
@@ -249,7 +249,7 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
 
     // Create new branch
     const createResponse = await axios.post(
-      `https://api.github.com/repos/${owner}/${repo}/git/refs`,
+      `${GITHUBAPIURL}/repos/${owner}/${repo}/git/refs`,
       {
         ref: `refs/heads/${newBranch}`,
         sha,
@@ -291,7 +291,7 @@ export const githubCheckToken = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Token is required" });
     }
 
-    const response = await axios.get("https://api.github.com/user", {
+    const response = await axios.get(`${GITHUBAPIURL}/user`, {
       headers: {
         Authorization: `token ${token}`,
         Accept: "application/vnd.github+json",
@@ -318,114 +318,9 @@ export const githubCheckToken = async (req: Request, res: Response) => {
   }
 };
 
-// const createInitialStructure = (repoPath: string, jsonFile: string, environment: string) => {
-//   const folders = [
-//     "cicd/.github/workflows",
-//     "cicd/postman/collections",
-//     "cicd/.postman/api",
-//     "cicd/.postman/api_random_name",
-//   ];
-
-//   folders.forEach((folder) => {
-//     const folderPath = path.join(repoPath, folder);
-//     if (!fs.existsSync(folderPath)) fs.mkdirSync(folderPath, { recursive: true });
-//   });
-
-//   // Create empty files
-//   console.log(JSON.parse(jsonFile), "jsonFile===>");
-
-//   const files = [
-//     ["cicd/.github/workflows/blank.yml", ""],
-//     ["cicd/postman/collections/api_collection.json", jsonFile || "{}"],
-//     ["cicd/.postman/api/environment.json", environment || "{}"],
-//   ];
-
-//   files.forEach(([filePath, content]) => {
-//     const fullPath = path.join(repoPath, filePath);
-//     if (!fs.existsSync(fullPath)) fs.writeFileSync(fullPath, content, "utf8");
-//   });
-// };
-
-// const commitAndPushInitialStructure = async (branch: string, commitMsg: string, jsonFile: string, envirement: string) => {
-//   const repoPath = path.resolve(__dirname, "../"); // adjust to repo root
-//   createInitialStructure(repoPath, jsonFile, envirement);
-
-//   try {
-//     await git.cwd(repoPath);
-//     await git.add(".");
-//     await git.commit(commitMsg || "Initial structure setup");
-//     await git.push("origin", branch);
-//     console.log("Initial structure committed and pushed!");
-//   } catch (err) {
-//     console.error("Git error:", err);
-//   }
-// };
-
-
-
-// 1. Get the latest commit SHA on branch
-// async function getBaseCommit(owner, repo, branch, token) {
-//   try {
-//     const res = await axios.get(
-//       `https://api.github.com/repos/${owner}/${repo}/git/ref/heads/${branch}`,
-//       {
-//         headers: {
-//           Authorization: `Bearer ${token}`,
-//           Accept: "application/vnd.github.v3+json",
-//         },
-//       }
-//     );
-//     console.log("Base Commit Response:", res.data);
-//     return res.data.object.sha; // Commit SHA
-//   } catch (error: any) {
-//     console.error("Error in getBaseCommit:", error.response?.data || error.message);
-//     throw error;
-//   }
-// }
-
-// // 2. Create blob for each file
-// async function createBlob(content: string, OWNER, REPO, headers) {
-//   const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/blobs`, {
-//     method: "POST",
-//     headers,
-//     body: JSON.stringify({
-//       content,
-//       encoding: "utf-8"
-//     })
-//   });
-//   const data = await res.json();
-//   return data.sha;
-// }
-
-// // 3. Walk local folder and build tree
-// async function createTree(baseTreeSha, tree, owner, repo, token) {
-//   try {
-//     const res = await axios.post(
-//       `https://api.github.com/repos/${owner}/${repo}/git/trees`,
-//       {
-//         base_tree: baseTreeSha,
-//         tree: tree, // Use the tree array directly
-//       },
-//       {
-//         headers: {
-//           Authorization: `Bearer ${token}`,
-//           Accept: "application/vnd.github.v3+json",
-//         },
-//       }
-//     );
-//     console.log("Create Tree Response:", res.data);
-//     return res.data.sha;
-//   } catch (error: any) {
-//     console.error("Error in createTree:", error.response?.data || error.message);
-//     throw error;
-//   }
-// }
-
-// // 4. Create a commit
-
 async function createBlob(owner, repo, token, content) {
   const res = await axios.post(
-    `https://api.github.com/repos/${owner}/${repo}/git/blobs`,
+    `${GITHUBAPIURL}/repos/${owner}/${repo}/git/blobs`,
     {
       content: content,
       encoding: "utf-8",
@@ -442,7 +337,7 @@ async function createBlob(owner, repo, token, content) {
 
 async function createTree(owner, repo, token, baseTreeSha, files, content) {
   const res = await axios.post(
-    `https://api.github.com/repos/${owner}/${repo}/git/trees`,
+    `${GITHUBAPIURL}/repos/${owner}/${repo}/git/trees`,
     {
       base_tree: baseTreeSha,
       tree: files.map((f) => ({
@@ -464,7 +359,7 @@ async function createTree(owner, repo, token, baseTreeSha, files, content) {
 
 async function createCommit(message, parentSha, treeSha, owner, repo, token) {
   const res = await axios.post(
-    `https://api.github.com/repos/${owner}/${repo}/git/commits`,
+    `${GITHUBAPIURL}/repos/${owner}/${repo}/git/commits`,
     {
       message,
       parents: [parentSha],
@@ -482,7 +377,7 @@ async function createCommit(message, parentSha, treeSha, owner, repo, token) {
 
 async function updateRef(owner, repo, branch, commitSha, token) {
   await axios.patch(
-    `https://api.github.com/repos/${owner}/${repo}/git/refs/heads/${branch}`,
+    `${GITHUBAPIURL}/repos/${owner}/${repo}/git/refs/heads/${branch}`,
     { sha: commitSha, force: true },
     {
       headers: {
@@ -497,14 +392,14 @@ async function pushFiles(jsonFile, owner, repo, branch, token, message = "Initia
 
   // 1. Get branch ref
   const refRes = await axios.get(
-    `https://api.github.com/repos/${owner}/${repo}/git/ref/heads/${branch}`,
+    `${GITHUBAPIURL}/repos/${owner}/${repo}/git/ref/heads/${branch}`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
   const parentSha = refRes.data.object.sha;
 
   // 2. Get commit to retrieve base tree
   const commitRes = await axios.get(
-    `https://api.github.com/repos/${owner}/${repo}/git/commits/${parentSha}`,
+    `${GITHUBAPIURL}/repos/${owner}/${repo}/git/commits/${parentSha}`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
   const baseTreeSha = commitRes.data.tree.sha;
@@ -553,71 +448,6 @@ export async function commitAndPush(req: Request, res: Response) {
   }
 }
 
-// // 5. Update branch reference
-// async function updateRef(commitSha: string, OWNER, REPO, BRANCH, TOKEN) {
-//   console.log("🚀 ~ updateRef ~ commitSha, OWNER, REPO, BRANCH, TOKEN:");
-
-//   await axios.patch(
-//     `https://api.github.com/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`,
-//     {
-//       sha: commitSha,
-//       force: true,
-//     },
-//     {
-//       headers: {
-//         Authorization: `Bearer ${TOKEN}`,
-//         Accept: "application/vnd.github.v3+json",
-//       },
-//     }
-//   );
-
-// }
-
-// async function pushFullStructure(tree, message, owner, repo, token, branch) {
-//   try {
-//     // Step 1: Get the base commit SHA
-//     const parentSha = await getBaseCommit(owner, repo, branch, token);
-
-//     // Step 2: Get the base tree SHA from the parent commit
-//     const baseTreeRes = await axios.get(
-//       `https://api.github.com/repos/${owner}/${repo}/git/commits/${parentSha}`,
-//       {
-//         headers: {
-//           Authorization: `Bearer ${token}`,
-//           Accept: "application/vnd.github.v3+json",
-//         },
-//       }
-//     );
-//     const baseTreeSha = baseTreeRes.data.tree.sha;
-//     console.log("Base Tree SHA:", baseTreeSha);
-
-//     // Step 3: Create a new tree
-//     const newTreeSha = await createTree(baseTreeSha, tree, owner, repo, token);
-
-//     // Step 4: Create a new commit
-//     const newCommitSha = await createCommit(message, parentSha, newTreeSha, owner, repo, token);
-
-//     // Step 5: Update the branch to point to the new commit
-//     await axios.patch(
-//       `https://api.github.com/repos/${owner}/${repo}/git/refs/heads/${branch}`,
-//       {
-//         sha: newCommitSha,
-//       },
-//       {
-//         headers: {
-//           Authorization: `Bearer ${token}`,
-//           Accept: "application/vnd.github.v3+json",
-//         },
-//       }
-//     );
-
-//     console.log(`Successfully pushed commit ${newCommitSha} to branch ${branch}`);
-//     return newCommitSha;
-//   } catch (error: any) {
-//     console.error("Error in pushFullStructure:", error.response?.data || error.message);
-//     throw error;
-//   }
-// }
 
 
 

@@ -46,22 +46,22 @@ export default function (sequelize: Sequelize): typeof CollectionModel {
       },
       githubRepo: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
         field: 'github_repo',
       },
       githubSourceBranch: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
         field: 'github_sourcebranch',
       },
       githubBranch: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
         field: 'github_branch',
       },
       githubTokenResponse: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
         field: 'github_token_response',
       },
     },
