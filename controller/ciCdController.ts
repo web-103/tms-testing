@@ -7,6 +7,7 @@ import { Strategy as GitHubStrategy } from "passport-github2";
 import axios from "axios";
 import models from "../models/index";
 import collection from "models/collection";
+import jwt from "jsonwebtoken";
 
 passport.serializeUser((user, done) => {
   done(null, user);
@@ -21,11 +22,9 @@ passport.use(
     {
       clientID: process.env.GITHUB_CLIENT_ID!,
       clientSecret: process.env.GITHUB_CLIENT_SECRET!,
-      callbackURL: "http://192.168.2.131:5001/api/v1/cicd/github/callback",
+      callbackURL: `${process.env.URL}/api/v1/cicd/github/callback`,
     },
     (accessToken: string, refreshToken: string, profile: any, done) => {
-      console.log("🚀 ~ profile:", profile)
-      console.log("🚀 ~ accessToken:", accessToken)
       // 🔹 Here you get the GitHub access token
       return done(null, { profile, accessToken });
     }
@@ -34,13 +33,16 @@ passport.use(
 
 
 export const githubLogin = (req: Request, res: Response, next: NextFunction) => {
-  passport.authenticate("github", { scope: ["repo", "user"] })(req, res, next);
+  const { userId, redirectUrl } = req.query;
+  const { id } = jwt.verify(userId, process.env.JWT_SECRET as string);
+  const state = Buffer.from(JSON.stringify({ id, redirectUrl })).toString("base64");
+  passport.authenticate("github", { scope: ["repo", "user"], state })(req, res, next);
 };
 
 export const githubCallback = async (req: Request, res: Response) => {
   try {
-    const code = req.query.code as string;
-
+    const { code, state }: any = req.query;
+    const decoded = JSON.parse(Buffer.from(state as string, "base64").toString());
     if (!code) {
       return res.status(400).json({ error: "Code not provided" });
     }
@@ -61,10 +63,13 @@ export const githubCallback = async (req: Request, res: Response) => {
       if (!access_token) {
         return res.status(400).json({ error: "No access token received" });
       }
-
+      await models.Users.update(
+        { githubToken: access_token },
+        { where: { id: +decoded.id, deletedAt: null } }
+      );
       // Redirect back to React with token
       return res.redirect(
-        `http://192.168.2.131:5173/tms-one/MjY=/runner?token=${access_token}`
+        `${decoded.redirectUrl}?token=${access_token}`
       );
     } catch (err: any) {
       return handleError(
@@ -93,7 +98,20 @@ export const githubCallback = async (req: Request, res: Response) => {
 
 export const githubTokenStore = async (req: Request, res: Response) => {
   try {
-    const token = req.body.token as string;
+    const user = await models.Users.findByPk(req.user.id, {
+      where: { deletedAt: null },
+    });
+    if (!user?.githubToken) {
+      return handleError(
+        res,
+        "Invalid or expired GitHub token",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Check Token"
+      );
+    }
+    const token = user?.githubToken as string;
     await models.Users.update(
       { githubToken: token },
       {
@@ -234,7 +252,6 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
         "Create Branch"
       );
     }
-    console.log(req.params, "req.params===>");
     const { owner, repo } = req.params;
 
     // Get latest commit SHA from base branch
@@ -285,7 +302,20 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
 
 export const githubCheckToken = async (req: Request, res: Response) => {
   try {
-    const token = req.body.token as string;
+    const user = await models.Users.findByPk(req.user.id, {
+      where: { deletedAt: null },
+    });
+    if (!user?.githubToken) {
+      return handleError(
+        res,
+        "Invalid or expired GitHub token",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Check Token"
+      );
+    }
+    const token = user?.githubToken as string;
 
     if (!token) {
       return res.status(400).json({ error: "Token is required" });
