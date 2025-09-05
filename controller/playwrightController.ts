@@ -255,7 +255,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
 
     if (created && body.testCaseId) {
       await models.TestCase.update(
-        { status: "AUTOMATED", updatedAt: new Date() },
+        { testCaseType: "AUTOMATED", updatedAt: new Date() },
         {
           where: { id: +body.testCaseId, deletedAt: null },
         }
