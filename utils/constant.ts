@@ -192,6 +192,7 @@ export const CONSTANT = {
       MANUAL: "MANUAL",
       AI: "AI",
       IMPORTED: "IMPORTED",
+      AUTOMATED: "AUTOMATED"
     },
     FILE_PROCESS_SUCCESS: "File processed successfully",
     FILE_PROCESS_FAILED: "File processing failed",
@@ -373,7 +374,7 @@ export const TestCaseStatus = {
   FAIL: "Fail",
   BLOCKED: "Blocked",
   SKIPPED: "Skipped",
-  DRAFT: " Draft",
+  DRAFT: "Draft",
 };
 
 export const rolesToCreate = [

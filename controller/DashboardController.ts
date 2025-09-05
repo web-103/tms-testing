@@ -187,8 +187,7 @@ export const getDashboardProjectCounts = async (
   const isSuperAdmin = req.user.userType === USERTYPES.SUPER_ADMIN;
 
   if (!isSuperAdmin) {
-    const projectAccessCondition = await commonProjectQuery(userId);
-    Object.assign(projectWhereCondition, projectAccessCondition);
+    Object.assign(projectWhereCondition);
   }
 
   try {
@@ -275,7 +274,7 @@ export const getDashboardProjectCounts = async (
         projectId: projectId,
 
         testCaseType: {
-          [Op.in]: ["MANUAL", "AI", "IMPORTED"],
+          [Op.in]: ["MANUAL", "AI", "IMPORTED", "AUTOMATED"],
         },
       },
       include: [
@@ -324,6 +323,10 @@ export const getDashboardProjectCounts = async (
       (tc) =>
         tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED
     ).length;
+    const automatedTestCase = testCases.filter(
+      (tc) =>
+        tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AUTOMATED
+    ).length;
 
     const testRunnerResults = await models.TestRunnerResult.findAll({
       where: {
@@ -350,7 +353,7 @@ export const getDashboardProjectCounts = async (
       await models.PlaywrightScriptTestHistory.findAll({
         where: { deletedAt: null, projectId: +projectId },
         order: [["createdAt", "DESC"]],
-        limit: 1,
+        limit: 5,
       });
 
     return handleSuccess(
@@ -363,6 +366,7 @@ export const getDashboardProjectCounts = async (
         testCaseAiCount: Number(testcaseaicount ?? 0),
         totalApiCount: Number(totalApiCount ?? 0),
         testcaseimportedcount: Number(testcaseimportedcount ?? 0),
+        automatedTestCase: Number(automatedTestCase ?? 0),
 
         // Most recent test run stats (latest run)
         passTestCase: Number(latestRun?.passTestCase ?? 0),
