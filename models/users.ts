@@ -148,6 +148,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         field: "stripe_customer_id",
         defaultValue: null,
       },
+      githubToken: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "github_token",
+        defaultValue: null,
+      },
     },
     {
       sequelize,

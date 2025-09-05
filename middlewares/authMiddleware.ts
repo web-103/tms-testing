@@ -69,36 +69,53 @@ export const authenticate = () => {
       }
 
       // To check user plan
-      const user = await models.Users.findByPk(decoded.id, {
-        include: [
-          {
-            model: models.UserPlans,
-            as: "userPlans",
-            required: false,
-            where: {
-              deletedAt: null,
-            },
-            include: [
-              {
-                model: models.Plan,
-                as: "plan",
-                required: false,
-                where: {
-                  deletedAt: null,
-                },
-              },
-            ],
-          },
-        ],
-      });
+      const user = await models.Users.findByPk(decoded.id);
 
-      if (
-        user.userType == USERTYPES.CLIENT_ADMIN &&
-        user.userPlans.length > 0
-      ) {
+      if (user.userType !== USERTYPES.SUPER_ADMIN) {
+        let clientId = decoded.id;
+
+        if (user.userType !== USERTYPES.CLIENT_ADMIN) {
+          const findClient = await models.Users.findOne({
+            attributes: ["id", "clientId"],
+            where: {
+              organizationId: user.organizationId,
+              deletedAt: null,
+              userType: USERTYPES.CLIENT_ADMIN,
+            },
+          });
+          clientId = +findClient.id;
+        }
+
+        const checkUserPlan = await models.Users.findByPk(clientId, {
+          include: [
+            {
+              model: models.UserPlans,
+              as: "userPlans",
+              required: false,
+              where: {
+                isActive: true,
+              },
+              include: [
+                {
+                  model: models.Plan,
+                  as: "plan",
+                  required: false,
+                  where: {
+                    deletedAt: null,
+                  },
+                },
+              ],
+            },
+          ],
+          order: [
+            [{ model: models.UserPlans, as: "userPlans" }, "createdAt", "DESC"],
+          ],
+        });
+
         const now = new Date();
 
-        const activePlan = user.userPlans.find((plan) => {
+        let activePlan = null;
+        for (const plan of checkUserPlan.userPlans) {
           const createdAt = new Date(plan.createdAt);
           const numberOfDays = Number(plan.numberOfDays || 0);
 
@@ -107,18 +124,44 @@ export const authenticate = () => {
 
           const isExpired = now > expiryDate;
 
-          return plan.isActive && !isExpired;
-        });
+          if (isExpired) {
+            await models.UserPlans.update(
+              { deletedAt: new Date(), planStatus: "expired" },
+              { where: { id: +plan.id } }
+            );
 
-        if (!activePlan) {
-          return handleError(
-            res,
-            CONSTANT.PLAN.PLAN_EXPIRED,
-            req.body,
-            {},
-            _statuscode.UNAUTHORISED,
-            MIDDLEWARE.USER_NOT_FOUND
-          );
+            const ignoredPatterns: (string | RegExp)[] = [
+              "/api/v1/permissions/getRolePermission/me",
+              "/api/v1/notification/unread-count",
+              "/api/v1/plans",
+              "/api/v1/login",
+              /^\/api\/v1\/users(\/\d+)?$/,
+              "/api/v1/subscription/createSubscription",
+            ];
+
+            console.log("req.originalUrl==> ", req.originalUrl);
+
+            const isIgnored = ignoredPatterns.some((pattern) =>
+              pattern instanceof RegExp
+                ? pattern.test(req.originalUrl)
+                : req.originalUrl === pattern
+            );
+            if (!isIgnored) {
+              if (!activePlan) {
+                return handleError(
+                  res,
+                  CONSTANT.PLAN.PLAN_EXPIRED,
+                  req.body,
+                  {},
+                  _statuscode.PLAN_EXPIRED,
+                  MIDDLEWARE.USER_NOT_FOUND
+                );
+              }
+            }
+          } else if (plan.isActive) {
+            activePlan = plan;
+            break;
+          }
         }
       }
 

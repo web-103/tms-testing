@@ -1,6 +1,6 @@
 // src/models/collection.model.ts
-import { CollectionModel } from '../interfaces/collection';
-import { DataTypes, Sequelize } from 'sequelize';
+import { CollectionModel } from "../interfaces/collection";
+import { DataTypes, Sequelize } from "sequelize";
 
 export default function (sequelize: Sequelize): typeof CollectionModel {
   CollectionModel.init(
@@ -17,37 +17,57 @@ export default function (sequelize: Sequelize): typeof CollectionModel {
       projectId: {
         type: DataTypes.BIGINT,
         allowNull: false,
-        field: 'project_id',
+        field: "project_id",
         references: {
-          model: 'project',
-          key: 'id',
+          model: "project",
+          key: "id",
         },
       },
       createdBy: {
         type: DataTypes.BIGINT,
-        field: 'created_by',
+        field: "created_by",
+      },
+      githubRepo: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "github_repo",
+      },
+      githubSourceBranch: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "github_sourcebranch",
+      },
+      githubBranch: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "github_branch",
+      },
+      githubTokenResponse: {
+        type: DataTypes.JSON,
+        allowNull: true,
+        field: "github_token_response",
       },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
-        field: 'created_at',
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        field: "created_at",
       },
       deletedAt: {
         type: DataTypes.DATE,
         allowNull: true,
-        field: 'deleted_at',
+        field: "deleted_at",
       },
       updatedAt: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
-        field: 'updated_at',
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        field: "updated_at",
       },
     },
     {
       sequelize,
-      tableName: 'collections',
+      tableName: "collections",
       timestamps: false,
     }
   );
