@@ -64,6 +64,26 @@ export default function (sequelize: Sequelize): typeof CollectionModel {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
         field: "updated_at",
       },
+      githubRepo: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: 'github_repo',
+      },
+      githubSourceBranch: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: 'github_sourcebranch',
+      },
+      githubBranch: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: 'github_branch',
+      },
+      githubTokenResponse: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: 'github_token_response',
+      },
     },
     {
       sequelize,

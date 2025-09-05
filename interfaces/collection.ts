@@ -17,8 +17,7 @@ export interface CollectionAttributes {
 
 export class CollectionModel
   extends Model<CollectionAttributes>
-  implements CollectionAttributes
-{
+  implements CollectionAttributes {
   public id!: number;
   public name!: string;
   public createdBy!: number;
