@@ -17,7 +17,7 @@ export interface ITestCase extends BaseModelAttributes {
   steps: number;
   tagsId: number;
   title: string;
-  testCaseType: "MANUAL" | "AI" | "IMPORTED";
+  testCaseType: "MANUAL" | "AI" | "IMPORTED" | "AUTOMATED";
   testCaseResult?: string;
   testCodeResult?: string;
   status: testCaseStatusType;
@@ -27,7 +27,8 @@ export type TestCaseAttributes = Optional<ITestCase, "id">;
 
 export class TestCaseModel
   extends Model<ITestCase, TestCaseAttributes>
-  implements ITestCase {
+  implements ITestCase
+{
   createdAt: Date | null;
   createdBy: number | null;
   deletedAt?: Date | null;
@@ -45,7 +46,7 @@ export class TestCaseModel
   steps: number | null;
   tagsId: number | null;
   title: string | null;
-  testCaseType!: "MANUAL" | "AI" | "IMPORTED";
+  testCaseType!: "MANUAL" | "AI" | "IMPORTED" | "AUTOMATED";
   testCaseResult?: string;
   testCodeResult?: string;
   updatedAt: Date | null;
@@ -92,30 +93,32 @@ export interface UpdateTestCaseResponse {
   status: number;
   success: boolean;
   message: string;
-  data?: {
-    id: string;
-    description: string | null;
-    notes: string | null;
-    steps: number;
-    title: string;
-    status: testCaseStatusType;
-    createdBy: string;
-    projectId: string;
-    moduleId: string;
-    expectedOutcome: string | null;
-    actualResult: string | null;
-    testCaseIdentifier: string;
-    isActive: boolean;
-    isCompleted: boolean;
-    statusPriorityId: string | null;
-    tagsId: string | null;
-    testCaseType: "MANUAL" | "AI" | "IMPORTED";
-    testCaseResult: string | null;
-    testCodeResult: string | null;
-    createdAt: string;
-    updatedAt: string;
-    deletedAt: string | null;
-  } | Record<string, never>;
+  data?:
+    | {
+        id: string;
+        description: string | null;
+        notes: string | null;
+        steps: number;
+        title: string;
+        status: testCaseStatusType;
+        createdBy: string;
+        projectId: string;
+        moduleId: string;
+        expectedOutcome: string | null;
+        actualResult: string | null;
+        testCaseIdentifier: string;
+        isActive: boolean;
+        isCompleted: boolean;
+        statusPriorityId: string | null;
+        tagsId: string | null;
+        testCaseType: "MANUAL" | "AI" | "IMPORTED" | "AUTOMATED";
+        testCaseResult: string | null;
+        testCodeResult: string | null;
+        createdAt: string;
+        updatedAt: string;
+        deletedAt: string | null;
+      }
+    | Record<string, never>;
   options: Record<string, unknown>;
 }
 
@@ -128,7 +131,6 @@ export interface DeleteTestCaseResponse {
   };
   options: Record<string, any>;
 }
-
 
 export interface TestCaseProject {
   id: string;
@@ -196,7 +198,7 @@ export interface TestCaseData {
   steps: number;
   tagsId: string | null;
   title: string;
-  testCaseType: "MANUAL" | "AI" | "IMPORTED";
+  testCaseType: "MANUAL" | "AI" | "IMPORTED" | "AUTOMATED";
   testCaseResult: string | null;
   testCodeResult: string | null;
   status: testCaseStatusType;
@@ -209,7 +211,6 @@ export interface TestCaseData {
   tag?: TestCaseTag;
   testCaseImages?: TestCaseImage[];
 }
-
 
 export interface ViewTestCaseResponse {
   status: number;
@@ -254,8 +255,6 @@ export interface GenerateTestCaseRequest {
   };
 }
 
- 
-
 export interface SaveGeneratedTestCaseResponse {
   status: number;
   success: boolean;
@@ -286,7 +285,7 @@ export interface TestStep {
 export interface GenerateUIAutomationCodeRequest {
   test_steps: TestStep[];
   test_name: string;
-  language: string; 
+  language: string;
   page_url: string;
 }
 
@@ -304,7 +303,7 @@ export interface AcceptanceTestCaseResponse {
   options: Record<string, unknown>;
 }
 
-export interface  AcceptanceTestErrorResponse {
+export interface AcceptanceTestErrorResponse {
   status: number;
   success: false;
   message: string;
