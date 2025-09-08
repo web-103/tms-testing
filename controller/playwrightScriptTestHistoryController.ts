@@ -268,7 +268,6 @@ export const getAllPlaywrightScriptTestHistories = async (
       const scripts = await models.PlaywrightScript.findAll({
         where: {
           id: { [Op.in]: idsToFetch },
-          deletedAt: null,
         },
         attributes: ["id", "title", "filePath"],
       });
