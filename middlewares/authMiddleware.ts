@@ -83,6 +83,9 @@ export const authenticate = () => {
               userType: USERTYPES.CLIENT_ADMIN,
             },
           });
+          if (findClient.userType === USERTYPES.SUPER_ADMIN) {
+            return;
+          }
           clientId = +findClient.id;
         }
 
@@ -126,7 +129,7 @@ export const authenticate = () => {
 
           if (isExpired) {
             await models.UserPlans.update(
-              { deletedAt: new Date(), planStatus: "expired" },
+              { planStatus: "expired" },
               { where: { id: +plan.id } }
             );
 
