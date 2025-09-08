@@ -135,11 +135,12 @@ export const authenticate = () => {
               "/api/v1/notification/unread-count",
               "/api/v1/plans",
               "/api/v1/login",
+              "/api/v1/users/changePassword",
               /^\/api\/v1\/users(\/\d+)?$/,
+              /^\/api\/v1\/users\/update-user\/\d+$/,
+              /^\/api\/v1\/users\/subscription\/\d+(\?.*)?$/,
               "/api/v1/subscription/createSubscription",
             ];
-
-            console.log("req.originalUrl==> ", req.originalUrl);
 
             const isIgnored = ignoredPatterns.some((pattern) =>
               pattern instanceof RegExp
