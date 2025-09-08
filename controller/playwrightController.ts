@@ -20,7 +20,8 @@ import archiver from "archiver";
 import { Op } from "sequelize";
 import { createPlaywrightScriptTestHistory } from "./playwrightScriptTestHistoryController";
 import { uploadZip } from "./../utils/fileUpload";
-import { addJob } from "./../utils/jobQueue";
+import { addJob, jobQueue } from "./../utils/jobQueue";
+import { userSocketMap } from "./../services/socketManager";
 
 const execAsync = promisify(exec);
 
@@ -617,6 +618,7 @@ export const runPlaywright = async (req: Request, res: Response) => {
         .map((n) => `tests/${n}`);
       if (filePaths.length > 0) fileArgs = filePaths.join(" ");
     }
+    const socketId = userSocketMap.get(Number(userId));
     await addJob({
       testFolderdir,
       fileArgs,
@@ -625,7 +627,7 @@ export const runPlaywright = async (req: Request, res: Response) => {
       userId,
       email,
       projectId,
-    });
+    }, socketId);
     return handleSuccess(
       res,
       "Playwright Updated Successfully",
@@ -643,6 +645,30 @@ export const runPlaywright = async (req: Request, res: Response) => {
     res,
     "PLAYWRIGHT_REPORT_QUEUED",
     { queued: true },
+    {},
+    _statuscode.SUCCESS,
+    "Job added to queue"
+  );
+};
+
+export const getActiveJob = async (req: Request, res: Response) => {
+  const userId = req.user.id;
+  const jobs = await jobQueue.getActive();
+  const waiting = await jobQueue.getWaiting();
+
+  const userJobs = [...jobs, ...waiting].filter(
+    (job) => Number(job.data.userId) === Number(userId)
+  );
+  const result = userJobs.map((job) => ({
+    jobId: job.data.historyIds,
+    status: job.finishedOn ? "completed" : job.processedOn ? "active" : "waiting",
+  }))
+
+  // API response is immediate (job is queued)
+  return handleSuccess(
+    res,
+    "PLAYWRIGHT_REPORT_QUEUED",
+    result,
     {},
     _statuscode.SUCCESS,
     "Job added to queue"
