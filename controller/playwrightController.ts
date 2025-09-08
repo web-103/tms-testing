@@ -254,8 +254,15 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     });
 
     if (created && body.testCaseId) {
+      const testCase = await models.TestCase.findOne({
+        where: { id: +body.testCaseId, deletedAt: null },
+      });
       await models.TestCase.update(
-        { testCaseType: "AUTOMATED", updatedAt: new Date() },
+        {
+          oldTestCaseType: testCase?.testCaseType,
+          testCaseType: "AUTOMATED",
+          updatedAt: new Date(),
+        },
         {
           where: { id: +body.testCaseId, deletedAt: null },
         }
@@ -456,6 +463,19 @@ export const deletePlaywrightHistoryById = async (
         deletedAt: null,
       },
     });
+
+    if (playwrightData.testCaseId) {
+      const testCase = await models.TestCase.findOne({
+        where: { id: +playwrightData.testCaseId, deletedAt: null },
+      });
+
+      if (testCase) {
+        await models.TestCase.update(
+          { testCaseType: testCase.oldTestCaseType, updatedAt: new Date() },
+          { where: { id: playwrightData.testCaseId, deletedAt: null } }
+        );
+      }
+    }
 
     if (!playwrightData) {
       return handleError(
