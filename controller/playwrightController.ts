@@ -513,7 +513,7 @@ export const deletePlaywrightHistoryById = async (
 
     handleSuccess(
       res,
-      "Playwright Deleted Success",
+      "Test script has been deleted successfully.",
       {},
       {},
       _statuscode.SUCCESS,

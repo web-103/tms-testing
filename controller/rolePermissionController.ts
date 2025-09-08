@@ -422,16 +422,25 @@ export const getRolePermission = async (req: Request, res: Response) => {
     });
 
     let clientId = req.user.id;
+    let whereCondition: any = {
+      id: clientId,
+      deletedAt: null,
+    };
 
     if (
       req.user.userType === USERTYPES.QA ||
       req.user.userType === USERTYPES.ADMIN
     ) {
       const loggedInUser = await models.Users.findByPk(+req.user.id, {});
-      clientId = loggedInUser?.clientId;
+      whereCondition = {
+        organizationId: loggedInUser?.organizationId,
+        userType: USERTYPES.CLIENT_ADMIN,
+        deletedAt: null,
+      };
     }
 
-    const loggedInUser = await models.Users.findByPk(clientId, {
+    const loggedInUser = await models.Users.findOne({
+      where: whereCondition,
       include: [
         {
           model: models.UserPlans,
@@ -450,12 +459,13 @@ export const getRolePermission = async (req: Request, res: Response) => {
       ],
     });
 
-    let accessModules = {
+    let accessModules: any = {
       Wiki: false,
       Integrations: {
         jira: true,
         UiAutomation: false,
       },
+      isExpired: false,
     };
 
     if (loggedInUser.userType === USERTYPES.SUPER_ADMIN) {
@@ -465,6 +475,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
           jira: true,
           UiAutomation: false,
         },
+        isExpired: false,
       };
       for (const p of permissions) {
         if (
@@ -483,9 +494,20 @@ export const getRolePermission = async (req: Request, res: Response) => {
       if (!loggedInUser?.userPlans?.length) {
         return { exceeded: false };
       }
+      const now = new Date();
 
       const userPlan = loggedInUser.userPlans[0];
-      accessModules = userPlan.accessModules ?? {};
+      const createdAt = new Date(userPlan.createdAt);
+      const numberOfDays = Number(userPlan.numberOfDays || 0);
+
+      const expiryDate = new Date(createdAt);
+      expiryDate.setDate(expiryDate.getDate() + numberOfDays);
+      accessModules = userPlan.accessModules;
+
+      const isExpired = now > expiryDate;
+      accessModules.isExpired = isExpired;
+
+      accessModules = accessModules ?? {};
     }
 
     handleSuccess(
