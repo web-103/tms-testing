@@ -533,7 +533,7 @@ export const updatePlaywrightHistoryById = async (
     try {
       const folder = path.resolve(
         __dirname,
-        `../playwright/${req.body.projectid}`
+        `../../playwright/${req.body.projectid}`
       );
       const subFolder = path.resolve(folder, `tests`);
       const specFilePath = path.resolve(subFolder, req.body.fileName);
