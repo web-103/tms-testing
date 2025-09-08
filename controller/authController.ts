@@ -183,16 +183,16 @@ export const login = async (
         return plan.isActive && !isExpired;
       });
 
-      if (!activePlan) {
-        return handleError(
-          res,
-          CONSTANT.PLAN.PLAN_EXPIRED,
-          req.body,
-          {},
-          _statuscode.BAD_REQUEST,
-          MIDDLEWARE.USER_NOT_FOUND
-        );
-      }
+      // if (!activePlan) {
+      //   return handleError(
+      //     res,
+      //     CONSTANT.PLAN.PLAN_EXPIRED,
+      //     req.body,
+      //     {},
+      //     _statuscode.BAD_REQUEST,
+      //     MIDDLEWARE.USER_NOT_FOUND
+      //   );
+      // }
     }
 
     if (user.clientId) {

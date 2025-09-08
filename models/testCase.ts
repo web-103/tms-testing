@@ -101,13 +101,13 @@ export default function (sequelize: Sequelize): typeof TestCaseModel {
       testCaseType: {
         type: DataTypes.ENUM("MANUAL", "AI", "IMPORTED", "AUTOMATED"),
         allowNull: true,
-        defaultValue: "",
+        defaultValue: "MANUAL",
         field: "test_case_type",
       },
       oldTestCaseType: {
         type: DataTypes.ENUM("MANUAL", "AI", "IMPORTED", "AUTOMATED"),
         allowNull: true,
-        defaultValue: "",
+        defaultValue: "MANUAL",
         field: "old_test_case_type",
       },
       testCaseResult: {

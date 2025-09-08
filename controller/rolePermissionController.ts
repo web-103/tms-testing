@@ -446,7 +446,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
           model: models.UserPlans,
           as: "userPlans",
           required: false,
-          where: { deletedAt: null },
+          where: { isActive: true, deletedAt: null },
           include: [
             {
               model: models.Plan,
