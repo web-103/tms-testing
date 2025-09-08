@@ -286,17 +286,20 @@ export const createUser = async (
       mailsSubject.VERIFY_MAIL
     );
 
-    for (const role of rolesToCreate) {
-      const createRole = await models.Roles.create({
-        name: role.name,
-        description: role.description,
-        slug: role.name.replace(/\s+/g, "_").toLowerCase(),
-        displayRegister: false,
-        displayLogin: false,
-        createdBy: newUser.id,
-      });
-      await assignPermissionsToSingleRole(createRole.id, createRole.slug);
+    if (newUser.userType === USERTYPES.CLIENT_ADMIN) {
+      for (const role of rolesToCreate) {
+        const createRole = await models.Roles.create({
+          name: role.name,
+          description: role.description,
+          slug: role.name.replace(/\s+/g, "_").toLowerCase(),
+          displayRegister: false,
+          displayLogin: false,
+          createdBy: newUser.id,
+        });
+        await assignPermissionsToSingleRole(createRole.id, createRole.slug);
+      }
     }
+
     const userResponse = {
       id: newUser.id,
       firstName: newUser.firstName,
@@ -1615,7 +1618,7 @@ export const sendSignUpLink = async (
 
     await result.save();
 
-    if (!userType || !roleId) {
+    if ((!userType || !roleId) && result.userType === USERTYPES.CLIENT_ADMIN) {
       for (const role of rolesToCreate) {
         const createRole = await models.Roles.create({
           name: role.name,

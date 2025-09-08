@@ -18,6 +18,7 @@ export interface ITestCase extends BaseModelAttributes {
   tagsId: number;
   title: string;
   testCaseType: "MANUAL" | "AI" | "IMPORTED" | "AUTOMATED";
+  oldTestCaseType?: "MANUAL" | "AI" | "IMPORTED" | "AUTOMATED";
   testCaseResult?: string;
   testCodeResult?: string;
   status: testCaseStatusType;

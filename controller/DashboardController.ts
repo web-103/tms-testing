@@ -323,7 +323,7 @@ export const getDashboardProjectCounts = async (
       (tc) =>
         tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.IMPORTED
     ).length;
-    const automatedTestCase = testCases.filter(
+    const linkedTestCase = testCases.filter(
       (tc) =>
         tc.testCaseType === CONSTANT.TEST_CASE.TEST_CASE_TYPE_ENUM.AUTOMATED
     ).length;
@@ -356,6 +356,10 @@ export const getDashboardProjectCounts = async (
         limit: 5,
       });
 
+    const automatedTestCase = await models.PlaywrightScript.count({
+      where: { deletedAt: null, projectId: +projectId },
+    });
+
     return handleSuccess(
       res,
       "Dashboard fetched successfully",
@@ -366,6 +370,7 @@ export const getDashboardProjectCounts = async (
         testCaseAiCount: Number(testcaseaicount ?? 0),
         totalApiCount: Number(totalApiCount ?? 0),
         testcaseimportedcount: Number(testcaseimportedcount ?? 0),
+        linkedTestCase: Number(linkedTestCase ?? 0),
         automatedTestCase: Number(automatedTestCase ?? 0),
 
         // Most recent test run stats (latest run)
