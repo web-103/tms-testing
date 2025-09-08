@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { AUTH, USERTYPES } from "../utils/constant";
+import { AUTH, TestCaseStatus, USERTYPES } from "../utils/constant";
 import {
   _statuscode,
   createSearchCondition,
@@ -17,7 +17,7 @@ import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { sendUIAutomationTestResult } from "./../services/emailService";
 import archiver from "archiver";
-import { Op } from "sequelize";
+import { Op, where } from "sequelize";
 import { createPlaywrightScriptTestHistory } from "./playwrightScriptTestHistoryController";
 import { uploadZip } from "./../utils/fileUpload";
 import { addJob, jobQueue } from "./../utils/jobQueue";
@@ -162,6 +162,27 @@ export const validateAddScriptLimit = async (
 export const addPlaywrightData = async (req: Request, res: Response) => {
   try {
     const clientId = req.user.id;
+    const body = req.body;
+    const projectId = atob(body.projectId);
+
+    const exists = await models.PlaywrightScript.findOne({
+      where: {
+        projectId,
+        title: body.test_name,
+      },
+      attributes: ["id"],
+    });
+
+    if (exists) {
+      return handleError(
+        res,
+        "An Execute Test with this title already exists.",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Create Test Case"
+      );
+    }
 
     if (req.user.userType === USERTYPES.CLIENT_ADMIN) {
       const { exceeded } = await validateAddScriptLimit(+clientId, req, res);
@@ -179,7 +200,6 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       if (exceeded) return;
     }
 
-    const body = req.body;
     const folder = path.resolve(
       __dirname,
       `../../playwright/${body.projectId}`
@@ -233,6 +253,22 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       jiraTickets: body.jiraTickets || null,
       scenario: JSON.stringify(body.multipleTest) || null,
     });
+
+    if (created && body.testCaseId) {
+      const testCase = await models.TestCase.findOne({
+        where: { id: +body.testCaseId, deletedAt: null },
+      });
+      await models.TestCase.update(
+        {
+          oldTestCaseType: testCase?.testCaseType,
+          testCaseType: "AUTOMATED",
+          updatedAt: new Date(),
+        },
+        {
+          where: { id: +body.testCaseId, deletedAt: null },
+        }
+      );
+    }
 
     if (body.test_steps && body.test_steps.length > 0) {
       const fullData = [];
@@ -318,7 +354,7 @@ export const getPlaywrightCreationHistory = async (
       typeof sortby === "string" ? sortby : null;
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -428,6 +464,19 @@ export const deletePlaywrightHistoryById = async (
         deletedAt: null,
       },
     });
+
+    if (playwrightData.testCaseId) {
+      const testCase = await models.TestCase.findOne({
+        where: { id: +playwrightData.testCaseId, deletedAt: null },
+      });
+
+      if (testCase) {
+        await models.TestCase.update(
+          { testCaseType: testCase.oldTestCaseType, updatedAt: new Date() },
+          { where: { id: playwrightData.testCaseId, deletedAt: null } }
+        );
+      }
+    }
 
     if (!playwrightData) {
       return handleError(
@@ -700,7 +749,10 @@ export const queuerunPlaywright = async (data: any) => {
       console.log("🚀 ~ queuerunPlaywright ~ error:", error);
     }
     const summaryPath = path.join(testFolder, "dist/playwright/summary.json");
-    const reportDir = path.join(testFolder, "dist/playwright/playwright-report");
+    const reportDir = path.join(
+      testFolder,
+      "dist/playwright/playwright-report"
+    );
     const zipPath = path.join(testFolder, "report.zip");
 
     await zipPlaywrightReport(reportDir, zipPath);
