@@ -200,7 +200,11 @@ export const stripeWebhook = async (req: Request, res: Response) => {
             where: {
               userId: +subs.userId,
               deletedAt: null,
-              subscriptionId: { [Op.ne]: +subs.id },
+              [Op.or]: [
+                { subscriptionId: { [Op.ne]: +subs.id } },
+                { subscriptionId: null },
+              ],
+              planStatus: { [Op.ne]: "pending" },
             },
           }
         );

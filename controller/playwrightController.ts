@@ -21,6 +21,7 @@ import { Op, where } from "sequelize";
 import { createPlaywrightScriptTestHistory } from "./playwrightScriptTestHistoryController";
 import { uploadZip } from "./../utils/fileUpload";
 import { addJob } from "./../utils/jobQueue";
+import { UploadedFile } from "express-fileupload";
 
 const execAsync = promisify(exec);
 
@@ -213,6 +214,11 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       fs.mkdirSync(subFolder, { recursive: true });
     }
 
+    const attachmentFolder = path.resolve(subFolder, "attachment");
+    if (!fs.existsSync(attachmentFolder)) {
+      fs.mkdirSync(attachmentFolder, { recursive: true });
+    }
+
     // Create playwright.config.ts file
     const sourceConfig = path.resolve(
       __dirname,
@@ -234,7 +240,13 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     const specFileName = `${randomString}.spec.ts`;
     const specFilePath = path.resolve(subFolder, specFileName);
 
-    const specContent = JSON.parse(body.content);
+    let specContent = body.content;
+
+    if (specContent.startsWith('"') && specContent.endsWith('"')) {
+      specContent = specContent.slice(1, -1);
+    }
+
+    specContent = specContent.replace(/\\"/g, '"').replace(/\\n/g, "\n");
 
     fs.writeFileSync(specFilePath, specContent.trim());
 
@@ -269,21 +281,53 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       );
     }
 
-    if (body.test_steps && body.test_steps.length > 0) {
-      const fullData = [];
-      for (let index = 0; index < body.test_steps.length; index++) {
-        const element = body.test_steps[index];
-        fullData.push({
-          playwrightScriptId: created.id,
-          action: element.action,
-          selector: element.selector,
-          assertOption: element?.text,
-          isDeleted: false,
-        });
+    let files: UploadedFile[] = [];
+    if (req.files && "attachments" in req.files) {
+      if (Array.isArray((req.files as any).attachments)) {
+        files = (req.files as any).attachments;
+      } else {
+        files = [(req.files as any).attachments];
+      }
+    }
+
+    let fileIndex = 0;
+    const fullData = [];
+    const testSteps =
+      typeof body.test_steps === "string"
+        ? JSON.parse(body.test_steps)
+        : body.test_steps;
+
+    for (let index = 0; index < testSteps.length; index++) {
+      const element = testSteps[index];
+
+      if (element.action === "setInputFiles" && files[fileIndex]) {
+        const attachmentFolder = path.resolve(folder, "tests", "attachment");
+        if (!fs.existsSync(attachmentFolder)) {
+          fs.mkdirSync(attachmentFolder, { recursive: true });
+        }
+
+        const uploadedFile = files[fileIndex];
+        const uniqueFileName = uploadedFile.name;
+        const savedFilePath = path.resolve(attachmentFolder, uniqueFileName);
+
+        uploadedFile.mv(savedFilePath);
+
+        element.savedFilePath = savedFilePath;
+        element.text = `attachment/${uniqueFileName}`;
+
+        fileIndex++;
       }
 
-      await models.PlaywrightScriptTest.bulkCreate(fullData);
+      fullData.push({
+        playwrightScriptId: created.id,
+        action: element.action,
+        selector: element.selector,
+        assertOption: element?.text,
+        isDeleted: false,
+      });
     }
+
+    await models.PlaywrightScriptTest.bulkCreate(fullData);
 
     return handleSuccess(
       res,

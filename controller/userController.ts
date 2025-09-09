@@ -2594,7 +2594,7 @@ export const getUserPlansWithSubscription = async (
     }
 
     const { count, rows: userPlans } = await models.UserPlans.findAndCountAll({
-      where: { userId: +id },
+      where: { userId: +id, planStatus: { [Op.ne]: "pending" } },
       attributes: [
         "id",
         "userId",
