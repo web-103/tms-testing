@@ -5,6 +5,7 @@ import { _statuscode } from "../utils/helper";
 import { CONSTANT, MIDDLEWARE, USERTYPES } from "../utils/constant";
 import models from "../models/index";
 import { UserTypes } from "../interfaces/users";
+import { Op } from "sequelize";
 
 // Extend Express Request interface to include `user`
 declare module "express-serve-static-core" {
@@ -71,10 +72,29 @@ export const authenticate = () => {
       // To check user plan
       const user = await models.Users.findByPk(decoded.id);
 
+      req.user = {
+        id: user.id,
+        email: user.email,
+        roleId: user?.roleId?.toString(),
+        isAdmin: false,
+        userType: user?.userType,
+        organizationId: user?.organizationId,
+      };
+
       if (user.userType !== USERTYPES.SUPER_ADMIN) {
         let clientId = decoded.id;
 
         if (user.userType !== USERTYPES.CLIENT_ADMIN) {
+          const checkIfClientIsSuperAdmin = await models.Users.findOne({
+            where: {
+              id: user.clientId,
+            },
+          });
+
+          if (checkIfClientIsSuperAdmin.userType === USERTYPES.SUPER_ADMIN) {
+            return next();
+          }
+
           const findClient = await models.Users.findOne({
             attributes: ["id", "clientId"],
             where: {
@@ -130,7 +150,7 @@ export const authenticate = () => {
           if (isExpired) {
             await models.UserPlans.update(
               { planStatus: "expired" },
-              { where: { id: +plan.id } }
+              { where: { id: +plan.id, planStatus: { [Op.ne]: "pending" } } }
             );
 
             const ignoredPatterns: (string | RegExp)[] = [
@@ -202,14 +222,6 @@ export const authenticate = () => {
           );
         }
       }
-      req.user = {
-        id: user.id,
-        email: user.email,
-        roleId: user?.roleId?.toString(),
-        isAdmin: false,
-        userType: user?.userType,
-        organizationId: user?.organizationId,
-      };
 
       if (
         !user.userType ||

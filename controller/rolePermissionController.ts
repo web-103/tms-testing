@@ -427,11 +427,38 @@ export const getRolePermission = async (req: Request, res: Response) => {
       deletedAt: null,
     };
 
+    let accessModules: any = {
+      Wiki: true,
+      Integrations: {
+        jira: true,
+        UiAutomation: true,
+      },
+      isExpired: false,
+    };
+
     if (
       req.user.userType === USERTYPES.QA ||
       req.user.userType === USERTYPES.ADMIN
     ) {
       const loggedInUser = await models.Users.findByPk(+req.user.id, {});
+
+      const getClientUser = await models.Users.findOne({
+        where: {
+          id: loggedInUser?.clientId,
+        },
+      });
+
+      if (getClientUser.userType === USERTYPES.SUPER_ADMIN) {
+        return handleSuccess(
+          res,
+          "Permissions by role id success",
+          { permissions, role, accessModules },
+          {},
+          _statuscode.SUCCESS,
+          ""
+        );
+      }
+
       whereCondition = {
         organizationId: loggedInUser?.organizationId,
         userType: USERTYPES.CLIENT_ADMIN,
@@ -458,15 +485,6 @@ export const getRolePermission = async (req: Request, res: Response) => {
         },
       ],
     });
-
-    let accessModules: any = {
-      Wiki: false,
-      Integrations: {
-        jira: true,
-        UiAutomation: false,
-      },
-      isExpired: false,
-    };
 
     if (loggedInUser.userType === USERTYPES.SUPER_ADMIN) {
       accessModules = {
