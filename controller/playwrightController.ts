@@ -314,7 +314,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
         uploadedFile.mv(savedFilePath);
 
         element.savedFilePath = savedFilePath;
-        element.text = `attachment/${uniqueFileName}`;
+        element.text = uniqueFileName;
 
         fileIndex++;
       }
@@ -712,15 +712,18 @@ export const runPlaywright = async (req: Request, res: Response) => {
       if (filePaths.length > 0) fileArgs = filePaths.join(" ");
     }
     const socketId = userSocketMap.get(Number(userId));
-    await addJob({
-      testFolderdir,
-      fileArgs,
-      testFolder,
-      historyIds,
-      userId,
-      email,
-      projectId,
-    }, socketId);
+    await addJob(
+      {
+        testFolderdir,
+        fileArgs,
+        testFolder,
+        historyIds,
+        userId,
+        email,
+        projectId,
+      },
+      socketId
+    );
     return handleSuccess(
       res,
       "Playwright Updated Successfully",
@@ -754,8 +757,12 @@ export const getActiveJob = async (req: Request, res: Response) => {
   );
   const result = userJobs.map((job) => ({
     jobId: job.data.historyIds,
-    status: job.finishedOn ? "completed" : job.processedOn ? "active" : "waiting",
-  }))
+    status: job.finishedOn
+      ? "completed"
+      : job.processedOn
+      ? "active"
+      : "waiting",
+  }));
 
   // API response is immediate (job is queued)
   return handleSuccess(
