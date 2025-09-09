@@ -4,6 +4,7 @@ import {
   addPlaywrightData,
   createPlaywrightReport,
   deletePlaywrightHistoryById,
+  getActiveJob,
   getPlaywrightCreationHistory,
   getPlaywrightHistoryById,
   runPlaywright,
@@ -38,5 +39,7 @@ router.put(
 );
 
 router.post("/run-tests/:id", authenticate(), runPlaywright);
+
+router.get("/jobs/active", authenticate(), getActiveJob);
 
 export default router;

@@ -13,8 +13,9 @@ export const jobQueue = new Queue("job-queue", {
 });
 
 // Add jobs
-export const addJob = async (data: any) => {
-    await jobQueue.add("process-task", data, {
+export const addJob = async (data: any, socketId?: string) => {
+
+    await jobQueue.add("process-task", { ...data, socketId }, {
         attempts: 3, // retry 3 times if failed
         backoff: 5000, // wait 5s before retry
         removeOnComplete: true,

@@ -14,6 +14,9 @@ import redisClient from "./utils/redis";
 import { initSocket } from "./services/socketHandler";
 import { jobQueue } from "./utils/jobQueue";
 import "./utils/worker";
+import { Job } from "bull";
+import { SOCKET_NAMESPACE } from "./utils/constant";
+import models from "./models/index";
 const app = express(); // Create an instance of the Express application
 app.use(cors());
 
@@ -50,15 +53,7 @@ app.use(
 );
 
 const server = http.createServer(app);
-redisClient.on("connect", () => console.log("✅ Redis connected"));
-jobQueue.on("waiting", (jobId) => console.log(`📥 Job ${jobId} waiting in queue`));
-jobQueue.on("active", (job) => console.log(`⚡ Job ${job.id} started`));
-jobQueue.on("completed", (job, result) =>
-  console.log(`✅ Job ${job.id} completed with result:`, result)
-);
-jobQueue.on("failed", (job, err) =>
-  console.error(`❌ Job ${job?.id} failed with error:`, err.message)
-);
+
 
 const io = require("socket.io")(server, {
   pingInterval: 3000, // how often to ping/pong.
@@ -80,6 +75,49 @@ const io = require("socket.io")(server, {
 app.locals.io = io;
 
 initSocket(io);
+const ioNs = io.of(SOCKET_NAMESPACE);
+redisClient.on("connect", () => console.log("✅ Redis connected"));
+
+
+jobQueue.on("active", async (job: Job) => {
+
+  if (job.data.socketId) {
+    const exists = await models.Users.findOne({
+      where: { id: job.data.userId, deletedAt: null },
+    });
+    ioNs.to(exists.socketId).emit("jobActive", {
+      data: {
+        eventType: "jobActive",
+        jobId: job.data.historyIds,
+      },
+    });
+  }
+});
+
+jobQueue.on("completed", async (job: Job, result) => {
+  if (job.data.socketId) {
+    const exists = await models.Users.findOne({
+      where: { id: job.data.userId, deletedAt: null },
+    });
+    ioNs.to(exists.socketId).emit("jobCompleted", {
+      data: {
+        eventType: "jobCompleted",
+        jobId: job.data.historyIds,
+      },
+    });
+  }
+});
+
+jobQueue.on("failed", (job: Job, err) => {
+  if (job?.data?.socketId) {
+    ioNs.to(job.data.socketId).emit("jobFailed", {
+      data: {
+        eventType: "jobFailed",
+        jobId: job.data.historyIds,
+      },
+    });
+  }
+});
 
 const dotenv = require("dotenv"); // Import dotenv for environment variable management
 
