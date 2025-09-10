@@ -201,55 +201,91 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       if (exceeded) return;
     }
 
-    const folder = path.resolve(
-      __dirname,
-      `../../playwright/${body.projectId}`
-    );
+    let specFileName;
+    let specFilePath;
 
-    console.log("Resolved folder:", folder);
-    if (!fs.existsSync(folder)) {
-      fs.mkdirSync(folder, { recursive: true });
+    if (req.body.language.toLowerCase() === "python") {
+      const folder = path.resolve(
+        __dirname,
+        `../../python-playwright/${body.projectId}`
+      );
+      const subFolder = path.resolve(folder, "tests");
+      const attachmentFolder = path.resolve(subFolder, "attachments");
+
+      if (!fs.existsSync(folder)) fs.mkdirSync(folder, { recursive: true });
+      if (!fs.existsSync(subFolder))
+        fs.mkdirSync(subFolder, { recursive: true });
+      if (!fs.existsSync(attachmentFolder))
+        fs.mkdirSync(attachmentFolder, { recursive: true });
+
+      fs.copyFileSync(
+        path.resolve(__dirname, "../../playwright-config/playwright.config.py"),
+        path.resolve(folder, "playwright.config.py")
+      );
+      fs.copyFileSync(
+        path.resolve(__dirname, "../../playwright-config/summary-reporter.py"),
+        path.resolve(folder, "summary-reporter.py")
+      );
+
+      const randomString = Math.random().toString(36).substring(2, 8);
+      specFileName = `test_${randomString}.py`;
+      specFilePath = path.resolve(subFolder, specFileName);
+
+      let specContent = body.content;
+      specContent = specContent.replace(/\\"/g, '"').replace(/\\n/g, "\n");
+
+      fs.writeFileSync(specFilePath, specContent.trim());
+    } else if (req.body.language.toLowerCase() === "javascript") {
+      const folder = path.resolve(
+        __dirname,
+        `../../playwright/${body.projectId}`
+      );
+
+      console.log("Resolved folder:", folder);
+      if (!fs.existsSync(folder)) {
+        fs.mkdirSync(folder, { recursive: true });
+      }
+      const subFolder = path.resolve(folder, `tests`);
+      if (!fs.existsSync(subFolder)) {
+        fs.mkdirSync(subFolder, { recursive: true });
+      }
+
+      const attachmentFolder = path.resolve(subFolder, "attachment");
+      if (!fs.existsSync(attachmentFolder)) {
+        fs.mkdirSync(attachmentFolder, { recursive: true });
+      }
+
+      // Create playwright.config.ts file
+      const sourceConfig = path.resolve(
+        __dirname,
+        `../../playwright/playwright.config.ts`
+      );
+      const targetConfig = path.resolve(folder, `playwright.config.ts`);
+
+      fs.copyFileSync(sourceConfig, targetConfig);
+
+      const sourceConfigSummery = path.resolve(
+        __dirname,
+        `../../playwright/summary-reporter.js`
+      );
+      const targetConfigSummery = path.resolve(folder, `summary-reporter.js`);
+
+      fs.copyFileSync(sourceConfigSummery, targetConfigSummery);
+
+      const randomString = Math.random().toString(36).substring(2, 8);
+      specFileName = `${randomString}.spec.ts`;
+      specFilePath = path.resolve(subFolder, specFileName);
+
+      let specContent = body.content;
+
+      if (specContent.startsWith('"') && specContent.endsWith('"')) {
+        specContent = specContent.slice(1, -1);
+      }
+
+      specContent = specContent.replace(/\\"/g, '"').replace(/\\n/g, "\n");
+
+      fs.writeFileSync(specFilePath, specContent.trim());
     }
-    const subFolder = path.resolve(folder, `tests`);
-    if (!fs.existsSync(subFolder)) {
-      fs.mkdirSync(subFolder, { recursive: true });
-    }
-
-    const attachmentFolder = path.resolve(subFolder, "attachment");
-    if (!fs.existsSync(attachmentFolder)) {
-      fs.mkdirSync(attachmentFolder, { recursive: true });
-    }
-
-    // Create playwright.config.ts file
-    const sourceConfig = path.resolve(
-      __dirname,
-      `../../playwright/playwright.config.ts`
-    );
-    const targetConfig = path.resolve(folder, `playwright.config.ts`);
-
-    fs.copyFileSync(sourceConfig, targetConfig);
-
-    const sourceConfigSummery = path.resolve(
-      __dirname,
-      `../../playwright/summary-reporter.js`
-    );
-    const targetConfigSummery = path.resolve(folder, `summary-reporter.js`);
-
-    fs.copyFileSync(sourceConfigSummery, targetConfigSummery);
-
-    const randomString = Math.random().toString(36).substring(2, 8);
-    const specFileName = `${randomString}.spec.ts`;
-    const specFilePath = path.resolve(subFolder, specFileName);
-
-    let specContent = body.content;
-
-    if (specContent.startsWith('"') && specContent.endsWith('"')) {
-      specContent = specContent.slice(1, -1);
-    }
-
-    specContent = specContent.replace(/\\"/g, '"').replace(/\\n/g, "\n");
-
-    fs.writeFileSync(specFilePath, specContent.trim());
 
     const created = await models.PlaywrightScript.create({
       projectId: atob(body.projectId),
@@ -302,14 +338,35 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       const element = testSteps[index];
 
       if (element.action === "setInputFiles" && files[fileIndex]) {
-        const attachmentFolder = path.resolve(folder, "tests", "attachment");
-        if (!fs.existsSync(attachmentFolder)) {
-          fs.mkdirSync(attachmentFolder, { recursive: true });
+        let attachmentFolderPath = "";
+        if (req.body.language.toLowerCase() === "python") {
+          const pythonFolder = path.resolve(
+            __dirname,
+            `../../python-playwright/${body.projectId}`
+          );
+          attachmentFolderPath = path.resolve(
+            pythonFolder,
+            "tests",
+            "attachments"
+          );
+        } else if (req.body.language.toLowerCase() === "javascript") {
+          const jsFolder = path.resolve(
+            __dirname,
+            `../../playwright/${body.projectId}`
+          );
+          attachmentFolderPath = path.resolve(jsFolder, "tests", "attachment");
+        }
+
+        if (!fs.existsSync(attachmentFolderPath)) {
+          fs.mkdirSync(attachmentFolderPath, { recursive: true });
         }
 
         const uploadedFile = files[fileIndex];
         const uniqueFileName = uploadedFile.name;
-        const savedFilePath = path.resolve(attachmentFolder, uniqueFileName);
+        const savedFilePath = path.resolve(
+          attachmentFolderPath,
+          uniqueFileName
+        );
 
         uploadedFile.mv(savedFilePath);
 
