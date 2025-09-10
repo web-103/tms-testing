@@ -29,7 +29,7 @@ export default function (
       assertOption: {
         type: DataTypes.TEXT,
         allowNull: true,
-        defaultValue: true,
+        defaultValue: null,
         field: "assert_option",
       },
       isDeleted: {

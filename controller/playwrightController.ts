@@ -323,7 +323,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
         playwrightScriptId: created.id,
         action: element.action,
         selector: element.selector,
-        assertOption: element?.text,
+        assertOption: element?.text ?? null,
         isDeleted: false,
       });
     }

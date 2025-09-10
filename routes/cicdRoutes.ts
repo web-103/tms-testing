@@ -1,5 +1,15 @@
 import { Router } from "express";
-import { commitAndPush, githubBranchList, githubCallback, githubCheckToken, githubCreateBranch, githubLogin, githubRepoList, githubTokenStore } from "../controller/ciCdController";
+import {
+  commitAndPush,
+  githubBranchList,
+  githubCallback,
+  githubCheckToken,
+  githubCreateBranch,
+  githubLogin,
+  githubRepoList,
+  githubTokenStore,
+  disconnectCollection,
+} from "../controller/ciCdController";
 import { authenticate } from "./../middlewares/authMiddleware";
 
 const router = Router();
@@ -8,9 +18,22 @@ router.get("/githubLogin", githubLogin);
 router.get("/github/callback", githubCallback);
 router.post("/github/saveToken", authenticate(), githubTokenStore);
 router.get("/github/repos", authenticate(), githubRepoList);
-router.get("/github/repos/:owner/:repo/branches", authenticate(), githubBranchList);
-router.post("/github/repos/:owner/:repo/branches", authenticate(), githubCreateBranch);
+router.get(
+  "/github/repos/:owner/:repo/branches",
+  authenticate(),
+  githubBranchList
+);
+router.post(
+  "/github/repos/:owner/:repo/branches",
+  authenticate(),
+  githubCreateBranch
+);
 router.post("/github/checkToken", authenticate(), githubCheckToken);
 router.post("/github/commitAndPush", authenticate(), commitAndPush);
+router.post(
+  "/github/disconnectCollection",
+  authenticate(),
+  disconnectCollection
+);
 
 export default router;
