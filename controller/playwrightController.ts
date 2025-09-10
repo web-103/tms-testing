@@ -17,7 +17,7 @@ import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { sendUIAutomationTestResult } from "./../services/emailService";
 import archiver from "archiver";
-import { Op, where } from "sequelize";
+import { Op, Sequelize, where } from "sequelize";
 import { createPlaywrightScriptTestHistory } from "./playwrightScriptTestHistoryController";
 import { uploadZip } from "./../utils/fileUpload";
 import { UploadedFile } from "express-fileupload";
@@ -359,18 +359,21 @@ export const getPlaywrightCreationHistory = async (
   try {
     const { page, size, search, sortby, sortorder, projectId } = req.query;
     const { limit, offset } = getPagination(+page, +size);
+
     let whereCondition: { [key: string]: any } = {
       deletedAt: null,
     };
 
-    if (projectId) {
+    const decodedProjectId = projectId ? atob(projectId as string) : null;
+
+    if (decodedProjectId) {
       whereCondition = {
         ...whereCondition,
-        projectId: atob(projectId as any),
+        projectId: decodedProjectId,
       };
     }
 
-    const isAccess = await isAccessibleRoute(req.user, atob(projectId as any));
+    const isAccess = await isAccessibleRoute(req.user, decodedProjectId);
 
     if (!isAccess) {
       return handleError(
@@ -384,18 +387,41 @@ export const getPlaywrightCreationHistory = async (
     }
 
     if (typeof search === "string" && search.trim() !== "") {
-      const searchValue = createSearchCondition(search.trim(), [
-        "title",
-        "urlLink",
-      ]);
+      const searchLower = `%${search.trim().toLowerCase()}%`;
+
+      const idCondition = Sequelize.where(
+        Sequelize.cast(Sequelize.col("PlaywrightScriptModel.id"), "TEXT"),
+        { [Op.iLike]: searchLower }
+      );
+
+      const titleCondition = { title: { [Op.iLike]: searchLower } };
+      const urlLinkCondition = { urlLink: { [Op.iLike]: searchLower } };
+
+      const fullNameCondition = Sequelize.where(
+        Sequelize.fn(
+          "concat",
+          Sequelize.col("created_user.first_name"),
+          " ",
+          Sequelize.col("created_user.last_name")
+        ),
+        {
+          [Op.iLike]: searchLower,
+        }
+      );
+
       whereCondition = {
         ...whereCondition,
-        ...searchValue,
+        [Op.or]: [
+          idCondition,
+          titleCondition,
+          urlLinkCondition,
+          fullNameCondition,
+        ],
       };
     }
-
     const sortByString: string | null =
       typeof sortby === "string" ? sortby : null;
+
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
       (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
@@ -437,7 +463,7 @@ export const getPlaywrightCreationHistory = async (
       ""
     );
   } catch (error) {
-    console.log("error in creating playwright history ", error);
+    console.log("error in creating playwright history", error);
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
