@@ -483,18 +483,32 @@ async function pushFiles(
 }
 export async function commitAndPush(req: Request, res: Response) {
   try {
-    const { jsonFile, owner, repo, branch, token, collectionId, message } =
+    const { jsonFile, owner, repo, branch, token, collectionId, message, projectId, connectionType } =
       req.body;
-    await models.Collections.update(
-      { githubRepo: repo, githubSourceBranch: branch, githubBranch: branch },
-      {
-        where: {
-          id: +collectionId,
-          deletedAt: null,
-        },
-        returning: true,
-      }
-    );
+    const userId = req.user.id;
+    const checkExits = await models.ApiRunnerConnection.findOne({
+      where: { collectionId: +collectionId, userId, deletedAt: null },
+    })
+    if (!checkExits) {
+      await models.ApiRunnerConnection.create({
+        userId,
+        collectionId: collectionId,
+        projectId: projectId,
+        githubRepo: repo,
+        githubSourceBranch: branch,
+        githubBranch: branch,
+        connectionType,
+      });
+    } else {
+      await models.ApiRunnerConnection.update({
+        githubRepo: repo,
+        githubSourceBranch: branch,
+        githubBranch: branch,
+        connectionType,
+      }, {
+        where: { id: checkExits.id, deletedAt: null },
+      });
+    }
     await pushFiles(jsonFile, owner, repo, branch, token, message).catch(
       console.error
     );
