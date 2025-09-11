@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { commitAndPush, githubBranchList, githubCallback, githubCheckToken, githubCreateBranch, githubLogin, githubRepoList, githubTokenStore } from "../controller/ciCdController";
+import { commitAndPush, githubBranchList, githubCallback, githubCheckToken, githubCreateBranch, githubLogin, githubRepoList, githubTokenStore, triggerWorkflow } from "../controller/ciCdController";
 import { authenticate } from "./../middlewares/authMiddleware";
 
 const router = Router();
@@ -13,4 +13,5 @@ router.post("/github/repos/:owner/:repo/branches", authenticate(), githubCreateB
 router.post("/github/checkToken", authenticate(), githubCheckToken);
 router.post("/github/commitAndPush", authenticate(), commitAndPush);
 
+router.post("/github/triggerWorkflow", authenticate(), triggerWorkflow);
 export default router;
