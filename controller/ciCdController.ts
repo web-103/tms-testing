@@ -31,18 +31,29 @@ passport.use(
   )
 );
 
-
-export const githubLogin = (req: Request, res: Response, next: NextFunction) => {
+export const githubLogin = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   const { userId, redirectUrl } = req.query;
   const { id } = jwt.verify(userId, process.env.JWT_SECRET as string);
-  const state = Buffer.from(JSON.stringify({ id, redirectUrl })).toString("base64");
-  passport.authenticate("github", { scope: ["repo", "user"], state })(req, res, next);
+  const state = Buffer.from(JSON.stringify({ id, redirectUrl })).toString(
+    "base64"
+  );
+  passport.authenticate("github", { scope: ["repo", "user"], state })(
+    req,
+    res,
+    next
+  );
 };
 
 export const githubCallback = async (req: Request, res: Response) => {
   try {
     const { code, state }: any = req.query;
-    const decoded = JSON.parse(Buffer.from(state as string, "base64").toString());
+    const decoded = JSON.parse(
+      Buffer.from(state as string, "base64").toString()
+    );
     if (!code) {
       return res.status(400).json({ error: "Code not provided" });
     }
@@ -68,9 +79,7 @@ export const githubCallback = async (req: Request, res: Response) => {
         { where: { id: +decoded.id, deletedAt: null } }
       );
       // Redirect back to React with token
-      return res.redirect(
-        `${decoded.redirectUrl}?token=${access_token}`
-      );
+      return res.redirect(`${decoded.redirectUrl}?token=${access_token}`);
     } catch (err: any) {
       return handleError(
         res,
@@ -81,7 +90,6 @@ export const githubCallback = async (req: Request, res: Response) => {
         "Create CI CD"
       );
     }
-
   } catch (error) {
     console.log("error ", error);
 
@@ -241,7 +249,7 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
       where: { deletedAt: null },
     });
     const { collectionId, name, newBranch, baseBranch } = req.body;
-    console.log("🚀 ~ githubCreateBranch ~ req.body:", req.body)
+    console.log("🚀 ~ githubCreateBranch ~ req.body:", req.body);
     if (!user?.githubToken) {
       return handleError(
         res,
@@ -276,8 +284,6 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
       }
     );
 
-
-
     return handleSuccess(
       res,
       `Branch '${newBranch}' created successfully from '${baseBranch}'`,
@@ -287,7 +293,10 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
       "Create Branch"
     );
   } catch (error: any) {
-    console.error("Create branch error:", error.response?.data || error.message);
+    console.error(
+      "Create branch error:",
+      error.response?.data || error.message
+    );
 
     return handleError(
       res,
@@ -374,7 +383,7 @@ async function createTree(owner, repo, token, baseTreeSha, files, content) {
         path: f.path,
         mode: "100644",
         type: "blob",
-        content: content
+        content: content,
       })),
     },
     {
@@ -418,8 +427,14 @@ async function updateRef(owner, repo, branch, commitSha, token) {
   );
 }
 
-async function pushFiles(jsonFile, owner, repo, branch, token, message = "Initial commit") {
-
+async function pushFiles(
+  jsonFile,
+  owner,
+  repo,
+  branch,
+  token,
+  message = "Initial commit"
+) {
   // 1. Get branch ref
   const refRes = await axios.get(
     `${GITHUBAPIURL}/repos/${owner}/${repo}/git/ref/heads/${branch}`,
@@ -435,14 +450,31 @@ async function pushFiles(jsonFile, owner, repo, branch, token, message = "Initia
   const baseTreeSha = commitRes.data.tree.sha;
 
   // 3. Create blobs for files
-  const appBlob = await createBlob(owner, repo, token, JSON.stringify(jsonFile, null, 2));
+  const appBlob = await createBlob(
+    owner,
+    repo,
+    token,
+    JSON.stringify(jsonFile, null, 2)
+  );
   // 4. Create new tree
-  const treeSha = await createTree(owner, repo, token, baseTreeSha, [
-    { path: "application.json", sha: appBlob },
-  ], jsonFile);
+  const treeSha = await createTree(
+    owner,
+    repo,
+    token,
+    baseTreeSha,
+    [{ path: "application.json", sha: appBlob }],
+    jsonFile
+  );
 
   // 5. Create commit
-  const newCommitSha = await createCommit(message, parentSha, treeSha, owner, repo, token);
+  const newCommitSha = await createCommit(
+    message,
+    parentSha,
+    treeSha,
+    owner,
+    repo,
+    token
+  );
 
   // 6. Update ref
   await updateRef(owner, repo, branch, newCommitSha, token);
@@ -451,7 +483,8 @@ async function pushFiles(jsonFile, owner, repo, branch, token, message = "Initia
 }
 export async function commitAndPush(req: Request, res: Response) {
   try {
-    const { jsonFile, owner, repo, branch, token, collectionId, message } = req.body;
+    const { jsonFile, owner, repo, branch, token, collectionId, message } =
+      req.body;
     await models.Collections.update(
       { githubRepo: repo, githubSourceBranch: branch, githubBranch: branch },
       {
@@ -462,7 +495,9 @@ export async function commitAndPush(req: Request, res: Response) {
         returning: true,
       }
     );
-    await pushFiles(jsonFile, owner, repo, branch, token, message).catch(console.error);
+    await pushFiles(jsonFile, owner, repo, branch, token, message).catch(
+      console.error
+    );
 
     return handleSuccess(
       res,
@@ -473,11 +508,44 @@ export async function commitAndPush(req: Request, res: Response) {
       "Repo List"
     );
   } catch (error: any) {
-    console.error("Error in createCommit:", error.response?.data || error.message);
+    console.error(
+      "Error in createCommit:",
+      error.response?.data || error.message
+    );
     throw error;
   }
 }
 
+export const disconnectCollection = async (req: Request, res: Response) => {
+  try {
+    const { collectionId } = req.body;
+
+    await models.Collections.update(
+      { githubRepo: null, githubSourceBranch: null, githubBranch: null },
+      {
+        where: {
+          id: +collectionId,
+          deletedAt: null,
+        },
+      }
+    );
+
+    return handleSuccess(
+      res,
+      "Collection disconnected successfully",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Disconnect Collection"
+    );
+  } catch (error: any) {
+    console.error(
+      "Error in disconnectCollection:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
 
 export async function triggerWorkflow(req: Request, res: Response) {
   try {
@@ -513,8 +581,3 @@ export async function triggerWorkflow(req: Request, res: Response) {
     throw error;
   }
 }
-
-
-
-
-

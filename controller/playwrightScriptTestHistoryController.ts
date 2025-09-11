@@ -9,7 +9,7 @@ import {
 } from "../utils/helper";
 import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { Op } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import { decrypt } from "../config/decrypt";
 import axios from "axios";
 
@@ -37,7 +37,7 @@ export const createPlaywrightScriptTestHistory = async (body) => {
       failedTestCase: body.failedTestCase || 0,
       skippedTestCase: body.skippedTestCase || 0,
       createdBy: body.userId,
-      filePath: body.s3FilePath || null
+      filePath: body.s3FilePath || null,
     });
 
     const jiraConfig = await models.JiraIntegration.findOne({
@@ -63,7 +63,7 @@ export const createPlaywrightScriptTestHistory = async (body) => {
           `${jiraConfig.jiraBaseUrl}/rest/api/3/project/${jiraConfig.jiraProjectId}`,
           authHeader
         );
-      } catch (err: any) { }
+      } catch (err: any) {}
 
       const result = {
         createdAt: created.createdAt,
@@ -210,11 +210,18 @@ export const getAllPlaywrightScriptTestHistories = async (
 
     let matchedScriptIds: number[] | null = null;
     if (search) {
+      const searchLower = `%${search}%`;
+
       const matchedScripts = await models.PlaywrightScript.findAll({
         where: {
           deletedAt: null,
           ...(projectId ? { projectId } : {}),
-          title: { [Op.iLike]: `%${search}%` },
+          [Op.or]: [
+            { title: { [Op.iLike]: searchLower } },
+            Sequelize.where(Sequelize.cast(Sequelize.col("id"), "TEXT"), {
+              [Op.iLike]: searchLower,
+            }),
+          ],
         },
         attributes: ["id"],
         raw: true,
@@ -222,20 +229,20 @@ export const getAllPlaywrightScriptTestHistories = async (
 
       matchedScriptIds = matchedScripts.map((s: any) => Number(s.id));
 
-      if (matchedScriptIds.length === 0) {
-        return handleSuccess(
-          res,
-          "PLAYWRIGHT_SCRIPT_TEST_HISTORY_SUCCESS",
-          getPaginationData({ count: 0, rows: [] }, +page, limit),
-          {},
-          _statuscode.SUCCESS,
-          ""
-        );
-      }
-
-      whereCondition.playwrightScriptTestIds = {
-        [Op.overlap]: matchedScriptIds,
-      };
+      whereCondition[Op.or] = [
+        {
+          playwrightScriptTestIds: {
+            [Op.overlap]: matchedScriptIds,
+          },
+        },
+        Sequelize.where(
+          Sequelize.cast(
+            Sequelize.col("PlaywrightScriptTestHistoryModel.id"),
+            "TEXT"
+          ),
+          { [Op.iLike]: searchLower }
+        ),
+      ];
     }
 
     const histories = await models.PlaywrightScriptTestHistory.findAndCountAll({
