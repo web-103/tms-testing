@@ -424,7 +424,7 @@ export const getPlaywrightCreationHistory = async (
 
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -773,6 +773,80 @@ export const runPlaywright = async (req: Request, res: Response) => {
   );
 };
 
+export const runPlaywrightCICD = async (req: Request, res: Response) => {
+  const historyIds = [req.query.id];
+  const email = req.query.email;
+  const getUser = await models.Users.findOne({ where: { email: email } });
+  if (getUser) {
+    let projectId = 0;
+    let id = "";
+    let userId = getUser.id;
+    const rootPath = process.cwd();
+
+    const testFolderdir = path.join(rootPath, "playwright");
+    try {
+      let fileArgs = "";
+      if (Array.isArray(historyIds) && historyIds.length > 0) {
+        const scripts = await models.PlaywrightScript.findAll({
+          where: { id: historyIds },
+          raw: true,
+        });
+        projectId = scripts[0]?.projectId || 0;
+        id = projectId && btoa(String(projectId));
+        const filePaths = scripts
+          .map((s) => s.fileName?.trim())
+          .filter(Boolean)
+          .map((n) => `tests/${n}`);
+        if (filePaths.length > 0) fileArgs = filePaths.join(" ");
+      }
+      const testFolder = path.join(rootPath, "playwright", id);
+      await addJob(
+        {
+          testFolderdir,
+          fileArgs,
+          testFolder,
+          historyIds,
+          userId,
+          email,
+          projectId,
+        },
+        ""
+      );
+      return handleSuccess(
+        res,
+        "Playwright Updated Successfully",
+        {},
+        {},
+        _statuscode.SUCCESS,
+        "Updated playwright history"
+      );
+    } catch (err) {
+      console.error("Error processing playwright job:", err);
+    }
+
+    // API response is immediate (job is queued)
+    return handleSuccess(
+      res,
+      "PLAYWRIGHT_REPORT_QUEUED",
+      { queued: true },
+      {},
+      _statuscode.SUCCESS,
+      "Job added to queue"
+    );
+  } else {
+    return handleError(
+      res,
+      "User not found",
+      req.body,
+      {},
+      _statuscode.BAD_REQUEST,
+      "User not found",
+      {}
+    );
+  }
+
+};
+
 export const getActiveJob = async (req: Request, res: Response) => {
   const userId = req.user.id;
   const jobs = await jobQueue.getActive();
@@ -786,8 +860,8 @@ export const getActiveJob = async (req: Request, res: Response) => {
     status: job.finishedOn
       ? "completed"
       : job.processedOn
-      ? "active"
-      : "waiting",
+        ? "active"
+        : "waiting",
   }));
 
   // API response is immediate (job is queued)

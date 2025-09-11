@@ -8,6 +8,7 @@ import {
   getPlaywrightCreationHistory,
   getPlaywrightHistoryById,
   runPlaywright,
+  runPlaywrightCICD,
   updatePlaywrightHistoryById,
 } from "../controller/playwrightController";
 
@@ -39,6 +40,8 @@ router.put(
 );
 
 router.post("/run-tests/:id", authenticate(), runPlaywright);
+
+router.get("/run-tests-ciCD", runPlaywrightCICD);
 
 router.get("/jobs/active", authenticate(), getActiveJob);
 

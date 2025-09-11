@@ -9,6 +9,7 @@ import {
   githubRepoList,
   githubTokenStore,
   disconnectCollection,
+  triggerWorkflow,
 } from "../controller/ciCdController";
 import { authenticate } from "./../middlewares/authMiddleware";
 
@@ -36,4 +37,5 @@ router.post(
   disconnectCollection
 );
 
+router.post("/github/triggerWorkflow", authenticate(), triggerWorkflow);
 export default router;

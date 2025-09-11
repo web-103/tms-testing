@@ -546,3 +546,38 @@ export const disconnectCollection = async (req: Request, res: Response) => {
     throw error;
   }
 };
+
+export async function triggerWorkflow(req: Request, res: Response) {
+  try {
+    try {
+      const { owner, repo, branch, token, workflow_id } = req.body;
+
+      const res = await axios.post(
+        `${GITHUBAPIURL}/repos/${owner}/${repo}/actions/workflows/${workflow_id}/dispatches`,
+        {
+          ref: branch, // branch name to run workflow on
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+          },
+        }
+      );
+    } catch (err: any) {
+      console.error("❌ Error triggering workflow:", err.response?.data || err.message);
+    }
+
+    return handleSuccess(
+      res,
+      "Repository list fetched successfully",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Repo List"
+    );
+  } catch (error: any) {
+    console.error("Error in createCommit:", error.response?.data || error.message);
+    throw error;
+  }
+}
