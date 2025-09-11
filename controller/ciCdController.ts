@@ -550,20 +550,25 @@ export const disconnectCollection = async (req: Request, res: Response) => {
 export async function triggerWorkflow(req: Request, res: Response) {
   try {
     try {
-      const { owner, repo, branch, token, workflow_id } = req.body;
-
-      const res = await axios.post(
-        `${GITHUBAPIURL}/repos/${owner}/${repo}/actions/workflows/${workflow_id}/dispatches`,
-        {
-          ref: branch, // branch name to run workflow on
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/vnd.github+json",
+      const { owner, repo, branch, workflow_id } = req.body;
+      const token = req.user.githubToken;
+      if (token) {
+        const res = await axios.post(
+          `${GITHUBAPIURL}/repos/${owner}/${repo}/actions/workflows/${workflow_id}/dispatches`,
+          {
+            ref: branch, // branch name to run workflow on
           },
-        }
-      );
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+            },
+          }
+        );
+      } else {
+        return res.status(400).json({ error: "No access token received" });
+      }
+
     } catch (err: any) {
       console.error("❌ Error triggering workflow:", err.response?.data || err.message);
     }

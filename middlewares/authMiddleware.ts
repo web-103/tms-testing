@@ -17,6 +17,7 @@ declare module "express-serve-static-core" {
       roleId: string;
       isAdmin: boolean;
       userType: UserTypes;
+      githubToken?: string;
     };
   }
 }
@@ -79,6 +80,7 @@ export const authenticate = () => {
         isAdmin: false,
         userType: user?.userType,
         organizationId: user?.organizationId,
+        githubToken: user?.githubToken || null,
       };
 
       if (user.userType !== USERTYPES.SUPER_ADMIN) {
