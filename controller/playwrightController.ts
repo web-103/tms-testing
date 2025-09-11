@@ -774,11 +774,11 @@ export const runPlaywright = async (req: Request, res: Response) => {
 };
 
 export const runPlaywrightCICD = async (req: Request, res: Response) => {
+  let projectId = atob(req.query.projectId as string);
   const historyIds = [req.query.id];
   const email = req.query.email;
   const getUser = await models.Users.findOne({ where: { email: email } });
   if (getUser) {
-    let projectId = 0;
     let id = "";
     let userId = getUser.id;
     const rootPath = process.cwd();
@@ -787,8 +787,15 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
     try {
       let fileArgs = "";
       if (Array.isArray(historyIds) && historyIds.length > 0) {
+        let obj = {};
+        if (projectId) {
+          obj = { projectId, userId }
+        } else {
+          obj = { id: historyIds }
+        }
+
         const scripts = await models.PlaywrightScript.findAll({
-          where: { id: historyIds },
+          where: obj,
           raw: true,
         });
         projectId = scripts[0]?.projectId || 0;
