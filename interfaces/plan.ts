@@ -14,6 +14,7 @@ export interface IPlan extends BaseModelAttributes {
   price?: string;
   stripePriceId?: string;
   slug?: string;
+  billingCycle?: string;
 }
 
 export type PlanAttributes = Optional<IPlan, "id">;

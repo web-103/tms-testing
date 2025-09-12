@@ -208,6 +208,20 @@ export const stripeWebhook = async (req: Request, res: Response) => {
             },
           }
         );
+
+        await models.UserPlans.update(
+          { deletedAt: new Date(), isActive: false },
+          {
+            where: {
+              userId: +subs.userId,
+              deletedAt: null,
+              [Op.or]: [
+                { subscriptionId: { [Op.ne]: +subs.id } },
+                { subscriptionId: null },
+              ],
+            },
+          }
+        );
         break;
       }
 
