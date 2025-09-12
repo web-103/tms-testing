@@ -49,6 +49,11 @@ export default function (sequelize: Sequelize): typeof PlanModel {
         type: DataTypes.STRING(25),
         allowNull: true,
       },
+      billingCycle: {
+        type: DataTypes.STRING(25),
+        allowNull: true,
+        field: "billing_cycle",
+      },
       createdBy: {
         type: DataTypes.BIGINT,
         allowNull: false,

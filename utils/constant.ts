@@ -66,7 +66,7 @@ export const CONSTANT = {
       "Test Suite has linked test cases, cannot delete.",
   },
   PLAN: {
-    MAX_PLAN_LIMIT: 5,
+    MAX_PLAN_LIMIT: 10,
     PLAN_ALREADY_EXISTS: "Plan already exists.",
     PLAN_CREATION_SUCCESS: "Plan created successfully.",
     PLAN_CREATION_FAILED: "Failed to create plan.",
@@ -192,7 +192,7 @@ export const CONSTANT = {
       MANUAL: "MANUAL",
       AI: "AI",
       IMPORTED: "IMPORTED",
-      AUTOMATED: "AUTOMATED"
+      AUTOMATED: "AUTOMATED",
     },
     FILE_PROCESS_SUCCESS: "File processed successfully",
     FILE_PROCESS_FAILED: "File processing failed",
