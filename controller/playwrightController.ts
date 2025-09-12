@@ -424,7 +424,7 @@ export const getPlaywrightCreationHistory = async (
 
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -774,7 +774,10 @@ export const runPlaywright = async (req: Request, res: Response) => {
 };
 
 export const runPlaywrightCICD = async (req: Request, res: Response) => {
-  let projectId = atob(req.query.projectId as string);
+  let projectId;
+  if (req.query.projectId) {
+    projectId = atob(req.query.projectId as string);
+  }
   const historyIds = [req.query.id];
   const email = req.query.email;
   const getUser = await models.Users.findOne({ where: { email: email } });
@@ -789,9 +792,9 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
       if (Array.isArray(historyIds) && historyIds.length > 0) {
         let obj = {};
         if (projectId) {
-          obj = { projectId, userId }
+          obj = { projectId, createdBy: userId };
         } else {
-          obj = { id: historyIds }
+          obj = { id: historyIds };
         }
 
         const scripts = await models.PlaywrightScript.findAll({
@@ -851,7 +854,6 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
       {}
     );
   }
-
 };
 
 export const getActiveJob = async (req: Request, res: Response) => {
@@ -867,8 +869,8 @@ export const getActiveJob = async (req: Request, res: Response) => {
     status: job.finishedOn
       ? "completed"
       : job.processedOn
-        ? "active"
-        : "waiting",
+      ? "active"
+      : "waiting",
   }));
 
   // API response is immediate (job is queued)
