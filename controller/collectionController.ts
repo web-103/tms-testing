@@ -358,6 +358,7 @@ export const getCollectionsByProjectId = async (
   try {
     const { projectId } = req.params;
     const { search } = req.query;
+    const userId = req.user.id;
 
     if (!projectId) {
       return handleError(
@@ -402,6 +403,12 @@ export const getCollectionsByProjectId = async (
         {
           model: models.ApiRequest, // Replace with your actual model name
           where: { deletedAt: null, isSave: true }, // Optional: filter related records
+          required: false, // LEFT JOIN (true for INNER JOIN)
+        },
+        {
+          model: models.ApiRunnerConnection, // Replace with your actual model name
+          where: { deletedAt: null, projectId: +projectId, userId: +userId }, // Optional: filter related records
+          as: "apiConnections",
           required: false, // LEFT JOIN (true for INNER JOIN)
         },
       ],

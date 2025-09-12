@@ -154,6 +154,12 @@ export default function (sequelize: Sequelize): typeof UserModel {
         field: "github_token",
         defaultValue: null,
       },
+      githubWorkFlowId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "github_workflow_id",
+        defaultValue: null,
+      },
     },
     {
       sequelize,

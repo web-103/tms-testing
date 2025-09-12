@@ -483,18 +483,44 @@ async function pushFiles(
 }
 export async function commitAndPush(req: Request, res: Response) {
   try {
-    const { jsonFile, owner, repo, branch, token, collectionId, message } =
-      req.body;
-    await models.Collections.update(
-      { githubRepo: repo, githubSourceBranch: branch, githubBranch: branch },
-      {
-        where: {
-          id: +collectionId,
-          deletedAt: null,
+    const {
+      jsonFile,
+      owner,
+      repo,
+      branch,
+      token,
+      collectionId,
+      message,
+      projectId,
+      connectionType,
+    } = req.body;
+    const userId = req.user.id;
+    const checkExits = await models.ApiRunnerConnection.findOne({
+      where: { collectionId: +collectionId, userId, deletedAt: null },
+    });
+    if (!checkExits) {
+      await models.ApiRunnerConnection.create({
+        userId,
+        collectionId: collectionId,
+        projectId: atob(projectId),
+        githubRepo: repo,
+        githubSourceBranch: branch,
+        githubBranch: branch,
+        connectionType,
+      });
+    } else {
+      await models.ApiRunnerConnection.update(
+        {
+          githubRepo: repo,
+          githubSourceBranch: branch,
+          githubBranch: branch,
+          connectionType,
         },
-        returning: true,
-      }
-    );
+        {
+          where: { id: checkExits.id, deletedAt: null },
+        }
+      );
+    }
     await pushFiles(jsonFile, owner, repo, branch, token, message).catch(
       console.error
     );
@@ -518,14 +544,15 @@ export async function commitAndPush(req: Request, res: Response) {
 
 export const disconnectCollection = async (req: Request, res: Response) => {
   try {
-    const { collectionId } = req.body;
+    const { collectionId, connectionType } = req.body;
 
-    await models.Collections.update(
-      { githubRepo: null, githubSourceBranch: null, githubBranch: null },
+    await models.ApiRunnerConnection.update(
+      { deletedAt: new Date() },
       {
         where: {
-          id: +collectionId,
+          collectionId: +collectionId,
           deletedAt: null,
+          connectionType,
         },
       }
     );
@@ -546,3 +573,48 @@ export const disconnectCollection = async (req: Request, res: Response) => {
     throw error;
   }
 };
+
+export async function triggerWorkflow(req: Request, res: Response) {
+  try {
+    try {
+      const { owner, repo, branch, workflow_id } = req.body;
+      const token = req.user.githubToken;
+      if (token) {
+        const res = await axios.post(
+          `${GITHUBAPIURL}/repos/${owner}/${repo}/actions/workflows/${workflow_id}/dispatches`,
+          {
+            ref: branch, // branch name to run workflow on
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+            },
+          }
+        );
+      } else {
+        return res.status(400).json({ error: "No access token received" });
+      }
+    } catch (err: any) {
+      console.error(
+        "❌ Error triggering workflow:",
+        err.response?.data || err.message
+      );
+    }
+
+    return handleSuccess(
+      res,
+      "Repository list fetched successfully",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Repo List"
+    );
+  } catch (error: any) {
+    console.error(
+      "Error in createCommit:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+}

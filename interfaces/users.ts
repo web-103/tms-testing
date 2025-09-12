@@ -25,6 +25,7 @@ export interface IUser extends BaseModelAttributes {
   planType?: PlanTypes | null;
   stripeCustomerId?: string | null;
   githubToken?: string | null;
+  githubWorkFlowId?: string | null;
 }
 
 export type UserAttributes = Optional<IUser, "id">;

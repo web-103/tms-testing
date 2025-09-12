@@ -181,8 +181,7 @@ export const getAllPlaywrightScriptTestHistories = async (
   res: Response
 ) => {
   try {
-    const { page, size, projectId } = req.query;
-    const { limit, offset } = getPagination(+page, +size);
+    let { page, size, projectId } = req.query;
 
     const rawSearch = (req.query as any).search;
     const search: string | undefined =
@@ -209,12 +208,13 @@ export const getAllPlaywrightScriptTestHistories = async (
     }
 
     let matchedScriptIds: number[] | null = null;
+
+    const { limit, offset } = getPagination(+page, +size);
     if (search) {
       const searchLower = `%${search}%`;
 
       const matchedScripts = await models.PlaywrightScript.findAll({
         where: {
-          deletedAt: null,
           ...(projectId ? { projectId } : {}),
           [Op.or]: [
             { title: { [Op.iLike]: searchLower } },

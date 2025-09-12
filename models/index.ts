@@ -37,6 +37,7 @@ import WikiPageModel from "./wikipage";
 import NotificationModel from "./notification";
 import SubscriptionModel from "./subscription";
 import PaymentLogModel from "./paymentLog";
+import ApiRunnerConnectionModel from "./apiRunnerConnection";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -110,6 +111,7 @@ const DB: any = {
   PlaywrightScriptTestHistory: PlaywrightScriptTestHistoryModel(sequelize),
   Subscription: SubscriptionModel(sequelize),
   PaymentLog: PaymentLogModel(sequelize),
+  ApiRunnerConnection: ApiRunnerConnectionModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -253,6 +255,11 @@ DB.TestRunnerTestCase.belongsTo(DB.TestCase, {
 
 DB.TestRunner.hasMany(DB.TestRunnerTestCase, {
   foreignKey: "testRunnerId",
+});
+
+DB.Collections.hasMany(DB.ApiRunnerConnection, {
+  foreignKey: "collectionId",
+  as: "apiConnections",
 });
 
 DB.TestRunner.belongsTo(DB.Users, {
