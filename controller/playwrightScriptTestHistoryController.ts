@@ -63,7 +63,9 @@ export const createPlaywrightScriptTestHistory = async (body) => {
           `${jiraConfig.jiraBaseUrl}/rest/api/3/project/${jiraConfig.jiraProjectId}`,
           authHeader
         );
-      } catch (err: any) {}
+      } catch (err: any) {
+        console.log("Error fetching Jira project:", err.response?.data || err.message);
+      }
 
       const result = {
         createdAt: created.createdAt,
