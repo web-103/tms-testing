@@ -778,7 +778,10 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
   if (req.query.projectId) {
     projectId = atob(req.query.projectId as string);
   }
-  const historyIds = [req.query.id];
+  const historyIds = (req.query.id as string)
+    ? (req.query.id as string).split(",").map((id) => id.trim())
+    : [];
+
   const email = req.query.email;
   const getUser = await models.Users.findOne({ where: { email: email } });
   if (getUser) {

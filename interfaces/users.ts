@@ -25,6 +25,7 @@ export interface IUser extends BaseModelAttributes {
   planType?: PlanTypes | null;
   stripeCustomerId?: string | null;
   githubToken?: string | null;
+  azureToken?: string | null;
   githubWorkFlowId?: string | null;
 }
 
