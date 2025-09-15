@@ -23,6 +23,8 @@ import { uploadZip } from "./../utils/fileUpload";
 import { UploadedFile } from "express-fileupload";
 import { addJob, jobQueue } from "./../utils/jobQueue";
 import { userSocketMap } from "./../services/socketManager";
+import axios from "axios";
+import { decrypt } from "../config/decrypt";
 
 const execAsync = promisify(exec);
 
@@ -262,7 +264,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       title: body.test_name,
       urlLink: body.page_url,
       testCaseId: body.testCaseId || null,
-      jiraTickets: body.jiraTickets || null,
+      jiraTickets: body.jiraTickets ? JSON.parse(body.jiraTickets) : null,
       scenario: JSON.stringify(body.multipleTest) || null,
     });
 
@@ -479,6 +481,7 @@ export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
     const projectId = req.query.projectId;
+
     const playwrightData = await models.PlaywrightScript.findOne({
       where: {
         id: id,
@@ -489,6 +492,8 @@ export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
         {
           model: models.PlaywrightScriptTest,
           as: "test_data",
+          separate: true,
+          order: [["id", "ASC"]],
         },
         {
           model: models.Users,
@@ -500,10 +505,107 @@ export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
         },
       ],
     });
+
+    let jiraTicketsWithSummary = [];
+
+    if (
+      playwrightData &&
+      playwrightData.jiraTickets &&
+      playwrightData.jiraTickets.length > 0
+    ) {
+      const project = await models.Projects.findOne({
+        where: {
+          deletedAt: null,
+          id: atob(projectId as any),
+        },
+        attributes: ["id"],
+        include: [
+          {
+            model: models.JiraIntegration,
+            as: "jiraIntegration",
+            attributes: [
+              "jiraProjectId",
+              "jiraApiToken",
+              "jiraEmail",
+              "jiraBaseUrl",
+            ],
+            required: false,
+            where: {
+              projectId: atob(projectId as any),
+              deletedAt: null,
+            },
+          },
+        ],
+      });
+
+      if (project && project.jiraIntegration) {
+        const decryptedToken = decrypt(
+          project.jiraIntegration.jiraApiToken
+        ).data;
+        const authHeader = {
+          headers: {
+            Authorization: `Basic ${Buffer.from(
+              `${project.jiraIntegration.jiraEmail}:${decryptedToken}`
+            ).toString("base64")}`,
+            "Content-Type": "application/json",
+          },
+        };
+
+        const baseUrl = project.jiraIntegration.jiraBaseUrl.replace(/\/$/, "");
+
+        let ticketKeys: string[] = [];
+
+        try {
+          if (typeof playwrightData.jiraTickets === "string") {
+            const parsed = JSON.parse(playwrightData.jiraTickets);
+
+            if (Array.isArray(parsed)) {
+              ticketKeys = parsed;
+            } else {
+              ticketKeys = [parsed];
+            }
+          } else if (Array.isArray(playwrightData.jiraTickets)) {
+            ticketKeys = playwrightData.jiraTickets;
+          } else {
+            ticketKeys = [String(playwrightData.jiraTickets)];
+          }
+        } catch (error) {
+          ticketKeys = [playwrightData.jiraTickets];
+        }
+
+        const ticketPromises = ticketKeys.map(async (ticketKey: string) => {
+          try {
+            const response = await axios.get(
+              `${baseUrl}/rest/api/3/issue/${ticketKey}`,
+              authHeader
+            );
+
+            return {
+              key: ticketKey,
+              summary: response.data.fields.summary,
+            };
+          } catch (error: any) {
+            console.error(
+              `Failed to fetch Jira ticket ${ticketKey}:`,
+              error.message
+            );
+            return;
+          }
+        });
+
+        jiraTicketsWithSummary = await Promise.all(ticketPromises);
+      }
+    }
+
+    const responsePayload = {
+      ...playwrightData.toJSON(),
+      jiraTicketsDetails: jiraTicketsWithSummary,
+    };
+
     return handleSuccess(
       res,
       "PLAYWRIGHT_REPORT_SUCCESS",
-      playwrightData,
+      responsePayload,
       {},
       _statuscode.SUCCESS,
       ""
