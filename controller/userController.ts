@@ -2288,7 +2288,7 @@ export const listJiraTickets = async (
         Authorization: `Basic ${Buffer.from(
           `${jiraConfig.jiraEmail}:${decryptedToken}`
         ).toString("base64")}`,
-        "Content-Type": "application/json",
+        Accept: "application/json",
       },
     };
 
@@ -2302,29 +2302,38 @@ export const listJiraTickets = async (
     const projectKey = projectInfo.data.key;
 
     const allIssues = [];
-    let startAt = 0;
+    let nextPageToken: string | null = undefined;
     const maxResults = 100;
 
-    while (true) {
+    do {
+      const params = new URLSearchParams({
+        jql: `project=${projectKey}`,
+        maxResults: maxResults.toString(),
+        fields: "*all",
+      });
+
+      if (nextPageToken) {
+        params.append("nextPageToken", nextPageToken);
+      }
+
       const response = await axios.get(
-        `${baseUrl}/rest/api/3/search?jql=project=${projectKey}&startAt=${startAt}&maxResults=${maxResults}`,
+        `${baseUrl}/rest/api/3/search/jql?${params.toString()}`,
         authHeader
       );
 
-      const { issues, total } = response.data;
+      const { issues, nextPageToken: newNextPageToken } = response.data;
 
       allIssues.push(
         ...issues.map((issue: any) => ({
-          key: issue.key,
-          summary: issue.fields.summary,
-          status: issue.fields.status.name,
-          assignee: issue.fields.assignee?.displayName ?? "Unassigned",
+          key: issue.key ?? "N/A",
+          summary: issue.fields?.summary ?? "No Summary",
+          status: issue.fields?.status?.name ?? "Unknown Status",
+          assignee: issue.fields?.assignee?.displayName ?? "Unassigned",
         }))
       );
 
-      startAt += maxResults;
-      if (allIssues.length >= total) break;
-    }
+      nextPageToken = newNextPageToken || null;
+    } while (nextPageToken);
 
     return handleSuccess(
       res,
@@ -2335,7 +2344,13 @@ export const listJiraTickets = async (
       "Jira Tickets"
     );
   } catch (err: any) {
-    console.error("Error fetching Jira tickets:", err);
+    console.error("Error fetching Jira tickets:");
+    if (err.response?.data) {
+      console.dir(err.response.data, { depth: null });
+    } else {
+      console.error(err);
+    }
+
     return handleError(
       res,
       "Failed to fetch Jira tickets.",
