@@ -6,6 +6,7 @@ import {
   getAllCollectionEnvironments,
   getCollectionDetails,
   getCollectionsByProjectId,
+  getFiles,
   getSingleCollectionEnvironment,
   updateCollection,
   updateCollectionEnvironment,
@@ -109,6 +110,12 @@ router.get(
   "/environmentDetails/:id",
   authenticate(),
   getSingleCollectionEnvironment
+);
+
+router.post(
+  "/get-files",
+  authenticate(),
+  getFiles
 );
 
 export default router;

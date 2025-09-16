@@ -24,7 +24,11 @@ import {
   GetAllCollectionEnvironmentsResponse,
   GetSingleCollectionEnvironmentResponse,
 } from "./../interfaces/collectionEnvironment";
-import { createSearchCondition, getClient, isAccessibleRoute } from "../utils/helper";
+import {
+  createSearchCondition,
+  getClient,
+  isAccessibleRoute,
+} from "../utils/helper";
 import { ErrorResponse } from "types/auth";
 
 export const validateCollectionLimit = async (
@@ -819,4 +823,22 @@ export const getSingleCollectionEnvironment = async (
       "Get All Collection Environments"
     );
   }
+};
+
+export const getFiles = async (req: Request, res: Response) => {
+  const files = req.files?.attachments;
+  if (!files || files.length === 0) {
+    return res.status(400).json({ error: "No files uploaded" });
+  }
+
+  console.log("Files received:", files);
+  // Process the files as needed
+  return handleSuccess(
+    res,
+    "Files retrieved successfully",
+    {},
+    {},
+    _statuscode.SUCCESS,
+    "Get Files"
+  );
 };
