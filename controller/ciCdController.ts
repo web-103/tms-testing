@@ -8,6 +8,7 @@ import axios from "axios";
 import models from "../models/index";
 import collection from "models/collection";
 import jwt from "jsonwebtoken";
+import { ConfidentialClientApplication } from '@azure/msal-node';
 
 passport.serializeUser((user, done) => {
   done(null, user);
@@ -31,6 +32,14 @@ passport.use(
   )
 );
 
+const cca = new ConfidentialClientApplication({
+  auth: {
+    clientId: process.env.AZURE_CLIENT_ID!,
+    authority: `https://login.microsoftonline.com/${process.env.AZURE_TENANT_ID}`,
+    clientSecret: process.env.AZURE_CLIENT_SECRET!,
+  },
+});
+
 export const githubLogin = (
   req: Request,
   res: Response,
@@ -46,6 +55,58 @@ export const githubLogin = (
     res,
     next
   );
+};
+
+export const azureCallback = async (req: Request, res: Response) => {
+  try {
+    const code = req.query.code as string;
+    const decoded = JSON.parse(req.query.state as string);
+    console.log("🚀 ~ azureCallback ~ decoded:", decoded)
+    const { id } = jwt.verify(decoded.userId, process.env.JWT_SECRET as string);
+    console.log("🚀 ~ azureCallback ~ user:", id)
+    console.log("🚀 ~ req.query:", req.query)
+    if (!code) return res.status(400).send('Authorization code missing');
+
+    try {
+      const tokenResponse: any = await cca.acquireTokenByCode({
+        code,
+        scopes: ['499b84ac-1321-427f-aa17-267ca6975798/.default'],
+        redirectUri: 'http://localhost:5001/api/v1/cicd/azure/callback',
+      });
+
+      // accessToken: tokenResponse?.accessToken,
+      //   expiresOn: tokenResponse?.expiresOn
+      if (!tokenResponse?.accessToken) {
+        return res.status(400).json({ error: "No access token received" });
+      }
+      await models.Users.update(
+        { azureToken: tokenResponse?.accessToken },
+        { where: { id: +id, deletedAt: null } }
+      );
+      // Redirect back to React with token
+      return res.redirect(`${decoded.redirectUrl}?token=${tokenResponse?.accessToken}`);
+    } catch (err: any) {
+      return handleError(
+        res,
+        AUTH.INTERNAL_SERVER_ERROR,
+        req.body,
+        {},
+        _statuscode.SERVER_ERROR,
+        "Create CI CD"
+      );
+    }
+  } catch (error) {
+    console.log("error ", error);
+
+    return handleError(
+      res,
+      AUTH.INTERNAL_SERVER_ERROR,
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Create CI CD"
+    );
+  }
 };
 
 export const githubCallback = async (req: Request, res: Response) => {
@@ -181,6 +242,40 @@ export const githubRepoList = async (req: Request, res: Response) => {
       _statuscode.SUCCESS,
       "Repo List"
     );
+  } catch (error: any) {
+    console.error("Repo list error:", error.response?.data || error.message);
+
+    return handleError(
+      res,
+      "Failed to fetch repositories",
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Repo List"
+    );
+  }
+};
+
+export const azureRepoList = async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const accessToken = authHeader.split(' ')[1];
+
+    try {
+      const response = await axios.get(
+        `https://dev.azure.com/${process.env.AZURE_DEVOPS_ORG}/_apis/git/repositories?api-version=7.0`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      res.json(response.data.value);
+    } catch (error: any) {
+      console.error(error.response ? error.response.data : error.message);
+      res.status(error.response ? error.response.status : 500).json({ error: 'Error fetching Azure DevOps repos' });
+    }
+
   } catch (error: any) {
     console.error("Repo list error:", error.response?.data || error.message);
 

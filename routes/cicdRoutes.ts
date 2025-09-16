@@ -10,6 +10,8 @@ import {
   githubTokenStore,
   disconnectCollection,
   triggerWorkflow,
+  azureCallback,
+  azureRepoList,
 } from "../controller/ciCdController";
 import { authenticate } from "./../middlewares/authMiddleware";
 
@@ -38,4 +40,7 @@ router.post(
 );
 
 router.post("/github/triggerWorkflow", authenticate(), triggerWorkflow);
+
+router.get("/azure/callback", azureCallback);
+router.get("/azure/repos", authenticate(), azureRepoList);
 export default router;
