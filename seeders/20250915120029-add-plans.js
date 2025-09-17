@@ -23,7 +23,7 @@ module.exports = {
         stripe_price_id: null,
         slug: "starter-plan",
         access_modules:
-          '{"Project":1,"User":2,"TestCases":15,"TestSuites":2,"AI":{"Requests":10,"Edit":false},"APIRunner":{"Collection":5,"HttpRequest":10},"Defect":10,"Integrations":{"jira":false,"UiAutomation":false},"UiAutomation":{"script":0},"Wiki":false}',
+          '{"Project":1,"User":2,"TestCases":15,"TestSuites":2,"AI":{"Requests":10,"Edit":false},"APIRunner":{"Collection":5,"HttpRequest":10},"Defect":10,"Integrations":{"jira":false,"UiAutomation":false,"CICD": false},"UiAutomation":{"script":0},"Wiki":false}',
         billing_cycle: "monthly",
       },
       {
@@ -37,14 +37,14 @@ module.exports = {
         updated_at: now,
         deleted_at: null,
         features:
-          '["Unlimited Projects / Workspaces","Up to 10 QA Users","Unlimited Test Management","Wiki – Manage Project Documentation","Execution Suite – Up to 100 Suites (with edit access)","AI Test Generation – Up to 100 Test Cases","UI Automation – Up to 10 Scripts","API Runner – Unlimited Collections & HTTP Requests","Unlimited Defect Management","Jira Integration"]',
+          '["Unlimited Projects / Workspaces","Up to 10 QA Users","Unlimited Test Management","Wiki – Manage Project Documentation","Execution Suite – Up to 100 Suites (with edit access)","AI Test Generation – Up to 100 Test Cases","UI Automation – Up to 10 Scripts","API Runner – Unlimited Collections & HTTP Requests","Unlimited Defect Management","Jira Integration", "CICD Integration"]',
         price: 10,
         numberOfDays: 30,
         organization_id: "ORGID-1",
         stripe_price_id: null,
         slug: "pro-plan",
         access_modules:
-          '{"Project":"unlimited","User":10,"TestCases":"unlimited","TestSuites":100,"AI":{"Requests":100,"Edit":true},"APIRunner":{"Collection":"unlimited","HttpRequest":"unlimited"},"Defect":"unlimited","Integrations":{"jira":true,"UiAutomation":true},"UiAutomation":{"script":10},"Wiki":true}',
+          '{"Project":"unlimited","User":10,"TestCases":"unlimited","TestSuites":100,"AI":{"Requests":100,"Edit":true},"APIRunner":{"Collection":"unlimited","HttpRequest":"unlimited"},"Defect":"unlimited","Integrations":{"jira":true,"UiAutomation":true,"CICD": true},"UiAutomation":{"script":10},"Wiki":true}',
         billing_cycle: "monthly",
       },
       {
@@ -58,14 +58,14 @@ module.exports = {
         updated_at: now,
         deleted_at: null,
         features:
-          '["Unlimited Projects / Workspaces","Unlimited QA Users","Unlimited Test Management","Wiki – Manage Project Documentation","Unlimited Execution Suite","Unlimited AI Test Generation","Unlimited UI Automation","API Runner – Unlimited Collections & HTTP Requests","Unlimited Defect Management","Jira Integration"]',
+          '["Unlimited Projects / Workspaces","Unlimited QA Users","Unlimited Test Management","Wiki – Manage Project Documentation","Unlimited Execution Suite","Unlimited AI Test Generation","Unlimited UI Automation","API Runner – Unlimited Collections & HTTP Requests","Unlimited Defect Management","Jira Integration", "CICD Integration"]',
         price: 100,
         numberOfDays: 30,
         organization_id: "ORGID-1",
         stripe_price_id: null,
         slug: "enterprise-plan",
         access_modules:
-          '{"Project":"unlimited","User":"unlimited","TestCases":"unlimited","TestSuites":"unlimited","AI":{"Requests":"unlimited","Edit":true},"APIRunner":{"Collection":"unlimited","HttpRequest":"unlimited"},"Defect":"unlimited","Integrations":{"jira":true,"UiAutomation":true},"UiAutomation":{"script":"unlimited"},"Wiki":true}',
+          '{"Project":"unlimited","User":"unlimited","TestCases":"unlimited","TestSuites":"unlimited","AI":{"Requests":"unlimited","Edit":true},"APIRunner":{"Collection":"unlimited","HttpRequest":"unlimited"},"Defect":"unlimited","Integrations":{"jira":true,"UiAutomation":true,"CICD": true},"UiAutomation":{"script":"unlimited"},"Wiki":true}',
         billing_cycle: "monthly",
       },
       {
@@ -79,14 +79,14 @@ module.exports = {
         updated_at: now,
         deleted_at: null,
         features:
-          '["Unlimited Projects / Workspaces","Up to 10 QA Users","Unlimited Test Management","Wiki – Manage Project Documentation","Execution Suite – Up to 100 Suites (with edit access)","AI Test Generation – Up to 100 Test Cases","UI Automation – Up to 10 Scripts","API Runner – Unlimited Collections & HTTP Requests","Unlimited Defect Management","Jira Integration"]',
+          '["Unlimited Projects / Workspaces","Up to 10 QA Users","Unlimited Test Management","Wiki – Manage Project Documentation","Execution Suite – Up to 100 Suites (with edit access)","AI Test Generation – Up to 100 Test Cases","UI Automation – Up to 10 Scripts","API Runner – Unlimited Collections & HTTP Requests","Unlimited Defect Management","Jira Integration", "CICD Integration"]',
         price: 120,
         numberOfDays: 365,
         organization_id: "ORGID-1",
         stripe_price_id: null,
         slug: "pro-plan",
         access_modules:
-          '{"Project":"unlimited","User":10,"TestCases":"unlimited","TestSuites":100,"AI":{"Requests":100,"Edit":true},"APIRunner":{"Collection":"unlimited","HttpRequest":"unlimited"},"Defect":"unlimited","Integrations":{"jira":true,"UiAutomation":true},"UiAutomation":{"script":10},"Wiki":true}',
+          '{"Project":"unlimited","User":10,"TestCases":"unlimited","TestSuites":100,"AI":{"Requests":100,"Edit":true},"APIRunner":{"Collection":"unlimited","HttpRequest":"unlimited"},"Defect":"unlimited","Integrations":{"jira":true,"UiAutomation":true,"CICD": true},"UiAutomation":{"script":10},"Wiki":true}',
         billing_cycle: "yearly",
       },
       {
@@ -100,14 +100,14 @@ module.exports = {
         updated_at: now,
         deleted_at: null,
         features:
-          '["Unlimited Projects / Workspaces","Unlimited QA Users","Unlimited Test Management","Wiki – Manage Project Documentation","Unlimited Execution Suite","Unlimited AI Test Generation","Unlimited UI Automation","API Runner – Unlimited Collections & HTTP Requests","Unlimited Defect Management","Jira Integration"]',
+          '["Unlimited Projects / Workspaces","Unlimited QA Users","Unlimited Test Management","Wiki – Manage Project Documentation","Unlimited Execution Suite","Unlimited AI Test Generation","Unlimited UI Automation","API Runner – Unlimited Collections & HTTP Requests","Unlimited Defect Management","Jira Integration", "CICD Integration"]',
         price: 240,
         numberOfDays: 365,
         organization_id: "ORGID-1",
         stripe_price_id: null,
         slug: "enterprise-plan",
         access_modules:
-          '{"Project":"unlimited","User":"unlimited","TestCases":"unlimited","TestSuites":"unlimited","AI":{"Requests":"unlimited","Edit":true},"APIRunner":{"Collection":"unlimited","HttpRequest":"unlimited"},"Defect":"unlimited","Integrations":{"jira":true,"UiAutomation":true},"UiAutomation":{"script":"unlimited"},"Wiki":true}',
+          '{"Project":"unlimited","User":"unlimited","TestCases":"unlimited","TestSuites":"unlimited","AI":{"Requests":"unlimited","Edit":true},"APIRunner":{"Collection":"unlimited","HttpRequest":"unlimited"},"Defect":"unlimited","Integrations":{"jira":true,"UiAutomation":true,"CICD": true},"UiAutomation":{"script":"unlimited"},"Wiki":true}',
         billing_cycle: "yearly",
       },
     ];

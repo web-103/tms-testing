@@ -432,6 +432,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
       Integrations: {
         jira: true,
         UiAutomation: true,
+        CICD: true,
       },
       isExpired: false,
     };
@@ -492,6 +493,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
         Integrations: {
           jira: true,
           UiAutomation: false,
+          CICD: false,
         },
         isExpired: false,
       };
@@ -502,6 +504,10 @@ export const getRolePermission = async (req: Request, res: Response) => {
           )
         ) {
           accessModules.Integrations.UiAutomation = true;
+        }
+
+        if (["CI-CD Integration"].includes(p.mainModule)) {
+          accessModules.Integrations.CICD = true;
         }
 
         if (p.mainModule === "Wiki") {

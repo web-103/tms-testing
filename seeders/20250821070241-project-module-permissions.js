@@ -512,6 +512,57 @@ module.exports = {
         "/api/v1/wiki/delete-wiki/:id",
       ],
 
+      // CICD
+      [
+        "Authenticate",
+        "Create",
+        "CI-CD Integration",
+        "authenticate",
+        "/api/v1/cicd/authenticate",
+      ],
+      [
+        "Run Workflow",
+        "Update",
+        "CI-CD Integration",
+        "run_workflow",
+        "/api/v1/cicd/runworkflow",
+      ],
+      [
+        "Run Collection",
+        "Delete",
+        "CI-CD Integration",
+        "run_collection",
+        "/api/v1/cicd/run-collection",
+      ],
+      [
+        "Connect Repo",
+        "Delete",
+        "CI-CD Integration",
+        "connect_collection",
+        "/api/v1/cicd/connect-collection",
+      ],
+      [
+        "Disconnect Repo",
+        "Delete",
+        "CI-CD Integration",
+        "disconnect_collection",
+        "/api/v1/cicd/disconnect-collection",
+      ],
+      [
+        "Allow Commit & Push",
+        "Delete",
+        "CI-CD Integration",
+        "commit_push",
+        "/api/v1/cicd/commit-push",
+      ],
+      [
+        "API Runner History",
+        "Delete",
+        "CI-CD Integration",
+        "runner_history",
+        "/api/v1/cicd/runner-history",
+      ],
+
       // Defect permissions
       [
         "Create Defect",

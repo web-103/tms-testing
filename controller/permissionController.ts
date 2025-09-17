@@ -344,7 +344,8 @@ export const getAllPermissions = async (req: Request, res: Response) => {
         excludedModules.push(
           "Test Builder",
           "Execute Tests",
-          "Execution History"
+          "Execution History",
+          "CI-CD Integration"
         );
       }
 
