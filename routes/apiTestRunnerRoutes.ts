@@ -114,7 +114,6 @@ router.get(
 
 router.post(
   "/get-files",
-  authenticate(),
   getFiles
 );
 

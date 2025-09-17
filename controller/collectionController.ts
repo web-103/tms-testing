@@ -30,6 +30,7 @@ import {
   isAccessibleRoute,
 } from "../utils/helper";
 import { ErrorResponse } from "types/auth";
+import { _upload } from "./../utils/fileUpload";
 
 export const validateCollectionLimit = async (
   clientId: number,
@@ -830,8 +831,11 @@ export const getFiles = async (req: Request, res: Response) => {
   if (!files || files.length === 0) {
     return res.status(400).json({ error: "No files uploaded" });
   }
+  console.log(req.body);
 
   console.log("Files received:", files);
+  const result = await _upload(files);
+  console.log("🚀 ~ getFiles ~ attachmentUrls:", result)
   // Process the files as needed
   return handleSuccess(
     res,
