@@ -226,9 +226,9 @@ export const sendAPITestReport = async (
           subject: subject,
           html: `
       <div style="font-family: Arial, sans-serif; padding: 16px; color: #333;">
-        <p>Attached is the Postman test run report.</p>
+        <p>Attached is the API Test Run report.</p>
 
-        <p><a href="${s3FileUrl}" target="_blank" style="color: #1E90FF;">Download Postman Test Report</a></p>
+        <p><a href="${s3FileUrl}" target="_blank" style="color: #1E90FF;">Download API Test Run Report</a></p>
 
         <hr style="margin: 20px 0; border: none; border-top: 1px solid #eee;" />
       </div>

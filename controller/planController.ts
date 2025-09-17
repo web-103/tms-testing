@@ -304,6 +304,7 @@ const ACCESS_MODULES_SCHEMA = {
   Integrations: {
     jira: true,
     UiAutomation: true,
+    CICD: true,
   },
   UiAutomation: {
     script: "unlimited",
