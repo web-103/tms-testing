@@ -14,6 +14,7 @@ import {
   azureRepoList,
   azureBranchList,
   azureCheckToken,
+  azureCreateBranch,
 } from "../controller/ciCdController";
 import { authenticate } from "./../middlewares/authMiddleware";
 
@@ -50,6 +51,11 @@ router.get(
   "/azure/repos/:azureProjectId/:azureRepoId/branches",
   authenticate(),
   azureBranchList
+);
+router.post(
+  "/azure/create-branch",
+  authenticate(),
+  azureCreateBranch
 );
 
 export default router;

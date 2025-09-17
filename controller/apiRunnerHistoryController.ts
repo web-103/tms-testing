@@ -67,19 +67,6 @@ export const getAllApiRunnerHistories = async (
       whereCondition.projectId = projectId;
     }
 
-    const isAccess = await isAccessibleRoute(req.user, projectId);
-
-    if (!isAccess) {
-      return handleError(
-        res,
-        "User does not have access to this project",
-        req.body,
-        {},
-        _statuscode.FORBIDDEN,
-        "Get API Runner Histories"
-      );
-    }
-
     const { limit, offset } = getPagination(+page, +size);
     
     if (search) {

@@ -512,6 +512,124 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
   }
 };
 
+// Azure: Create branch from base branch
+export const azureCreateBranch = async (req: Request, res: Response) => {
+  try {
+    const user = await models.Users.findByPk(req.user.id, {
+      where: { deletedAt: null },
+    });
+
+    if (!user?.azureToken) {
+      return handleError(
+        res,
+        "Azure token not found",
+        req.body,
+        {},
+        _statuscode.UNAUTHORIZED,
+        "Azure Create Branch"
+      );
+    }
+
+    const accessToken = user.azureToken;
+    const { newBranch, baseBranch,azureProjectId, repo } = req.body;
+
+    if (!azureProjectId || !repo) {
+      return handleError(
+        res,
+        "Azure projectId and repo are required",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Azure Create Branch"
+      );
+    }
+
+    if (!newBranch || !baseBranch) {
+      return handleError(
+        res,
+        "newBranch and baseBranch are required",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Azure Create Branch"
+      );
+    }
+
+    // 1) Resolve the latest commit (objectId) of the base branch
+    const refsUrl = `https://dev.azure.com/${AZURE_CONFIG.devopsOrg}/${azureProjectId}/_apis/git/repositories/${repo}/refs?filter=heads/${encodeURIComponent(
+      baseBranch
+    )}&api-version=${AZURE_CONFIG.apiVersion}`;
+
+    const refsRes = await axios.get(refsUrl, {
+      headers: {
+        Authorization: `Basic ${Buffer.from(":" + accessToken).toString(
+          "base64"
+        )}`,
+        Accept: "application/json",
+      },
+    });
+
+    if (!refsRes.data?.value?.length) {
+      return handleError(
+        res,
+        `Base branch '${baseBranch}' not found`,
+        req.body,
+        {},
+        _statuscode.NOT_FOUND,
+        "Azure Create Branch"
+      );
+    }
+
+    const baseCommitId = refsRes.data.value[0].objectId;
+
+    const zeroSha = "0000000000000000000000000000000000000000";
+    const createRefUrl = `https://dev.azure.com/${AZURE_CONFIG.devopsOrg}/${azureProjectId}/_apis/git/repositories/${repo}/refs?api-version=${AZURE_CONFIG.apiVersion}`;
+
+    const createRes = await axios.post(
+      createRefUrl,
+      [
+        {
+          name: `refs/heads/${newBranch}`,
+          oldObjectId: zeroSha,
+          newObjectId: baseCommitId,
+        },
+      ],
+      {
+        headers: {
+          Authorization: `Basic ${Buffer.from(":" + accessToken).toString(
+            "base64"
+          )}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    return handleSuccess(
+      res,
+      `Azure branch '${newBranch}' created successfully from '${baseBranch}'`,
+      createRes.data,
+      {},
+      _statuscode.SUCCESS,
+      "Azure Create Branch"
+    );
+  } catch (error: any) {
+    console.error(
+      "Azure create branch error:",
+      error.response?.data || error.message
+    );
+
+    return handleError(
+      res,
+      "Failed to create Azure branch",
+      req.body,
+      { details: error.response?.data || error.message },
+      error.response?.status || _statuscode.SERVER_ERROR,
+      "Azure Create Branch"
+    );
+  }
+};
+
 export const githubCheckToken = async (req: Request, res: Response) => {
   try {
     const user = await models.Users.findByPk(req.user.id, {
@@ -554,7 +672,7 @@ export const githubCheckToken = async (req: Request, res: Response) => {
       "Invalid or expired GitHub token",
       req.body,
       { details: error.response?.data || error.message },
-      _statuscode.UNAUTHORIZED,
+      _statuscode.SERVER_ERROR,
       "Check Token"
     );
   }
@@ -614,7 +732,7 @@ export const azureCheckToken = async (req: Request, res: Response) => {
       "Invalid or expired Azure token",
       req.body,
       { details: error.response?.data || error.message },
-      error.response?.status || _statuscode.UNAUTHORIZED,
+      _statuscode.SERVER_ERROR,
       "Azure Check Token"
     );
   }
@@ -813,7 +931,10 @@ async function pushFilesToAzure(
               changeType: changeType,
               item: { path: "/application.json" },
               newContent: {
-                content: JSON.stringify(jsonFile, null, 2),
+                content:
+                  typeof jsonFile === "string"
+                    ? jsonFile
+                    : JSON.stringify(jsonFile, null, 2),
                 contentType: "rawtext",
               },
             },
