@@ -32,6 +32,8 @@ import {
 import { ErrorResponse } from "types/auth";
 import { _upload } from "./../utils/fileUpload";
 import { createApiRunnerHistory } from "./apiRunnerHistoryController";
+import { sendAPITestReport } from "../services/emailService";
+import { mailsSubject } from "../services/emailTemplate";
 
 export const validateCollectionLimit = async (
   clientId: number,
@@ -830,22 +832,29 @@ export const getSingleCollectionEnvironment = async (
 export const getFiles = async (req: Request, res: Response) => {
   try {
     const files = req.files?.attachments;
-    
+
     console.log("Request body:", req.body);
     console.log("Files received:", files);
-    
+
     const result = await _upload(files);
     console.log("🚀 ~ getFiles ~ attachmentUrls:", result);
-    
+
     const { total, pass, failed, skip, projectId, email } = req.body;
-    
+
+    await sendAPITestReport(
+      {
+        email: email,
+      },
+      "API Test Run Report",
+      result.rese
+    );
+
     const decodedProjectId = atob(projectId);
-    
+
     const user = await models.Users.findOne({
-      where: { email: email }
+      where: { email: email },
     });
-    
-    // Create API runner history record using the dedicated function
+
     const apiRunnerHistory = await createApiRunnerHistory({
       projectId: parseInt(decodedProjectId),
       totalTestCase: parseInt(total) || 0,
@@ -856,15 +865,13 @@ export const getFiles = async (req: Request, res: Response) => {
       filePath: result.rese || null,
       email: email,
     });
-    
-    console.log("API Runner History created:", apiRunnerHistory);
-    
+
     return handleSuccess(
       res,
       "Files uploaded and API test results saved successfully",
       {
         uploadResult: result,
-        apiRunnerHistory: apiRunnerHistory
+        apiRunnerHistory: apiRunnerHistory,
       },
       {},
       _statuscode.SUCCESS,
