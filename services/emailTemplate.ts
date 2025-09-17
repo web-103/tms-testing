@@ -594,4 +594,5 @@ export const mailsSubject = {
   EMAIL_CHANGED: "Your Email Has been changed",
   DEFECT_ASSIGNMENT_MAIL: "New Defect Assigned to You in TMS ONE",
   DEFECT_STATUS_CHANGE: "TMS ONE – Defect Status Updated",
+  API_REPORT: "API Test Report",
 };

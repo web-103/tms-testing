@@ -104,7 +104,7 @@ export const _upload = async (filePath: any): Promise<UploadResult> => {
               } else {
                 resolve({
                   status: 1,
-                  rese: `${process.env.AWS_S3_URL}/profile/${fileName}.${extension}`,
+                  rese: `${process.env.AWS_S3_URL}profile/${fileName}.${extension}`,
                   name: `${fileName}.${extension}`,
                   extension: fileExtension,
                 });
