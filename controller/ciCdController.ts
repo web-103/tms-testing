@@ -8,7 +8,7 @@ import axios from "axios";
 import models from "../models/index";
 import collection from "models/collection";
 import jwt from "jsonwebtoken";
-import { ConfidentialClientApplication } from '@azure/msal-node';
+import { ConfidentialClientApplication } from "@azure/msal-node";
 
 passport.serializeUser((user, done) => {
   done(null, user);
@@ -32,11 +32,24 @@ passport.use(
   )
 );
 
+// Azure Configuration
+const AZURE_CONFIG = {
+  clientId: process.env.AZURE_CLIENT_ID!,
+  tenantId: process.env.AZURE_TENANT_ID!,
+  clientSecret: process.env.AZURE_CLIENT_SECRET!,
+  authority: `https://login.microsoftonline.com/${process.env.AZURE_TENANT_ID}`,
+  redirectUri: process.env.AZURE_REDIRECT_URI || `${process.env.URL}/api/v1/cicd/azure/callback`,
+  scopes: process.env.AZURE_SCOPES?.split(',') || ["499b84ac-1321-427f-aa17-267ca6975798/.default"],
+  devopsOrg: process.env.AZURE_DEVOPS_ORG!,
+  apiVersion: process.env.AZURE_API_VERSION || "7.0",
+  profileApiVersion: process.env.AZURE_PROFILE_API_VERSION || "7.1"
+};
+
 const cca = new ConfidentialClientApplication({
   auth: {
-    clientId: process.env.AZURE_CLIENT_ID!,
-    authority: `https://login.microsoftonline.com/${process.env.AZURE_TENANT_ID}`,
-    clientSecret: process.env.AZURE_CLIENT_SECRET!,
+    clientId: AZURE_CONFIG.clientId,
+    authority: AZURE_CONFIG.authority,
+    clientSecret: AZURE_CONFIG.clientSecret,
   },
 });
 
@@ -60,51 +73,61 @@ export const githubLogin = (
 export const azureCallback = async (req: Request, res: Response) => {
   try {
     const code = req.query.code as string;
-    const decoded = JSON.parse(req.query.state as string);
-    console.log("🚀 ~ azureCallback ~ decoded:", decoded)
+    const state = req.query.state as string;
+    
+    if (!code) {
+      return res.status(400).json({ error: "Authorization code missing" });
+    }
+
+    if (!state) {
+      return res.status(400).json({ error: "State parameter missing" });
+    }
+
+    const decoded = JSON.parse(state);
     const { id } = jwt.verify(decoded.userId, process.env.JWT_SECRET as string);
-    console.log("🚀 ~ azureCallback ~ user:", id)
-    console.log("🚀 ~ req.query:", req.query)
-    if (!code) return res.status(400).send('Authorization code missing');
+    
+    console.log("🚀 ~ azureCallback ~ user:", id);
 
     try {
       const tokenResponse: any = await cca.acquireTokenByCode({
         code,
-        scopes: ['499b84ac-1321-427f-aa17-267ca6975798/.default'],
-        redirectUri: 'http://localhost:5001/api/v1/cicd/azure/callback',
+        scopes: AZURE_CONFIG.scopes,
+        redirectUri: AZURE_CONFIG.redirectUri,
       });
 
-      // accessToken: tokenResponse?.accessToken,
-      //   expiresOn: tokenResponse?.expiresOn
       if (!tokenResponse?.accessToken) {
         return res.status(400).json({ error: "No access token received" });
       }
+
       await models.Users.update(
-        { azureToken: tokenResponse?.accessToken },
+        { azureToken: tokenResponse.accessToken },
         { where: { id: +id, deletedAt: null } }
       );
+
       // Redirect back to React with token
-      return res.redirect(`${decoded.redirectUrl}?token=${tokenResponse?.accessToken}`);
+      return res.redirect(
+        `${decoded.redirectUrl}?token=${tokenResponse.accessToken}`
+      );
     } catch (err: any) {
+      console.error("Azure token acquisition error:", err);
       return handleError(
         res,
         AUTH.INTERNAL_SERVER_ERROR,
         req.body,
-        {},
+        { error: err.message },
         _statuscode.SERVER_ERROR,
-        "Create CI CD"
+        "Azure Callback"
       );
     }
-  } catch (error) {
-    console.log("error ", error);
-
+  } catch (error: any) {
+    console.error("Azure callback error:", error);
     return handleError(
       res,
       AUTH.INTERNAL_SERVER_ERROR,
       req.body,
-      {},
+      { error: error.message },
       _statuscode.SERVER_ERROR,
-      "Create CI CD"
+      "Azure Callback"
     );
   }
 };
@@ -258,34 +281,57 @@ export const githubRepoList = async (req: Request, res: Response) => {
 
 export const azureRepoList = async (req: Request, res: Response) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ error: 'Unauthorized' });
+    const user = await models.Users.findByPk(req.user.id, {
+      where: { deletedAt: null },
+    });
+
+    if (!user?.azureToken) {
+      return handleError(
+        res,
+        "Azure token not found",
+        req.body,
+        {},
+        _statuscode.UNAUTHORIZED,
+        "Azure Repo List"
+      );
     }
 
-    const accessToken = authHeader.split(' ')[1];
+    const accessToken = user.azureToken;
+    const apiUrl = `https://dev.azure.com/${AZURE_CONFIG.devopsOrg}/_apis/git/repositories?api-version=${AZURE_CONFIG.apiVersion}`;
 
     try {
-      const response = await axios.get(
-        `https://dev.azure.com/${process.env.AZURE_DEVOPS_ORG}/_apis/git/repositories?api-version=7.0`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
+      const response = await axios.get(apiUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+
+      return handleSuccess(
+        res,
+        "Azure DevOps repositories fetched successfully",
+        response.data.value,
+        {},
+        _statuscode.SUCCESS,
+        "Azure Repo List"
       );
-      res.json(response.data.value);
     } catch (error: any) {
-      console.error(error.response ? error.response.data : error.message);
-      res.status(error.response ? error.response.status : 500).json({ error: 'Error fetching Azure DevOps repos' });
+      console.error("Azure repo list API error:", error.response?.data || error.message);
+      return handleError(
+        res,
+        "Failed to fetch Azure DevOps repositories",
+        req.body,
+        { details: error.response?.data || error.message },
+        error.response?.status || _statuscode.SERVER_ERROR,
+        "Azure Repo List"
+      );
     }
-
   } catch (error: any) {
-    console.error("Repo list error:", error.response?.data || error.message);
-
+    console.error("Azure repo list error:", error);
     return handleError(
       res,
       "Failed to fetch repositories",
       req.body,
-      {},
+      { error: error.message },
       _statuscode.SERVER_ERROR,
-      "Repo List"
+      "Azure Repo List"
     );
   }
 };
@@ -334,6 +380,68 @@ export const githubBranchList = async (req: Request, res: Response) => {
       {},
       _statuscode.SERVER_ERROR,
       "Branch List"
+    );
+  }
+};
+
+export const azureBranchList = async (req: Request, res: Response) => {
+  try {
+    const user = await models.Users.findByPk(req.user.id, {
+      where: { deletedAt: null },
+    });
+
+    if (!user?.azureToken) {
+      return handleError(
+        res,
+        "Azure token not found",
+        req.body,
+        {},
+        _statuscode.UNAUTHORIZED,
+        "Azure Branch List"
+      );
+    }
+
+    const accessToken = user.azureToken;
+    const { azureProjectId, azureRepoId } = req.params;
+
+    if (!azureProjectId || !azureRepoId) {
+      return handleError(
+        res,
+        "Azure project ID and repository ID are required",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Azure Branch List"
+      );
+    }
+
+    const apiUrl = `https://dev.azure.com/${AZURE_CONFIG.devopsOrg}/${azureProjectId}/_apis/git/repositories/${azureRepoId}/refs?filter=heads/&api-version=${AZURE_CONFIG.apiVersion}`;
+
+    const response = await axios.get(apiUrl, {
+      headers: {
+        Authorization: `Basic ${Buffer.from(":" + accessToken).toString("base64")}`,
+        Accept: "application/json",
+      },
+    });
+
+    return handleSuccess(
+      res,
+      "Azure branch list fetched successfully",
+      response.data.value,
+      {},
+      _statuscode.SUCCESS,
+      "Azure Branch List"
+    );
+  } catch (error: any) {
+    console.error("Azure branch list error:", error.response?.data || error.message);
+
+    return handleError(
+      res,
+      "Failed to fetch Azure branches",
+      req.body,
+      { details: error.response?.data || error.message },
+      error.response?.status || _statuscode.SERVER_ERROR,
+      "Azure Branch List"
     );
   }
 };
@@ -448,6 +556,66 @@ export const githubCheckToken = async (req: Request, res: Response) => {
       { details: error.response?.data || error.message },
       _statuscode.UNAUTHORIZED,
       "Check Token"
+    );
+  }
+};
+
+export const azureCheckToken = async (req: Request, res: Response) => {
+  try {
+    const user = await models.Users.findByPk(req.user.id, {
+      where: { deletedAt: null },
+    });
+
+    if (!user?.azureToken) {
+      return handleError(
+        res,
+        "Invalid or expired Azure token",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Azure Check Token"
+      );
+    }
+
+    const accessToken = user.azureToken;
+
+    if (!accessToken) {
+      return handleError(
+        res,
+        "Azure token is required",
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Azure Check Token"
+      );
+    }
+
+    const apiUrl = `https://app.vssps.visualstudio.com/_apis/profile/profiles/me?api-version=${AZURE_CONFIG.profileApiVersion}`;
+
+    const response = await axios.get(apiUrl, {
+      headers: {
+        Authorization: `Basic ${Buffer.from(":" + accessToken).toString("base64")}`,
+        Accept: "application/json",
+      },
+    });
+
+    return handleSuccess(
+      res,
+      "Azure token is valid",
+      { user: response.data },
+      {},
+      _statuscode.SUCCESS,
+      "Azure Check Token"
+    );
+  } catch (error: any) {
+    console.error("Azure token check error:", error.response?.data || error.message);
+    return handleError(
+      res,
+      "Invalid or expired Azure token",
+      req.body,
+      { details: error.response?.data || error.message },
+      error.response?.status || _statuscode.UNAUTHORIZED,
+      "Azure Check Token"
     );
   }
 };
@@ -576,9 +744,104 @@ async function pushFiles(
 
   console.log("✅ Files pushed with commit:", newCommitSha);
 }
+
+async function pushFilesToAzure(
+  project: string,
+  repoId: string,
+  branch: string,
+  jsonFile: object,
+  token: string,
+  commitMessage = "Initial commit"
+) {
+  try {
+    const organization = AZURE_CONFIG.devopsOrg;
+    const apiVersion = AZURE_CONFIG.apiVersion;
+
+    // Get latest commit ID for the branch
+    const refsUrl = `https://dev.azure.com/${organization}/${project}/_apis/git/repositories/${repoId}/refs?filter=heads/${branch}&api-version=${apiVersion}`;
+    
+    const refRes = await axios.get(refsUrl, {
+      headers: {
+        Authorization: `Basic ${Buffer.from(":" + token).toString("base64")}`,
+        Accept: "application/json",
+      },
+    });
+
+    if (!refRes.data.value || !refRes.data.value.length) {
+      throw new Error(`Branch '${branch}' not found`);
+    }
+
+    const latestCommitId = refRes.data.value[0].objectId;
+
+    // Check if file exists
+    let changeType = "add";
+    try {
+      const fileCheckUrl = `https://dev.azure.com/${organization}/${project}/_apis/git/repositories/${repoId}/items?scopePath=/application.json&versionDescriptor.version=${branch}&api-version=${apiVersion}`;
+      
+      await axios.get(fileCheckUrl, {
+        headers: {
+          Authorization: `Basic ${Buffer.from(":" + token).toString("base64")}`,
+          Accept: "application/json",
+        },
+      });
+
+      // File exists, so we need to use 'edit'
+      changeType = "edit";
+    } catch (err: any) {
+      // If a 404 occurs, assume file doesn't exist, so use 'add'
+      if (err.response?.status === 404) {
+        changeType = "add";
+      } else {
+        throw err;
+      }
+    }
+
+    const pushUrl = `https://dev.azure.com/${organization}/${project}/_apis/git/repositories/${repoId}/pushes?api-version=${apiVersion}`;
+
+    const pushRes = await axios.post(pushUrl, {
+      refUpdates: [
+        {
+          name: `refs/heads/${branch}`,
+          oldObjectId: latestCommitId,
+        },
+      ],
+      commits: [
+        {
+          comment: commitMessage,
+          changes: [
+            {
+              changeType: changeType,
+              item: { path: "/application.json" },
+              newContent: {
+                content: JSON.stringify(jsonFile, null, 2),
+                contentType: "rawtext",
+              },
+            },
+          ],
+        },
+      ],
+    }, {
+      headers: {
+        Authorization: `Basic ${Buffer.from(":" + token).toString("base64")}`,
+        Accept: "application/json",
+      },
+    });
+
+    console.log(
+      "✅ File pushed to Azure successfully, commitId:",
+      pushRes.data.commits[0].commitId
+    );
+
+    return pushRes.data;
+  } catch (error: any) {
+    console.error("Azure push file error:", error.response?.data || error.message);
+    throw error;
+  }
+}
+
 export async function commitAndPush(req: Request, res: Response) {
   try {
-    const {
+    let {
       jsonFile,
       owner,
       repo,
@@ -588,11 +851,14 @@ export async function commitAndPush(req: Request, res: Response) {
       message,
       projectId,
       connectionType,
+      azureRepoName,
+      azureProjectId,
     } = req.body;
     const userId = req.user.id;
     const checkExits = await models.ApiRunnerConnection.findOne({
       where: { collectionId: +collectionId, userId, deletedAt: null },
     });
+
     if (!checkExits) {
       await models.ApiRunnerConnection.create({
         userId,
@@ -602,6 +868,8 @@ export async function commitAndPush(req: Request, res: Response) {
         githubSourceBranch: branch,
         githubBranch: branch,
         connectionType,
+        azureProjectId,
+        azureRepoName,
       });
     } else {
       await models.ApiRunnerConnection.update(
@@ -610,15 +878,28 @@ export async function commitAndPush(req: Request, res: Response) {
           githubSourceBranch: branch,
           githubBranch: branch,
           connectionType,
+          azureProjectId,
+          azureRepoName,
         },
         {
           where: { id: checkExits.id, deletedAt: null },
         }
       );
     }
-    await pushFiles(jsonFile, owner, repo, branch, token, message).catch(
-      console.error
-    );
+
+    const user = await models.Users.findByPk(req.user.id, {
+      where: { deletedAt: null },
+    });
+
+    if (connectionType === "GITHUB") {
+      token = user?.githubToken;
+      await pushFiles(jsonFile, owner, repo, branch, token, message).catch(
+        console.error
+      );
+    } else if (connectionType === "AZURE") {
+      token = user?.azureToken;
+      await pushFilesToAzure(azureProjectId, repo, branch, jsonFile, token, message);
+    }
 
     return handleSuccess(
       res,

@@ -38,6 +38,7 @@ import NotificationModel from "./notification";
 import SubscriptionModel from "./subscription";
 import PaymentLogModel from "./paymentLog";
 import ApiRunnerConnectionModel from "./apiRunnerConnection";
+import ApiRunnerHistoryModel from "./apiRunnerHistory";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -112,6 +113,7 @@ const DB: any = {
   Subscription: SubscriptionModel(sequelize),
   PaymentLog: PaymentLogModel(sequelize),
   ApiRunnerConnection: ApiRunnerConnectionModel(sequelize),
+  ApiRunnerHistory: ApiRunnerHistoryModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -383,6 +385,26 @@ DB.UserPlans.belongsTo(DB.Subscription, {
 DB.Subscription.hasMany(DB.UserPlans, {
   foreignKey: "subscriptionId",
   as: "userPlans",
+});
+
+DB.ApiRunnerHistory.belongsTo(DB.Projects, {
+  foreignKey: "projectId",
+  as: "project",
+});
+
+DB.ApiRunnerHistory.belongsTo(DB.Users, {
+  foreignKey: "createdBy",
+  as: "createdUser",
+});
+
+DB.Projects.hasMany(DB.ApiRunnerHistory, {
+  foreignKey: "projectId",
+  as: "apiRunnerHistories",
+});
+
+DB.Users.hasMany(DB.ApiRunnerHistory, {
+  foreignKey: "createdBy",
+  as: "apiRunnerHistories",
 });
 
 export default DB;

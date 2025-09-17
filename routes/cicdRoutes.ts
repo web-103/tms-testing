@@ -12,6 +12,8 @@ import {
   triggerWorkflow,
   azureCallback,
   azureRepoList,
+  azureBranchList,
+  azureCheckToken,
 } from "../controller/ciCdController";
 import { authenticate } from "./../middlewares/authMiddleware";
 
@@ -42,5 +44,12 @@ router.post(
 router.post("/github/triggerWorkflow", authenticate(), triggerWorkflow);
 
 router.get("/azure/callback", azureCallback);
+router.post("/azure/checkToken", authenticate(), azureCheckToken);
 router.get("/azure/repos", authenticate(), azureRepoList);
+router.get(
+  "/azure/repos/:azureProjectId/:azureRepoId/branches",
+  authenticate(),
+  azureBranchList
+);
+
 export default router;

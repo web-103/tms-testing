@@ -24,6 +24,11 @@ import {
   createApiRequest,
   updateIsSaveRequest,
 } from "./../controller/apiSendRequest";
+import {
+  getAllApiRunnerHistories,
+  getApiRunnerHistoryById,
+  deleteApiRunnerHistory,
+} from "./../controller/apiRunnerHistoryController";
 
 const router = Router();
 
@@ -115,6 +120,28 @@ router.get(
 router.post(
   "/get-files",
   getFiles
+);
+
+// API Runner History Routes
+// API 2.13 - Get all API runner histories
+router.get(
+  "/api-runner-histories",
+  authenticate(),
+  getAllApiRunnerHistories
+);
+
+// API 2.14 - Get single API runner history by ID
+router.get(
+  "/api-runner-histories/:id",
+  authenticate(),
+  getApiRunnerHistoryById
+);
+
+// API 2.15 - Delete API runner history
+router.delete(
+  "/api-runner-histories/:id",
+  authenticate(),
+  deleteApiRunnerHistory
 );
 
 export default router;
