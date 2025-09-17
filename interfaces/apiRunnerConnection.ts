@@ -8,6 +8,8 @@ export interface ApiRunnerConnectionAttributes {
   githubRepo?: string;
   githubSourceBranch?: string;
   githubBranch?: string;
+  azureProjectId?: string;
+  azureRepoName?: string;
   githubTokenResponse?: Record<string, any>;
   connectionType: string;
   createdAt: Date;

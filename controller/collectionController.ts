@@ -24,8 +24,14 @@ import {
   GetAllCollectionEnvironmentsResponse,
   GetSingleCollectionEnvironmentResponse,
 } from "./../interfaces/collectionEnvironment";
-import { createSearchCondition, getClient, isAccessibleRoute } from "../utils/helper";
+import {
+  createSearchCondition,
+  getClient,
+  isAccessibleRoute,
+} from "../utils/helper";
 import { ErrorResponse } from "types/auth";
+import { _upload } from "./../utils/fileUpload";
+import { createApiRunnerHistory } from "./apiRunnerHistoryController";
 
 export const validateCollectionLimit = async (
   clientId: number,
@@ -817,6 +823,62 @@ export const getSingleCollectionEnvironment = async (
       { error: err.message },
       _statuscode.ERROR,
       "Get All Collection Environments"
+    );
+  }
+};
+
+export const getFiles = async (req: Request, res: Response) => {
+  try {
+    const files = req.files?.attachments;
+    
+    console.log("Request body:", req.body);
+    console.log("Files received:", files);
+    
+    const result = await _upload(files);
+    console.log("🚀 ~ getFiles ~ attachmentUrls:", result);
+    
+    const { total, pass, failed, skip, projectId, email } = req.body;
+    
+    const decodedProjectId = atob(projectId);
+    
+    const user = await models.Users.findOne({
+      where: { email: email }
+    });
+    
+    // Create API runner history record using the dedicated function
+    const apiRunnerHistory = await createApiRunnerHistory({
+      projectId: parseInt(decodedProjectId),
+      totalTestCase: parseInt(total) || 0,
+      passTestCase: parseInt(pass) || 0,
+      failedTestCase: parseInt(failed) || 0,
+      skippedTestCase: parseInt(skip) || 0,
+      userId: user?.id || null,
+      filePath: result.rese || null,
+      email: email,
+    });
+    
+    console.log("API Runner History created:", apiRunnerHistory);
+    
+    return handleSuccess(
+      res,
+      "Files uploaded and API test results saved successfully",
+      {
+        uploadResult: result,
+        apiRunnerHistory: apiRunnerHistory
+      },
+      {},
+      _statuscode.SUCCESS,
+      "Get Files"
+    );
+  } catch (error) {
+    console.error("Error in getFiles:", error);
+    return handleError(
+      res,
+      "Error processing files and saving API test results",
+      req.body,
+      { error: error instanceof Error ? error.message : String(error) },
+      _statuscode.ERROR,
+      "Get Files"
     );
   }
 };

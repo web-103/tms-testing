@@ -55,6 +55,16 @@ export default function (
         allowNull: false,
         field: "connection_type",
       },
+      azureProjectId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "azure_project_id",
+      },
+      azureRepoName: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        field: "azure_repo_name",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

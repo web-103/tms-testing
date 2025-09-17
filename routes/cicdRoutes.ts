@@ -10,6 +10,11 @@ import {
   githubTokenStore,
   disconnectCollection,
   triggerWorkflow,
+  azureCallback,
+  azureRepoList,
+  azureBranchList,
+  azureCheckToken,
+  azureCreateBranch,
 } from "../controller/ciCdController";
 import { authenticate } from "./../middlewares/authMiddleware";
 
@@ -38,4 +43,19 @@ router.post(
 );
 
 router.post("/github/triggerWorkflow", authenticate(), triggerWorkflow);
+
+router.get("/azure/callback", azureCallback);
+router.post("/azure/checkToken", authenticate(), azureCheckToken);
+router.get("/azure/repos", authenticate(), azureRepoList);
+router.get(
+  "/azure/repos/:azureProjectId/:azureRepoId/branches",
+  authenticate(),
+  azureBranchList
+);
+router.post(
+  "/azure/create-branch",
+  authenticate(),
+  azureCreateBranch
+);
+
 export default router;
