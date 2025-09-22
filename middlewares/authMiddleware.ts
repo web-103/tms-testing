@@ -18,6 +18,7 @@ declare module "express-serve-static-core" {
       isAdmin: boolean;
       userType: UserTypes;
       githubToken?: string;
+      azureToken?: string;
     };
   }
 }
@@ -81,6 +82,7 @@ export const authenticate = () => {
         userType: user?.userType,
         organizationId: user?.organizationId,
         githubToken: user?.githubToken || null,
+        azureToken: user?.azureToken || null,
       };
 
       if (user.userType !== USERTYPES.SUPER_ADMIN) {

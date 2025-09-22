@@ -74,7 +74,7 @@ export const azureCallback = async (req: Request, res: Response) => {
   try {
     const code = req.query.code as string;
     const state = req.query.state as string;
-    
+
     if (!code) {
       return res.status(400).json({ error: "Authorization code missing" });
     }
@@ -85,7 +85,7 @@ export const azureCallback = async (req: Request, res: Response) => {
 
     const decoded = JSON.parse(state);
     const { id } = jwt.verify(decoded.userId, process.env.JWT_SECRET as string);
-    
+
     console.log("🚀 ~ azureCallback ~ user:", id);
 
     try {
@@ -531,7 +531,7 @@ export const azureCreateBranch = async (req: Request, res: Response) => {
     }
 
     const accessToken = user.azureToken;
-    const { newBranch, baseBranch,azureProjectId, repo } = req.body;
+    const { newBranch, baseBranch, azureProjectId, repo } = req.body;
 
     if (!azureProjectId || !repo) {
       return handleError(
@@ -877,7 +877,7 @@ async function pushFilesToAzure(
 
     // Get latest commit ID for the branch
     const refsUrl = `https://dev.azure.com/${organization}/${project}/_apis/git/repositories/${repoId}/refs?filter=heads/${branch}&api-version=${apiVersion}`;
-    
+
     const refRes = await axios.get(refsUrl, {
       headers: {
         Authorization: `Basic ${Buffer.from(":" + token).toString("base64")}`,
@@ -895,7 +895,7 @@ async function pushFilesToAzure(
     let changeType = "add";
     try {
       const fileCheckUrl = `https://dev.azure.com/${organization}/${project}/_apis/git/repositories/${repoId}/items?scopePath=/application.json&versionDescriptor.version=${branch}&api-version=${apiVersion}`;
-      
+
       await axios.get(fileCheckUrl, {
         headers: {
           Authorization: `Basic ${Buffer.from(":" + token).toString("base64")}`,
@@ -1074,23 +1074,64 @@ export const disconnectCollection = async (req: Request, res: Response) => {
 export async function triggerWorkflow(req: Request, res: Response) {
   try {
     try {
-      const { owner, repo, branch, workflow_id } = req.body;
-      const token = req.user.githubToken;
-      if (token) {
-        const res = await axios.post(
-          `${GITHUBAPIURL}/repos/${owner}/${repo}/actions/workflows/${workflow_id}/dispatches`,
-          {
-            ref: branch, // branch name to run workflow on
-          },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: "application/vnd.github+json",
+      const { owner, repo, branch, workflow_id, connectionType, projectId } = req.body;
+      if (connectionType == "AZURE") {
+        const token = req.user.azureToken; // Personal Access Token (PAT)
+
+        if (!token) {
+          return res.status(400).json({ error: "No Azure access token received" });
+        }
+
+        try {
+          const url = `https://dev.azure.com/${process.env.AZURE_DEVOPS_ORG}/${projectId}/_apis/pipelines/${workflow_id}/runs?api-version=7.1-preview.1`;
+          const response = await axios.post(
+            url,
+            {
+              resources: {
+                repositories: {
+                  self: {
+                    refName: `refs/heads/${branch}`, // 👈 branch
+                  },
+                },
+              },
             },
-          }
-        );
+            {
+              headers: {
+                Authorization: `Bearer ${token}`, // 👈 Use Bearer with OAuth token
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          return res.status(200).json({
+            message: "✅ Azure pipeline triggered successfully",
+            run: response.data,
+          });
+        } catch (err: any) {
+          console.error("❌ Azure trigger error:", err.response?.data || err.message);
+          return res.status(500).json({
+            error: "Failed to trigger Azure pipeline",
+            details: err.response?.data || err.message,
+          });
+        }
       } else {
-        return res.status(400).json({ error: "No access token received" });
+        const token = req.user.githubToken;
+        if (token) {
+          const res = await axios.post(
+            `${GITHUBAPIURL}/repos/${owner}/${repo}/actions/workflows/${workflow_id}/dispatches`,
+            {
+              ref: branch, // branch name to run workflow on
+            },
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: "application/vnd.github+json",
+              },
+            }
+          );
+        } else {
+          return res.status(400).json({ error: "No access token received" });
+        }
       }
     } catch (err: any) {
       console.error(
