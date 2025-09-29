@@ -92,11 +92,17 @@ export const listAllTags = async (
 
     let whereCondition: any = { deletedAt: null, createdBy: +req.user.id };
 
-    const createdBy = await getCommonCreatedByCondition(req.user);
-    whereCondition = {
-      ...whereCondition,
-      ...createdBy,
-    };
+   // const createdBy = await getCommonCreatedByCondition(req.user);
+   const createdBy = await models.Users.findAll({
+    where:{
+      organization_id: req.user.organizationId
+    },
+    attributes:['id']
+   });
+
+    const createdByArray = createdBy.map((user) => user.id);
+
+    whereCondition.createdBy = { [Op.in]: createdByArray };
 
     if (typeof search === "string" && search.trim() !== "") {
       const searchValue = createSearchCondition(search.trim(), ["value"]);
