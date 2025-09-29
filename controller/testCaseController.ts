@@ -911,3 +911,81 @@ export const deleteTestCase = async (
     );
   }
 };
+
+export const multipleTestCaseDelete = async (
+      req:Request<{} , {} , { Id:string },{}>,
+      res:Response<DeleteTestCaseResponse | ErrorResponse>
+)=>{
+  try{
+      const { Id } = req.body;
+      const Ids = Id.split(',');
+    
+      const testCase = await models.TestCase.findAll({
+      where: {
+        id:{ [Op.in]: Ids },
+        deletedAt: null,
+      },
+      });
+
+      console.log(testCase)
+      if (testCase.length === 0) {
+      return handleError(
+        res,
+        CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
+        {},
+        {},
+        _statuscode.NOT_FOUND,
+        "Delete Test Case"
+        );
+      }
+      const testcasesprojectIds=testCase.map((test)=>test.projectId);
+
+    const whereCondition = {
+      id:{ [Op.in]:testcasesprojectIds},
+      deletedAt: null,
+    };
+
+    const project = await models.Projects.findAll({
+      where: whereCondition,
+    });
+
+    if (project.length === 0) {
+      return handleError(
+        res,
+        CONSTANT.TEST_CASE.TEST_CASE_NOT_FOUND,
+        {},
+        {},
+        _statuscode.FORBIDDEN,
+        "Delete Test Case"
+      );
+    }
+
+    await models.TestCase.update(
+      {
+        deletedAt: new Date(),
+      },
+      {
+        where: { id: { [Op.in] : Ids } },
+      }
+    );
+
+    return handleSuccess(
+      res,
+      CONSTANT.TEST_CASE.TEST_CASE_DELETE_SUCCESS,
+      { id: testCase.id },
+      {},
+      _statuscode.SUCCESS,
+      "Delete Test Case"
+    );
+    } catch (error) {
+    console.error("Error Deleting Test Case", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Delete Test Case"
+    );
+  }
+}

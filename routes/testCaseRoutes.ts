@@ -9,6 +9,7 @@ import {
   viewTestCase,
   deleteTestCaseAttachment,
   listTestCasesWithProjectId,
+  multipleTestCaseDelete,
 } from "../controller/testCaseController";
 import {
   acceptanceTestCase,
@@ -51,6 +52,8 @@ router.put(
 
 // API 13.6
 router.delete("/delete-test-case/:id", authenticate(), deleteTestCase);
+
+router.delete("/multiple-delete-test-case",authenticate(), multipleTestCaseDelete);
 
 // API 13.7
 router.get("/:id", authenticate(), viewTestCase);
