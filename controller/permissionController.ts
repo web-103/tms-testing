@@ -38,7 +38,7 @@ export const createPermission = async (
     if (per) {
       return handleError(
         res,
-        "Permission exists",
+        CONSTANT.PERMISSION.PERMISSION_ALREADY_EXISTS,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -374,7 +374,7 @@ export const getAllPermissions = async (req: Request, res: Response) => {
 
     handleSuccess(
       res,
-      "Permissions fetched success",
+      CONSTANT.PERMISSION.PERMISSION_FETCH_SUCCESS,
       results,
       {},
       _statuscode.SUCCESS,

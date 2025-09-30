@@ -106,7 +106,7 @@ export const getAllApiRunnerHistories = async (
 
     return handleSuccess(
       res,
-      "API_RUNNER_HISTORY_SUCCESS",
+      CONSTANT.API_RUNNER.API_RUNNER_HISTORY_SUCCESS,
       getPaginationData({ count: histories.count, rows: histories.rows }, +page, limit),
       {},
       _statuscode.SUCCESS,
@@ -154,7 +154,7 @@ export const getApiRunnerHistoryById = async (
     if (!history) {
       return handleError(
         res,
-        "API Runner History not found",
+        CONSTANT.API_RUNNER.API_RUNNER_HISTORY_FETCH_FAIL,
         {},
         {},
         _statuscode.NOT_FOUND,
@@ -164,7 +164,7 @@ export const getApiRunnerHistoryById = async (
 
     return handleSuccess(
       res,
-      "API_RUNNER_HISTORY_FOUND",
+      CONSTANT.API_RUNNER.API_RUNNER_HISTORY_FETCH_SUCCESS,
       history.toJSON(),
       {},
       _statuscode.SUCCESS,
@@ -201,7 +201,7 @@ export const deleteApiRunnerHistory = async (
     if (deleted === 0) {
       return handleError(
         res,
-        "API Runner History not found or already deleted",
+        CONSTANT.API_RUNNER.API_RUNNER_HISTORY_NOT_FOUND_OR_DELETE,
         {},
         {},
         _statuscode.NOT_FOUND,
@@ -211,7 +211,7 @@ export const deleteApiRunnerHistory = async (
 
     return handleSuccess(
       res,
-      "API execution history has been deleted successfully.",
+      CONSTANT.API_RUNNER.API_RUNNER_HISTORY_EXECUTION_DELETE_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,

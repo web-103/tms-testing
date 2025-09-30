@@ -3,7 +3,7 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _getError, _statuscode, isAccessibleRoute } from "../utils/helper";
 import models from "../models/index";
 import { Op, WhereOptions } from "sequelize";
-import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
+import { CONSTANT, PROJECT, USER, USERTYPES } from "../utils/constant";
 import { commonProjectQuery } from "./../services/commonQueryServices";
 import {
   GetDashboardCountsResponse,
@@ -19,7 +19,7 @@ export const getDashboardCounts = async (
     if (!req.user.userType) {
       return handleError(
         res,
-        "User type configuration missing",
+        CONSTANT.USER.USER_TYPE_CONFIGURE_MISSING,
         req.body,
         {},
         _statuscode.SERVER_ERROR,
@@ -82,7 +82,7 @@ export const getDashboardCounts = async (
 
     return handleSuccess(
       res,
-      "Dashboard fetched successfully",
+      CONSTANT.DASHBOARD.DASHBOARD_FETCH_SUCCESS,
       dashboardData,
       {},
       _statuscode.SUCCESS,
@@ -159,7 +159,7 @@ export const getDashboardProjectCounts = async (
   if (!isAccess) {
     return handleError(
       res,
-      "User does not have access to this project",
+      USER.USER_NOT_HAVE_ACCESS_PROJECT,
       req.body,
       {},
       _statuscode.FORBIDDEN,
@@ -362,7 +362,7 @@ export const getDashboardProjectCounts = async (
 
     return handleSuccess(
       res,
-      "Dashboard fetched successfully",
+      CONSTANT.DASHBOARD.DASHBOARD_FETCH_SUCCESS,
       {
         totalModuleCount: Number(moduleQaCount ?? 0),
         totalAssignedQacount: Number(totalQAUsersCount || 0),

@@ -22,7 +22,9 @@ import { Op, Sequelize, WhereOptions } from "sequelize";
 import {
   CONSTANT,
   MIDDLEWARE,
+  PROJECT,
   TestCaseStatus,
+  USER,
   USERTYPES,
   allowedTestCaseType,
 } from "./../utils/constant";
@@ -160,7 +162,7 @@ export const createTestRunner = async (
     if (!project) {
       return handleError(
         res,
-        "Project not found",
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -187,7 +189,7 @@ export const createTestRunner = async (
     if (existing) {
       return handleError(
         res,
-        "Test Runner with the same name already exists",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_EXIST,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -224,7 +226,7 @@ export const createTestRunner = async (
 
     return handleSuccess(
       res,
-      "Test Runner created successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_CREATE_SUCCESS,
       {},
       {},
       _statuscode.CREATED,
@@ -263,7 +265,7 @@ export const updateTestRunner = async (
     if (!project) {
       return handleError(
         res,
-        "Project not found",
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -291,7 +293,7 @@ export const updateTestRunner = async (
     if (existing) {
       return handleError(
         res,
-        "Test Runner with the same name already exists",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_EXIST,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -309,7 +311,7 @@ export const updateTestRunner = async (
     if (!testRunner) {
       return handleError(
         res,
-        "Test Runner not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -373,7 +375,7 @@ export const updateTestRunner = async (
     }
     return handleSuccess(
       res,
-      "Test Runner updated successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_UPDATE_SUCCESS,
       {},
       {},
       _statuscode.OK,
@@ -409,7 +411,7 @@ export const deleteTestRunner = async (
     if (!testRunner) {
       return handleError(
         res,
-        "Test Runner not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_NOT_FOUND,
         {},
         {},
         _statuscode.NOT_FOUND,
@@ -439,7 +441,7 @@ export const deleteTestRunner = async (
 
     return handleSuccess(
       res,
-      "Test Runner and its assigned test cases deleted successfully",
+     CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_DELETE_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -468,7 +470,7 @@ export const getTestRunners = async (
     if (!projectId) {
       return handleError(
         res,
-        "Missing required query parameters: projectId and clientId",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_EXECUTE_MISSING_PARAMETERS_PROJECTID_CLIENTID,
         req.query,
         {},
         _statuscode.BAD_REQUEST,
@@ -481,7 +483,7 @@ export const getTestRunners = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+        USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,
@@ -546,7 +548,7 @@ export const getTestRunners = async (
 
     return handleSuccess(
       res,
-      "Test runners fetched successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_FETCH_SUCCESS,
       testRunners,
       {},
       _statuscode.SUCCESS,
@@ -601,7 +603,7 @@ export const getTestRunnerDetails = async (
     if (!testRunner) {
       return handleError(
         res,
-        "Test Runner not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_NOT_FOUND,
         req.params,
         {},
         _statuscode.NOT_FOUND,
@@ -635,7 +637,7 @@ export const getTestRunnerDetails = async (
 
     return handleSuccess(
       res,
-      "Test Runner details fetched successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_FETCH_SUCCESS,
       result,
       {},
       _statuscode.SUCCESS,
@@ -665,7 +667,7 @@ export const assignTestRunnerTestCases = async (
     if (!testRunnerId || !testCaseId) {
       return handleError(
         res,
-        "Invalid input: testRunnerId and testCaseIds are required",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_TESTRUNNERID_AND_TESTCASEID_REQUIRED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -681,7 +683,7 @@ export const assignTestRunnerTestCases = async (
     if (!testRunner) {
       return handleError(
         res,
-        "Test runner not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -696,7 +698,7 @@ export const assignTestRunnerTestCases = async (
     if (!testCases) {
       return handleError(
         res,
-        "Test Cases not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_CASES_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -714,7 +716,7 @@ export const assignTestRunnerTestCases = async (
 
     return handleSuccess(
       res,
-      "Test cases assigned successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_CASES_ASSIGNED_SUCCESS,
       newCollection,
       {},
       _statuscode.CREATED,
@@ -750,7 +752,7 @@ export const getTestRunnerWithTestCases = async (
     if (!existing) {
       return handleError(
         res,
-        "Test Runner is not found",
+       CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -786,7 +788,7 @@ export const getTestRunnerWithTestCases = async (
     if (!testRunner) {
       return handleError(
         res,
-        "Test Runner not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_NOT_FOUND,
         req.params,
         {},
         _statuscode.NOT_FOUND,
@@ -827,7 +829,7 @@ export const getTestRunnerWithTestCases = async (
     });
     return handleSuccess(
       res,
-      "Test Runner with test cases fetched successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_WITH_CASES_FETCH_SUCCESS,
       formattedResponse,
       {},
       _statuscode.SUCCESS,
@@ -865,7 +867,7 @@ export const updateTestCaseStatus = async (
     ) {
       return handleError(
         res,
-        "Invalid request: Provide valid id and status",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_EXECUTE_INVALID_REQUEST_ID_AND_STATUS,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -883,7 +885,7 @@ export const updateTestCaseStatus = async (
     if (!record) {
       return handleError(
         res,
-        "TestRunnerTestCase record not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_OR_TEST_CASES_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -898,7 +900,7 @@ export const updateTestCaseStatus = async (
 
     return handleSuccess(
       res,
-      "Test case status updated successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_CASE_UPDATE_SUCCESS,
       record,
       {},
       _statuscode.SUCCESS,
@@ -935,7 +937,7 @@ export const createTestRunnerResult = async (
     if (!testRunner) {
       return handleError(
         res,
-        "Test runner not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -1051,7 +1053,7 @@ export const createTestRunnerResult = async (
 
       return handleSuccess(
         res,
-        "Test run executed and results have been saved.",
+       CONSTANT.API_TEST_EXECUTE.API_TEST_EXECUTE_RUN_AND_SAVE_SUCCESS,
         {},
         {},
         _statuscode.CREATED,
@@ -1194,8 +1196,8 @@ export const createTestRunnerResult = async (
       return handleSuccess(
         res,
         jiraError
-          ? "Test run executed, but Jira integration failed."
-          : "Test run executed and results have been saved.",
+          ? CONSTANT.API_TEST_EXECUTE.API_TEST_EXECUTE_RUN_SUCCESS_JIRA_INTEGRATION_FAIL
+          : CONSTANT.API_TEST_EXECUTE.API_TEST_EXECUTE_RUN_AND_SAVE_SUCCESS,
         result,
         {},
         _statuscode.CREATED,
@@ -1239,7 +1241,7 @@ export const getTestRunnerResult = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+       USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,
@@ -1284,7 +1286,7 @@ export const getTestRunnerResult = async (
     if (!project) {
       return handleError(
         res,
-        "project not found",
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -1316,7 +1318,7 @@ export const getTestRunnerResult = async (
 
     return handleSuccess(
       res,
-      "Test runner result created successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_RESULT_CREATE_SUCCESS,
       getPaginationData({ ...result }, +page, limit),
       {},
       _statuscode.OK,
@@ -1347,7 +1349,7 @@ export const getTestRunnerResultById = async (
     if (!id || isNaN(Number(id))) {
       return handleError(
         res,
-        "Invalid test runner result ID",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_INVALID_ID,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -1382,7 +1384,7 @@ export const getTestRunnerResultById = async (
     if (!testRunnerResult) {
       return handleError(
         res,
-        "Test runner result not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_RESULT_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -1467,7 +1469,7 @@ export const getTestRunnerResultById = async (
     result.totalTestCases = testRunnerTestCases.count;
     return handleSuccess(
       res,
-      "Test runner result retrieved successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_RESULT_FETCH_SUCCESS,
       result,
       {},
       _statuscode.OK,
@@ -1504,7 +1506,7 @@ export const deleteTestRunnerResult = async (
     if (!result) {
       return handleError(
         res,
-        "Test runner result not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_RESULT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -1522,7 +1524,7 @@ export const deleteTestRunnerResult = async (
 
     return handleSuccess(
       res,
-      "Test runner result deleted successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_DELETE_SUCCESS,
       {},
       {},
       _statuscode.OK,
@@ -1561,7 +1563,7 @@ export const createTestRunnerTestCaseHistory = async (
     if (!testRunnerTestCase) {
       return handleError(
         res,
-        "Test Runner Test Case not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_TEST_CASE_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -1579,7 +1581,7 @@ export const createTestRunnerTestCaseHistory = async (
     if (!testRunner) {
       return handleError(
         res,
-        "Test Runner not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -1597,7 +1599,7 @@ export const createTestRunnerTestCaseHistory = async (
     if (!testCase) {
       return handleError(
         res,
-        "Test Case not found",
+        CONSTANT.API_TEST_EXECUTE.API_TEST_CASES_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -1657,7 +1659,7 @@ export const createTestRunnerTestCaseHistory = async (
 
     return handleSuccess(
       res,
-      "Test Runner Test Case History created successfully",
+      CONSTANT.API_TEST_EXECUTE.API_TEST_RUNNER_TEST_CASE_HISTORY_CREATE_SUCCESS,
       newHistoryRecord,
       {},
       _statuscode.CREATED,

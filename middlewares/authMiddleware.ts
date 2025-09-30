@@ -234,7 +234,7 @@ export const authenticate = () => {
       ) {
         return handleError(
           res,
-          "User role not found",
+          CONSTANT.USER.USER_NOT_FOUND,
           req.body,
           {},
           _statuscode.BAD_REQUEST,

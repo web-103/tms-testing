@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { Op, Sequelize } from "sequelize";
 import models from "../models";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, USERTYPES, _statuscode } from "../utils/constant";
+import { CONSTANT, PROJECT, USER, USERTYPES, _statuscode } from "../utils/constant";
 import {
   CollectionRequest,
   CreateCollectionResponse,
@@ -148,7 +148,7 @@ export const createCollection = async (
     if (!project) {
       return handleError(
         res,
-        "Project not found",
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -162,7 +162,7 @@ export const createCollection = async (
     if (existing) {
       return handleError(
         res,
-        "Collection with the same name already exists",
+        CONSTANT.COLLECTION.COLLECTION_ALREADY_EXISTS,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -181,7 +181,7 @@ export const createCollection = async (
 
     return handleSuccess(
       res,
-      "Collection created successfully",
+      CONSTANT.COLLECTION.COLLECTION_CREATION_SUCCESS,
       newCollection,
       {},
       _statuscode.CREATED,
@@ -215,7 +215,7 @@ export const updateCollection = async (
     if (!project) {
       return handleError(
         res,
-        "Project not found",
+        PROJECT.PROJECT_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -237,7 +237,7 @@ export const updateCollection = async (
     if (existing) {
       return handleError(
         res,
-        "Collection with the same name already exists",
+        CONSTANT.COLLECTION.COLLECTION_ALREADY_EXISTS,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -260,7 +260,7 @@ export const updateCollection = async (
     if (affectedRows === 0) {
       return handleError(
         res,
-        "Collection not found or not updated",
+        CONSTANT.COLLECTION.COLLECTION_NOT_FOUND_OR_UPDATE,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -270,7 +270,7 @@ export const updateCollection = async (
 
     return handleSuccess(
       res,
-      "Collection update successfully",
+      CONSTANT.COLLECTION.COLLECTION_UPDATE_SUCCESS,
       updatedCollection,
       {},
       _statuscode.SUCCESS,
@@ -307,7 +307,7 @@ export const deleteCollection = async (
     if (!existing) {
       return handleError(
         res,
-        "Collection not found",
+        CONSTANT.COLLECTION.COLLECTION_NOT_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -330,7 +330,7 @@ export const deleteCollection = async (
     if (affectedRows === 0) {
       return handleError(
         res,
-        "Collection not updated",
+        CONSTANT.COLLECTION.COLLECTION_NOT_FOUND_OR_UPDATE,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -340,7 +340,7 @@ export const deleteCollection = async (
 
     return handleSuccess(
       res,
-      "Collection deleted successfully",
+      CONSTANT.COLLECTION.COLLECTION_DELETE_SUCCESS,
       updatedCollection,
       {},
       _statuscode.SUCCESS,
@@ -371,7 +371,7 @@ export const getCollectionsByProjectId = async (
     if (!projectId) {
       return handleError(
         res,
-        "Project ID is required",
+        PROJECT.PROJECT_ID_REQUIRED,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -384,7 +384,7 @@ export const getCollectionsByProjectId = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+       USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,
@@ -425,7 +425,7 @@ export const getCollectionsByProjectId = async (
 
     return handleSuccess(
       res,
-      "Fetched collections successfully",
+      CONSTANT.COLLECTION.COLLECTION_FETCH_SUCCESS,
       collections,
       {},
       _statuscode.SUCCESS,
@@ -451,7 +451,7 @@ export const getCollectionDetails = async (req: Request, res: Response) => {
     if (!collectionId) {
       return handleError(
         res,
-        "Collection ID is required",
+        CONSTANT.COLLECTION.COLLECTION_ID_REQUIRED,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -479,7 +479,7 @@ export const getCollectionDetails = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "Fetched collections successfully",
+      CONSTANT.COLLECTION.COLLECTION_FETCH_SUCCESS,
       collections,
       {},
       _statuscode.SUCCESS,
@@ -534,7 +534,7 @@ export const createCollectionEnvironment = async (
 
     return handleSuccess(
       res,
-      "Collection environment created successfully",
+      CONSTANT.COLLECTION.COLLECTION_ENVIRONMENT_CREATE_SUCCESS,
       newEnvironment,
       {},
       _statuscode.CREATED,
@@ -578,7 +578,7 @@ export const updateCollectionEnvironment = async (
     if (!environment) {
       return handleError(
         res,
-        "Collection environment not found",
+        CONSTANT.COLLECTION.COLLECTION_ENVIRONMENT_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -620,7 +620,7 @@ export const updateCollectionEnvironment = async (
 
     return handleSuccess(
       res,
-      "Collection environment updated successfully",
+      CONSTANT.COLLECTION.COLLECTION_ENVIRONMENT_UPDATE_SUCCESS,
       updatedEnvironment,
       {},
       _statuscode.SUCCESS,
@@ -663,7 +663,7 @@ export const deleteCollectionEnvironment = async (
     if (!environment) {
       return handleError(
         res,
-        "Collection environment not found",
+        CONSTANT.COLLECTION.COLLECTION_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -686,7 +686,7 @@ export const deleteCollectionEnvironment = async (
 
     return handleSuccess(
       res,
-      "Collection environment deleted successfully",
+      CONSTANT.COLLECTION.COLLECTION_ENVIRONMENT_DELETE_SUCCESS,
       { id: environmentId },
       {},
       _statuscode.SUCCESS,
@@ -740,7 +740,7 @@ export const getAllCollectionEnvironments = async (
 
     return handleSuccess(
       res,
-      "Collection environments retrieved successfully",
+      CONSTANT.COLLECTION.COLLECTION_ENVIRONMENT_RETRIEVE_SUCCESS,
       environments,
       {},
       _statuscode.SUCCESS,
@@ -792,7 +792,7 @@ export const getSingleCollectionEnvironment = async (
     if (!environment) {
       return handleError(
         res,
-        "Collection environment not found",
+        CONSTANT.COLLECTION.COLLECTION_ENVIRONMENT_NOT_FOUND,
         req.params,
         {},
         _statuscode.NOT_FOUND,
@@ -810,7 +810,7 @@ export const getSingleCollectionEnvironment = async (
 
     return handleSuccess(
       res,
-      "Collection environment retrieved successfully",
+      CONSTANT.COLLECTION.COLLECTION_ENVIRONMENT_RETRIEVE_SUCCESS,
       environment,
       {},
       _statuscode.SUCCESS,

@@ -166,7 +166,7 @@ export const checkImportStatus = async (req: Request, res: Response) => {
     if (!jobId) {
       return handleError(
         res,
-        "Job ID is required",
+        CONSTANT.TEST_CASE.JOB_ID_REQUIRED,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -178,7 +178,7 @@ export const checkImportStatus = async (req: Request, res: Response) => {
     if (!job) {
       return handleError(
         res,
-        "Job not found",
+        CONSTANT.TEST_CASE.JOB_NOT_FOUND,
         {},
         {},
         _statuscode.NOT_FOUND,
@@ -188,7 +188,7 @@ export const checkImportStatus = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "Import job status",
+      CONSTANT.TEST_CASE.JOB_IMPORT_STATUS,
       {
         jobId: job.id,
         status: job.status,
@@ -223,7 +223,7 @@ export const cleanupOldJobs = async (req: Request, res: Response) => {
   try {
     return await handleSuccess(
       res,
-      "Cleanup operation completed",
+      CONSTANT.TEST_CASE.CLEANUP_OPERATION_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,

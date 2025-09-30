@@ -138,7 +138,7 @@ export const getRoles = async (
 
     return handleSuccess(
       res,
-      "Roles Fetched successfully",
+      CONSTANT.ROLE.ROLE_FETCH_SUCCESS,
       getPaginationData({ ...roles }, +page, limit),
       {},
       _statuscode.SUCCESS,
@@ -402,7 +402,7 @@ export const getRoleId = async (
 
     return handleSuccess(
       res,
-      "Role fetched success",
+     CONSTANT.ROLE.ROLE_FETCH_BY_ID_SUCCESS,
       roleData,
       {},
       _statuscode.SUCCESS,

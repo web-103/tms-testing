@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { AUTH, TestCaseStatus, USERTYPES } from "../utils/constant";
+import { AUTH, CONSTANT, TestCaseStatus, USER, USERTYPES } from "../utils/constant";
 import {
   _statuscode,
   createSearchCondition,
@@ -37,7 +37,7 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
     if (!fs.existsSync(folder)) {
       return handleError(
         res,
-        "Playwright folder not found.",
+        CONSTANT.PLAYWRIGHT.PLAYWRIGHT_NOT_FOUND,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -64,7 +64,7 @@ export const createPlaywrightReport = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "PLAYWRIGHT_REPORT_SUCCESS",
+      CONSTANT.PLAYWRIGHT.PLAYWRIGHT_REPORT_SUCCESS,
       {
         data: `${feUrl}/playwright-report`,
       },
@@ -179,7 +179,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     if (exists) {
       return handleError(
         res,
-        "An Execute Test with this title already exists.",
+        CONSTANT.PLAYWRIGHT.PLAYWRIGHT_TEST_EXECUTE_EXIST,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -334,7 +334,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "PLAYWRIGHT_REPORT_SUCCESS",
+      CONSTANT.PLAYWRIGHT.PLAYWRIGHT_REPORT_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -380,7 +380,7 @@ export const getPlaywrightCreationHistory = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+        USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,
@@ -458,7 +458,7 @@ export const getPlaywrightCreationHistory = async (
 
     return handleSuccess(
       res,
-      "PLAYWRIGHT_REPORT_SUCCESS",
+      CONSTANT.PLAYWRIGHT.PLAYWRIGHT_REPORT_SUCCESS,
       getPaginationData({ ...createHistory }, +page, limit),
       {},
       _statuscode.SUCCESS,
@@ -604,7 +604,7 @@ export const getPlaywrightHistoryById = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "PLAYWRIGHT_REPORT_SUCCESS",
+      CONSTANT.PLAYWRIGHT.PLAYWRIGHT_REPORT_SUCCESS,
       responsePayload,
       {},
       _statuscode.SUCCESS,
@@ -653,7 +653,7 @@ export const deletePlaywrightHistoryById = async (
     if (!playwrightData) {
       return handleError(
         res,
-        "Playwright Data not found",
+        CONSTANT.PLAYWRIGHT.PLAYWRIGHT_DATA_NOT_FOUND,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -686,7 +686,7 @@ export const deletePlaywrightHistoryById = async (
 
     handleSuccess(
       res,
-      "Test script has been deleted successfully.",
+      CONSTANT.PLAYWRIGHT.PLAYWRIGHT_TEST_SCRIPT_DELETE_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -722,7 +722,7 @@ export const updatePlaywrightHistoryById = async (
     if (!playwrightData) {
       return handleError(
         res,
-        "Playwright Data not found",
+        CONSTANT.PLAYWRIGHT.PLAYWRIGHT_NOT_FOUND,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -774,7 +774,7 @@ export const updatePlaywrightHistoryById = async (
 
     handleSuccess(
       res,
-      "Playwright Updated Successfully",
+      CONSTANT.PLAYWRIGHT.PLAWRIGHT_UPDATE_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -854,7 +854,7 @@ export const runPlaywright = async (req: Request, res: Response) => {
     );
     return handleSuccess(
       res,
-      "Playwright Updated Successfully",
+      CONSTANT.PLAYWRIGHT.PLAWRIGHT_UPDATE_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -929,7 +929,7 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
       );
       return handleSuccess(
         res,
-        "Playwright Updated Successfully",
+        CONSTANT.PLAYWRIGHT.PLAWRIGHT_UPDATE_SUCCESS,
         {},
         {},
         _statuscode.SUCCESS,
@@ -951,7 +951,7 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
   } else {
     return handleError(
       res,
-      "User not found",
+      CONSTANT.USER.USER_NOT_FOUND,
       req.body,
       {},
       _statuscode.BAD_REQUEST,

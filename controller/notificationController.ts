@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { AUTH } from "../utils/constant";
+import { AUTH, CONSTANT } from "../utils/constant";
 import { _getError, _statuscode, createSearchCondition } from "../utils/helper";
 import models from "../models/index";
 import { getPagination, getPaginationData } from "../utils/pagination";
@@ -79,7 +79,7 @@ export const listAllNotifications = async (
 
     return handleSuccess(
       res,
-      "Notifications fetched successfully",
+      CONSTANT.NOTIFICATION.NOTIFICATION_FETCH_SUCCESS,
       getPaginationData({ ...notifications }, +page, limit),
       {},
       _statuscode.SUCCESS,
@@ -113,7 +113,7 @@ export const updateNotification = async (
     if (!existingNotification) {
       return handleError(
         res,
-        "Notification not found",
+        CONSTANT.NOTIFICATION.NOTIFICATION_NOT_FOUND,
         updateData,
         {},
         _statuscode.NOT_FOUND,
@@ -130,7 +130,7 @@ export const updateNotification = async (
     if (affectedCount === 0 || !updatedNotification) {
       return handleError(
         res,
-        "Failed to update notification",
+        CONSTANT.NOTIFICATION.NOTIFICATION_UPDATE_FAIL,
         updateData,
         {},
         _statuscode.NOT_FOUND,
@@ -140,7 +140,7 @@ export const updateNotification = async (
 
     return handleSuccess(
       res,
-      "Notification updated successfully",
+      CONSTANT.NOTIFICATION.NOTIFIACTION_UPDATE_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -174,7 +174,7 @@ export const getUnreadNotificationCount = async (
 
     return handleSuccess(
       res,
-      "Unread notifications count fetched successfully",
+      CONSTANT.NOTIFICATION.NOTIFICATION_UNREAD_COUNT_FETCH_SUCCESS,
       { unreadCount },
       {},
       _statuscode.SUCCESS,

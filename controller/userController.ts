@@ -21,6 +21,7 @@ import {
   AUTH,
   CONSTANT,
   PLANTYPE,
+  PROJECT,
   restrictedModulesByRole,
   rolesToCreate,
   SIGN_IN_TYPE,
@@ -207,7 +208,7 @@ export const createUser = async (
     if (existingUser && !existingUser.userType) {
       return handleError(
         res,
-        "User type not found",
+        CONSTANT.USER.USER_TYPE_FOUND,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -879,7 +880,7 @@ export const changePassword = async (
     if (!user) {
       return handleError(
         res,
-        "User not found",
+        CONSTANT.USER.USER_NOT_FOUND,
         body,
         {},
         _statuscode.BAD_REQUEST,
@@ -894,7 +895,7 @@ export const changePassword = async (
     if (!passwordValidation) {
       return handleError(
         res,
-        "❌ The current password you entered is incorrect. Please try again or contact support if you’ve forgotten your password.",
+        CONSTANT.AUTH.CURRENT_PASSWORD_INCORRECT,
         body,
         {},
         _statuscode.BAD_REQUEST,
@@ -908,7 +909,7 @@ export const changePassword = async (
     if (body.currentPassword === body.newPassword) {
       return handleError(
         res,
-        "Current Password cannot be same as new password",
+        CONSTANT.AUTH.CURRENT_PASSWROD_NOT_SAME_AS_NEW,
         body,
         {},
         _statuscode.BAD_REQUEST,
@@ -932,7 +933,7 @@ export const changePassword = async (
 
     handleSuccess(
       res,
-      "Password change success",
+      CONSTANT.AUTH.PASSWORD_CHANGED_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -1103,7 +1104,7 @@ export const getAllUsers = async (
 
     return handleSuccess(
       res,
-      "Users fetched successfully",
+      CONSTANT.USER.USERS_FETCHED_SUCCESSFULLY,
       getPaginationData(
         { count: users.count, rows: enrichedUsers },
         +page,
@@ -1323,7 +1324,7 @@ export const generateQAReport = async (
       if (!project) {
         return handleError(
           res,
-          `Project not found.`,
+          PROJECT.PROJECT_NOT_FOUND,
           {},
           {},
           _statuscode.NOT_FOUND,
@@ -1504,7 +1505,7 @@ export const getAllTags = async (
 
     handleSuccess(
       res,
-      "Tags Fetched successfully",
+      CONSTANT.TAGS.TAG_FETCH_SUCCESS,
       getPaginationData({ ...users }, +page, limit),
       {},
       _statuscode.SUCCESS,
@@ -1651,7 +1652,7 @@ export const sendSignUpLink = async (
     );
     return handleSuccess(
       res,
-      "Signup link sent successfully",
+      CONSTANT.AUTH.SIGNUP_LINK_SENT_SUCCESS,
       { email },
       {},
       _statuscode.OK,
@@ -2106,7 +2107,7 @@ export const listJiraProjects = async (
     if (!jiraProjectId) {
       return handleError(
         res,
-        "Project ID is required.",
+        PROJECT.PROJECT_ID_REQUIRED,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -2124,7 +2125,7 @@ export const listJiraProjects = async (
     if (!findJiraDetails) {
       return handleError(
         res,
-        "Jira integration not found for this project.",
+        CONSTANT.JIRA.JIRA_PROJECT_INTEGRATION_NOT_FOUND,
         {},
         {},
         _statuscode.NOT_FOUND,
@@ -2158,7 +2159,7 @@ export const listJiraProjects = async (
     console.error("Error in listJiraProjects:", err);
     return handleError(
       res,
-      "Failed to update Jira project connection.",
+      CONSTANT.JIRA.JIRA_PROJECT_CONNECTION_UPDATE_FAIL,
       {},
       err,
       _statuscode.ERROR,
@@ -2186,7 +2187,7 @@ export const updateJiraIntegration = async (
     if (!existingIntegration) {
       return handleError(
         res,
-        `Jira integration not found.`,
+        CONSTANT.JIRA.JIRA_PROJECT_INTEGRATION_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -2258,7 +2259,7 @@ export const listJiraTickets = async (
     if (!jiraProjectId && !projectId) {
       return handleError(
         res,
-        "Project ID is required.",
+        PROJECT.PROJECT_ID_REQUIRED,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -2273,7 +2274,7 @@ export const listJiraTickets = async (
     if (!jiraConfig) {
       return handleError(
         res,
-        "Jira integration not found.",
+        CONSTANT.JIRA.JIRA_PROJECT_INTEGRATION_NOT_FOUND,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -2337,7 +2338,7 @@ export const listJiraTickets = async (
 
     return handleSuccess(
       res,
-      "Fetched Jira tickets successfully.",
+      CONSTANT.JIRA.JIRA_TICKET_FETCH_SUCCESS,
       allIssues,
       {},
       _statuscode.SUCCESS,
@@ -2353,7 +2354,7 @@ export const listJiraTickets = async (
 
     return handleError(
       res,
-      "Failed to fetch Jira tickets.",
+      CONSTANT.JIRA.JIRA_TICKET_FETCH_FAIL,
       {},
       err,
       _statuscode.ERROR,
@@ -2400,7 +2401,7 @@ export const deleteJiraIntegration = async (
     console.error("Error deleting Jira Integration:", error);
     return handleError(
       res,
-      "Failed to Delete Jira project connection.",
+      CONSTANT.JIRA.JIRA_PROJECT_CONNECTION_DELETE_FAIL,
       {},
       error,
       _statuscode.ERROR,
@@ -2666,7 +2667,7 @@ export const getUserPlansWithSubscription = async (
 
     handleSuccess(
       res,
-      "User subscriptions & plans fetched successfully",
+      CONSTANT.USER.USER_SUBSCRIPTION_PLAN_FETCH_SUCCESS,
       getPaginationData({ count, rows: enrichedPlans }, +page, limit),
       {},
       _statuscode.SUCCESS,

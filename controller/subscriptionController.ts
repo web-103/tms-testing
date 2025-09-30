@@ -10,6 +10,7 @@ import stripe, {
   createPrice,
   webhookSignatureVerification,
 } from "../utils/stripe";
+import { CONSTANT } from "utils/constant";
 
 export const createCheckoutSessionHandler = async (
   req: Request<
@@ -36,7 +37,7 @@ export const createCheckoutSessionHandler = async (
     if (!user) {
       return handleError(
         res,
-        "USER_NOT_FOUND",
+        CONSTANT.USER.USER_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -62,7 +63,7 @@ export const createCheckoutSessionHandler = async (
     if (!plan) {
       return handleError(
         res,
-        "PLAN_NOT_FOUND",
+        CONSTANT.PLAN.PLAN_NOT_FOUND,
         req.body,
         {},
         _statuscode.NOT_FOUND,
@@ -111,7 +112,7 @@ export const createCheckoutSessionHandler = async (
     // ✅ Return Session URL
     return handleSuccess(
       res,
-      "CHECKOUT_SESSION_CREATED",
+      CONSTANT.STRIPE.CHECKOUT_SESSION_CREATED,
       { url: session.url },
       {},
       _statuscode.OK,
@@ -244,7 +245,7 @@ export const stripeWebhook = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "CHECKOUT_SESSION_CREATED",
+      CONSTANT.STRIPE.CHECKOUT_SESSION_CREATED,
       {},
       {},
       _statuscode.OK,

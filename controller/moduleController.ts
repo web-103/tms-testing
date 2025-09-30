@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { col, fn, Op, Sequelize, where } from "sequelize";
 import models from "../models/index";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { CONSTANT, PROJECT, _statuscode, USERTYPES } from "../utils/constant";
+import { CONSTANT, PROJECT, _statuscode, USERTYPES, USER } from "../utils/constant";
 import { getPagination, getPaginationData } from "../utils/pagination";
 import { ErrorResponse, PaginationParams } from "../types/projects";
 import {
@@ -235,7 +235,7 @@ export const listModule = async (
 
     handleSuccess(
       res,
-      "Module Fetched successfully",
+      CONSTANT.MODULE.MODULE_FETCH_SUCCESS,
       getPaginationData({ ...modules }, +page, limit),
       {},
       _statuscode.SUCCESS,
@@ -271,7 +271,7 @@ export const listModuleDropdown = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+        USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,

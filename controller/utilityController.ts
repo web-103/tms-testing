@@ -3,7 +3,7 @@ import { handleError, handleSuccess } from "../utils/responseHandler";
 import { _statuscode } from "../utils/helper";
 import models from "../models";
 import { Sequelize, Op } from "sequelize";
-import { USERTYPES } from "../utils/constant";
+import { CONSTANT, USERTYPES } from "../utils/constant";
 import { GetAllAuditTrailsRequestQuery, GetAllAuditTrailsResponse } from "interfaces/utility";
 import { ErrorResponse } from "types/auth";
 
@@ -13,7 +13,7 @@ export const getAllAuditTrails = async (req: Request<{}, {}, {}, GetAllAuditTrai
     if (req.user.userType !== USERTYPES.SUPER_ADMIN) {
       return handleError(
         res,
-        "Not found",
+        CONSTANT.AUDIT.AUDIT_NOT_FOUND,
         {},
         {},
         _statuscode.BAD_REQUEST,
@@ -125,7 +125,7 @@ export const getAllAuditTrails = async (req: Request<{}, {}, {}, GetAllAuditTrai
 
     return handleSuccess(
       res,
-      "Audit trails fetched successfully",
+      CONSTANT.AUDIT.AUDIT_FETCH_SUCCESS,
       formattedAuditTrails,
       {},
       _statuscode.SUCCESS,
@@ -136,7 +136,7 @@ export const getAllAuditTrails = async (req: Request<{}, {}, {}, GetAllAuditTrai
 
     return handleError(
       res,
-      "Failed to fetch audit trails",
+      CONSTANT.AUDIT.AUDIT_FETCH_FAIL,
       {},
       {},
       _statuscode.SERVER_ERROR,
@@ -165,7 +165,7 @@ export const postJiraWebhook = async (req: Request, res: Response) => {
     }
     return handleSuccess(
       res,
-      "Jira Webhook fetched successfully",
+      CONSTANT.JIRA.JIRA_WEBHOOK_FETCH_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -176,7 +176,7 @@ export const postJiraWebhook = async (req: Request, res: Response) => {
 
     return handleError(
       res,
-      "Failed to fetch Jira Webhook",
+      CONSTANT.JIRA.JIRA_WEBHOOK_FETCH_FAIL,
       {},
       {},
       _statuscode.SERVER_ERROR,

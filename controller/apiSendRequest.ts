@@ -202,7 +202,7 @@ async function validateCollection(collectionId: number) {
 function handleCollectionError(res: Response, body: any) {
   return handleError(
     res,
-    "Collection not found",
+    CONSTANT.COLLECTION.COLLECTION_NOT_FOUND,
     body,
     {},
     _statuscode.BAD_REQUEST,
@@ -355,7 +355,7 @@ export const updateIsSaveRequest = async (
   if (!checkRequest) {
     return handleError(
       res,
-      "Api send request not found",
+      CONSTANT.API.API_SEND_REQUEST_NOT_COUND,
       req.body,
       {},
       _statuscode.BAD_REQUEST,
@@ -399,7 +399,7 @@ export const updateIsSaveRequest = async (
   if (affectedRows === 0) {
     return handleError(
       res,
-      "Api send request not found or not updated",
+      CONSTANT.API.API_SEND_REQUEST_NOT_FOUND_OR_UPDATE,
       req.body,
       {},
       _statuscode.NOT_FOUND,
@@ -409,7 +409,7 @@ export const updateIsSaveRequest = async (
   if (isSave === false && Object.keys(req.body).length === 1) {
     return handleSuccess(
       res,
-      "API deleted successfully",
+      CONSTANT.API.API_DELETE_SUCCESS,
       checkRequest,
       {},
       _statuscode.SUCCESS,
@@ -418,7 +418,7 @@ export const updateIsSaveRequest = async (
   }
   return handleSuccess(
     res,
-    "API request saved successfully",
+    CONSTANT.API.API_REQUEST_SAVE_SUCCESS,
     updatedCollection,
     {},
     _statuscode.SUCCESS,

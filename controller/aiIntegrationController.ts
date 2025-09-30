@@ -112,7 +112,7 @@ export const generateTestCase = async (
 
     return handleSuccess(
       res,
-      "Generate test case successfully",
+      CONSTANT.TEST_CASE.TEST_CASE_GENERATE_SUCCESS,
       response.data,
       {},
       _statuscode.SUCCESS,

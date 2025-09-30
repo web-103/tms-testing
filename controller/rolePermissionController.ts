@@ -351,7 +351,7 @@ export const getRolePermissionByRoleId = async (
 
     handleSuccess(
       res,
-      "Permissions by role id success",
+      CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_BY_ID_SUCCESS,
       { response, roles },
       {},
       _statuscode.SUCCESS,
@@ -375,7 +375,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
     if (req.user.userType == USERTYPES.SUPER_ADMIN) {
       return handleSuccess(
         res,
-        "Permissions by role id success",
+        CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_BY_ID_SUCCESS,
         {},
         {},
         _statuscode.SUCCESS,
@@ -393,7 +393,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
     if (!rolePermissions) {
       return handleError(
         res,
-        "No role permissions found",
+        CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_NOT_FOUND,
         {},
         {},
         404,
@@ -452,7 +452,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
       if (getClientUser.userType === USERTYPES.SUPER_ADMIN) {
         return handleSuccess(
           res,
-          "Permissions by role id success",
+          CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_BY_ID_SUCCESS,
           { permissions, role, accessModules },
           {},
           _statuscode.SUCCESS,
@@ -536,7 +536,7 @@ export const getRolePermission = async (req: Request, res: Response) => {
 
     handleSuccess(
       res,
-      "Permissions by role id success",
+      CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_FETCH_BY_ID_SUCCESS,
       { permissions, role, accessModules },
       {},
       _statuscode.SUCCESS,

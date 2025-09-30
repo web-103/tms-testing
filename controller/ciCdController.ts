@@ -196,7 +196,7 @@ export const githubTokenStore = async (req: Request, res: Response) => {
     if (!user?.githubToken) {
       return handleError(
         res,
-        "Invalid or expired GitHub token",
+        CONSTANT.CI_CD.CI_CD_GITHUB_EXPIRED_OR_INVALID_TOKEN,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -244,7 +244,7 @@ export const githubRepoList = async (req: Request, res: Response) => {
     if (!user?.githubToken) {
       return handleError(
         res,
-        "GitHub token not found",
+        CONSTANT.CI_CD.CI_CD_GITHUB_TOKEN_NOT_FOUND,
         req.body,
         {},
         _statuscode.UNAUTHORIZED,
@@ -259,7 +259,7 @@ export const githubRepoList = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "Repository list fetched successfully",
+      CONSTANT.CI_CD.CI_CD_REPOSITORY_LIST_FETCH_SUCCESS,
       response.data,
       {},
       _statuscode.SUCCESS,
@@ -270,7 +270,7 @@ export const githubRepoList = async (req: Request, res: Response) => {
 
     return handleError(
       res,
-      "Failed to fetch repositories",
+      CONSTANT.CI_CD.CI_CD_REPOSITORY_LIST_FETCH_FAIL,
       req.body,
       {},
       _statuscode.SERVER_ERROR,
@@ -288,7 +288,7 @@ export const azureRepoList = async (req: Request, res: Response) => {
     if (!user?.azureToken) {
       return handleError(
         res,
-        "Azure token not found",
+        CONSTANT.CI_CD.CI_CD_AZURE_TOKEN_NOT_FOUND,
         req.body,
         {},
         _statuscode.UNAUTHORIZED,
@@ -306,7 +306,7 @@ export const azureRepoList = async (req: Request, res: Response) => {
 
       return handleSuccess(
         res,
-        "Azure DevOps repositories fetched successfully",
+        CONSTANT.CI_CD.CI_CD_AZURE_DEVOPS_REPOSITORY_FETCH_SUCCESS,
         response.data.value,
         {},
         _statuscode.SUCCESS,
@@ -316,7 +316,7 @@ export const azureRepoList = async (req: Request, res: Response) => {
       console.error("Azure repo list API error:", error.response?.data || error.message);
       return handleError(
         res,
-        "Failed to fetch Azure DevOps repositories",
+        CONSTANT.CI_CD.CI_CD_AZURE_DEVOPS_REPOSITORY_FETCH_FAIL,
         req.body,
         { details: error.response?.data || error.message },
         error.response?.status || _statuscode.SERVER_ERROR,
@@ -327,7 +327,7 @@ export const azureRepoList = async (req: Request, res: Response) => {
     console.error("Azure repo list error:", error);
     return handleError(
       res,
-      "Failed to fetch repositories",
+      CONSTANT.CI_CD.CI_CD_AZURE_DEVOPS_REPOSITORY_FETCH_FAIL,
       req.body,
       { error: error.message },
       _statuscode.SERVER_ERROR,
@@ -345,7 +345,7 @@ export const githubBranchList = async (req: Request, res: Response) => {
     if (!user?.githubToken) {
       return handleError(
         res,
-        "GitHub token not found",
+        CONSTANT.CI_CD.CI_CD_GITHUB_TOKEN_NOT_FOUND,
         req.body,
         {},
         _statuscode.UNAUTHORIZED,
@@ -364,7 +364,7 @@ export const githubBranchList = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "Branch list fetched successfully",
+      CONSTANT.CI_CD.CI_CD_GITHUB_BRANCH_LIST_FETCH_SUCCESS,
       response.data,
       {},
       _statuscode.SUCCESS,
@@ -375,7 +375,7 @@ export const githubBranchList = async (req: Request, res: Response) => {
 
     return handleError(
       res,
-      "Failed to fetch branches",
+      CONSTANT.CI_CD.CI_CD_GITHUB_BRANCH_LIST_FETCH_FAIL,
       req.body,
       {},
       _statuscode.SERVER_ERROR,
@@ -393,7 +393,7 @@ export const azureBranchList = async (req: Request, res: Response) => {
     if (!user?.azureToken) {
       return handleError(
         res,
-        "Azure token not found",
+        CONSTANT.CI_CD.CI_CD_AZURE_TOKEN_NOT_FOUND,
         req.body,
         {},
         _statuscode.UNAUTHORIZED,
@@ -407,7 +407,7 @@ export const azureBranchList = async (req: Request, res: Response) => {
     if (!azureProjectId || !azureRepoId) {
       return handleError(
         res,
-        "Azure project ID and repository ID are required",
+        CONSTANT.CI_CD.CI_CD_AZURE_PROJECT_ID_AND_REPOSITORY_ID_REQUIRED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -426,7 +426,7 @@ export const azureBranchList = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "Azure branch list fetched successfully",
+      CONSTANT.CI_CD.CI_CD_AZURE_BRANCH_LIST_FETCH_SUCCESS,
       response.data.value,
       {},
       _statuscode.SUCCESS,
@@ -437,7 +437,7 @@ export const azureBranchList = async (req: Request, res: Response) => {
 
     return handleError(
       res,
-      "Failed to fetch Azure branches",
+      CONSTANT.CI_CD.CI_CD_AZURE_BRANCH_LIST_FETCH_FAIL,
       req.body,
       { details: error.response?.data || error.message },
       error.response?.status || _statuscode.SERVER_ERROR,
@@ -456,7 +456,7 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
     if (!user?.githubToken) {
       return handleError(
         res,
-        "GitHub token not found",
+        CONSTANT.CI_CD.CI_CD_GITHUB_TOKEN_NOT_FOUND,
         req.body,
         {},
         _statuscode.UNAUTHORIZED,
@@ -503,7 +503,7 @@ export const githubCreateBranch = async (req: Request, res: Response) => {
 
     return handleError(
       res,
-      "Failed to create branch",
+      CONSTANT.CI_CD.CI_CD_GITHUB_CREATE_BRANCH_FAIL,
       req.body,
       {},
       _statuscode.SERVER_ERROR,
@@ -522,7 +522,7 @@ export const azureCreateBranch = async (req: Request, res: Response) => {
     if (!user?.azureToken) {
       return handleError(
         res,
-        "Azure token not found",
+        CONSTANT.CI_CD.CI_CD_AZURE_TOKEN_NOT_FOUND,
         req.body,
         {},
         _statuscode.UNAUTHORIZED,
@@ -536,7 +536,7 @@ export const azureCreateBranch = async (req: Request, res: Response) => {
     if (!azureProjectId || !repo) {
       return handleError(
         res,
-        "Azure projectId and repo are required",
+        CONSTANT.CI_CD.CI_CD_AZURE_PROJECT_ID_AND_REPOSITORY_ID_REQUIRED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -547,7 +547,7 @@ export const azureCreateBranch = async (req: Request, res: Response) => {
     if (!newBranch || !baseBranch) {
       return handleError(
         res,
-        "newBranch and baseBranch are required",
+        CONSTANT.CI_CD.CI_CD_AZURE_NEW_BRANCH_AND_BASE_BRANCH_REQUIRED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -621,7 +621,7 @@ export const azureCreateBranch = async (req: Request, res: Response) => {
 
     return handleError(
       res,
-      "Failed to create Azure branch",
+      CONSTANT.CI_CD.CI_CD_AZURE_BRANCH_CREATE_FAIL,
       req.body,
       { details: error.response?.data || error.message },
       error.response?.status || _statuscode.SERVER_ERROR,
@@ -638,7 +638,7 @@ export const githubCheckToken = async (req: Request, res: Response) => {
     if (!user?.githubToken) {
       return handleError(
         res,
-        "Invalid or expired GitHub token",
+        CONSTANT.CI_CD.CI_CD_GITHUB_EXPIRED_OR_INVALID_TOKEN,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -660,7 +660,7 @@ export const githubCheckToken = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "GitHub token is valid",
+      CONSTANT.CI_CD.CI_CD_GITHUB_TOKEN_VALID,
       { user: response.data },
       {},
       _statuscode.SUCCESS,
@@ -669,7 +669,7 @@ export const githubCheckToken = async (req: Request, res: Response) => {
   } catch (error: any) {
     return handleError(
       res,
-      "Invalid or expired GitHub token",
+      CONSTANT.CI_CD.CI_CD_GITHUB_EXPIRED_OR_INVALID_TOKEN,
       req.body,
       { details: error.response?.data || error.message },
       _statuscode.SERVER_ERROR,
@@ -687,7 +687,7 @@ export const azureCheckToken = async (req: Request, res: Response) => {
     if (!user?.azureToken) {
       return handleError(
         res,
-        "Invalid or expired Azure token",
+        CONSTANT.CI_CD.CI_CD_AZURE_TOKEN_INAVALID_OR_EXPIRED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -700,7 +700,7 @@ export const azureCheckToken = async (req: Request, res: Response) => {
     if (!accessToken) {
       return handleError(
         res,
-        "Azure token is required",
+        CONSTANT.CI_CD.CI_CD_AZURE_TOKEN_REQUIRED,
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -719,7 +719,7 @@ export const azureCheckToken = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "Azure token is valid",
+      CONSTANT.CI_CD.CI_CD_AZURE_TOKEN_VALID,
       { user: response.data },
       {},
       _statuscode.SUCCESS,
@@ -729,7 +729,7 @@ export const azureCheckToken = async (req: Request, res: Response) => {
     console.error("Azure token check error:", error.response?.data || error.message);
     return handleError(
       res,
-      "Invalid or expired Azure token",
+      CONSTANT.CI_CD.CI_CD_AZURE_TOKEN_INAVALID_OR_EXPIRED,
       req.body,
       { details: error.response?.data || error.message },
       _statuscode.SERVER_ERROR,
@@ -1024,7 +1024,7 @@ export async function commitAndPush(req: Request, res: Response) {
 
     return handleSuccess(
       res,
-      "Repository list fetched successfully",
+      CONSTANT.CI_CD.CI_CD_REPOSITORY_LIST_FETCH_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -1056,7 +1056,7 @@ export const disconnectCollection = async (req: Request, res: Response) => {
 
     return handleSuccess(
       res,
-      "Collection disconnected successfully",
+      CONSTANT.CI_CD.CI_CD_COLLECTION_DISCONNECT_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,
@@ -1142,7 +1142,7 @@ export async function triggerWorkflow(req: Request, res: Response) {
 
     return handleSuccess(
       res,
-      "Repository list fetched successfully",
+      CONSTANT.CI_CD.CI_CD_REPOSITORY_LIST_FETCH_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,

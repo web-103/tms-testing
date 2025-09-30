@@ -9,7 +9,7 @@ import {
   SortOrder,
 } from "../utils/helper";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT } from "../utils/constant";
+import { CONSTANT, USER } from "../utils/constant";
 import { ErrorResponse } from "types/auth";
 import {
   CreateWikiPageRequest,
@@ -73,7 +73,7 @@ export const listAllWikiPages = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+        USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,

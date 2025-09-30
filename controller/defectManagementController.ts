@@ -17,6 +17,7 @@ import {
   NOTIFICATION_TYPE,
   PROJECT,
   SOCKET_NAMESPACE,
+  USER,
   USERTYPES,
 } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
@@ -614,7 +615,7 @@ export const getDashboardDetails = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+        USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,
@@ -1355,7 +1356,7 @@ export const generateDefectReport = async (
 
     return handleSuccess(
       res,
-      "Defect Summary Report generated",
+      CONSTANT.DEFECT.DEFECT_SUMMARY_REPORT_SUCCESS,
       report,
       {},
       200,

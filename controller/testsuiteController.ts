@@ -276,7 +276,7 @@ export const listTestSuite = async (
 
     handleSuccess(
       res,
-      "Testsuites Fetched successfully",
+      CONSTANT.TEST_SUITS.TEST_SUITS_FETCH_SUCCESS,
       getPaginationData({ ...modules }, +page, limit),
       {},
       _statuscode.SUCCESS,
@@ -359,7 +359,7 @@ export const listTestSuiteDropdown = async (req: Request, res: Response) => {
 
     handleSuccess(
       res,
-      "Testsuites fetched successfully",
+      CONSTANT.TEST_SUITS.TEST_SUITS_FETCH_SUCCESS,
       testSuites,
       {},
       _statuscode.SUCCESS,

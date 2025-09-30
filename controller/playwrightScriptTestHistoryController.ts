@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
-import { AUTH, CONSTANT, PROJECT } from "../utils/constant";
+import { AUTH, CONSTANT, PROJECT, USER } from "../utils/constant";
 import {
   _statuscode,
   createSearchCondition,
@@ -201,7 +201,7 @@ export const getAllPlaywrightScriptTestHistories = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+        USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,
@@ -345,7 +345,7 @@ export const getPlaywrightScriptTestHistoryById = async (
     if (!history) {
       return handleError(
         res,
-        "History not found",
+        CONSTANT.PLAYWRIGHT.PLAYWRIGHT_HISTORY_NOT_FOUND,
         {},
         {},
         _statuscode.NOT_FOUND,
@@ -369,7 +369,7 @@ export const getPlaywrightScriptTestHistoryById = async (
 
     return handleSuccess(
       res,
-      "PLAYWRIGHT_HISTORY_FOUND",
+      CONSTANT.PLAYWRIGHT.PLAYWRIGHT_HISTORY_FOUND,
       {
         ...history.toJSON(),
         scripts,
@@ -419,7 +419,7 @@ export const deletePlaywrightScriptTestHistory = async (
 
     return handleSuccess(
       res,
-      "UI execution history has been deleted successfully.",
+      CONSTANT.PLAYWRIGHT.PLAYWRIGHT_UI_EXECUTION_HISTORY_DELETE_SUCCESS,
       {},
       {},
       _statuscode.SUCCESS,

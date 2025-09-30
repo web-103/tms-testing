@@ -264,7 +264,7 @@ export const login = async (
     if (!rolePermissions) {
       return handleError(
         res,
-        "No role permissions found",
+        CONSTANT.ROLE_PERMISSION.ROLE_PERMISSION_NOT_FOUND,
         {},
         {},
         404,

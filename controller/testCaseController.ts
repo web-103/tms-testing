@@ -13,7 +13,7 @@ import models from "../models/index";
 import { TestCaseRequest, UpdateTestCaseRequest } from "../types/testcase";
 import { PaginationParams } from "../types/plan";
 import { getPagination, getPaginationData } from "../utils/pagination";
-import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
+import { CONSTANT, PROJECT, USER, USERTYPES } from "../utils/constant";
 import { Multer } from "multer";
 import { col, fn, Op, where } from "sequelize";
 import { UploadedFile } from "express-fileupload";
@@ -552,7 +552,7 @@ export const viewTestCase = async (
     if (!isAccess) {
       return handleError(
         res,
-        "User does not have access to this project",
+        USER.USER_NOT_HAVE_ACCESS_PROJECT,
         req.body,
         {},
         _statuscode.FORBIDDEN,
@@ -785,7 +785,7 @@ export const deleteTestCaseAttachment = async (
     if (!image) {
       return handleError(
         res,
-        "Attachment not found.",
+        CONSTANT.TEST_CASE.TEST_CASE_ATTACHMENT_NOT_FOUND,
         {},
         {},
         _statuscode.NOT_FOUND,
@@ -807,7 +807,7 @@ export const deleteTestCaseAttachment = async (
 
       return handleSuccess(
         res,
-        "Attachment deleted successfully.",
+        CONSTANT.TEST_CASE.TEST_CASE_ATTACHMENT_DELETE_SUCCESS,
         {},
         {},
         _statuscode.SUCCESS,
@@ -817,7 +817,7 @@ export const deleteTestCaseAttachment = async (
       console.error("S3 deletion failed:", s3Error);
       return handleError(
         res,
-        "Failed to delete attachment from storage. Please try again.",
+        CONSTANT.TEST_CASE.TEST_CASE_ATTACHMENT_DELETE_FAIL,
         {},
         {},
         _statuscode.SERVER_ERROR,

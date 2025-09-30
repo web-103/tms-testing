@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { handleError, handleSuccess } from "../utils/responseHandler";
 
 import models from "../models/index";
-import { PROJECT, USERTYPES } from "../utils/constant";
+import { CONSTANT, PROJECT, USERTYPES } from "../utils/constant";
 import { ErrorResponse } from "../types/auth";
 import {
   _getError,
@@ -277,7 +277,7 @@ export const listProjects = async (
 
     handleSuccess(
       res,
-      "Project Fetched successfully",
+      PROJECT.PROJECT_FETCH_SUCCESS,
       getPaginationData({ ...projects }, +page, limit),
       {},
       _statuscode.SUCCESS,
