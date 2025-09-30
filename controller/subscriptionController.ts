@@ -10,7 +10,7 @@ import stripe, {
   createPrice,
   webhookSignatureVerification,
 } from "../utils/stripe";
-import { CONSTANT } from "utils/constant";
+import { CONSTANT } from "../utils/constant";
 
 export const createCheckoutSessionHandler = async (
   req: Request<

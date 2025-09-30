@@ -192,7 +192,6 @@ class ImportQueue {
     const requiredFields = [
       "title",
       "teststep",
-      "comment",
       "priority",
       "expected_outcome",
     ];
@@ -234,9 +233,6 @@ class ImportQueue {
         where: whereCondition,
       });
 
-      if (!tag) {
-        throw new Error(`Tag "${record.tag}" not found`);
-      }
     }
 
     // Check if test case with same title already exists in this test suite
