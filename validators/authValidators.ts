@@ -8,20 +8,22 @@ export const globalValidationSchema = {
     "any.required": "Email is required",
   }),
 
-  firstName: Joi.string().min(2).max(50).required().messages({
+  firstName: Joi.string().alphanum().min(2).max(50).required().messages({
     "string.base": "First name should be a type of text",
     "string.empty": "First name is required",
     "any.required": "First name is required",
     "string.min": "First name should be at least 2 characters",
     "string.max": "First name should be less than 50 characters",
+    "string.alphanum":"First name cannot contain special characters"
   }),
 
-  lastName: Joi.string().min(2).max(50).optional().allow("").messages({
+  lastName: Joi.string().alphanum().min(2).max(50).optional().allow("").messages({
     "string.base": "Last name should be a type of text",
     "string.empty": "Last name is required",
     "any.required": "Last name is required",
     "string.min": "Last name should be at least 2 characters",
     "string.max": "Last name should be less than 50 characters",
+    "string.alphanum":"Last name cannot contain special characters"
   }),
 
   password: Joi.string()
