@@ -227,6 +227,17 @@ export const login = async (
     }
     const token = _generateToken(user);
 
+    if (!user.isVerified) {
+      return handleError(
+        res,
+        CONSTANT.AUTH.USER_NOT_VERIFIED,
+        req.body,
+        {},
+        _statuscode.BAD_REQUEST,
+        "Login"
+      );
+    }
+    
     if (
       user.userType === USERTYPES.SUPER_ADMIN ||
       user.userType === USERTYPES.CLIENT_ADMIN
@@ -285,17 +296,6 @@ export const login = async (
       where: { id: user.roleId },
       attributes: ["id", "name", "slug"],
     });
-
-    if (!user.isVerified) {
-      return handleError(
-        res,
-        CONSTANT.AUTH.USER_NOT_VERIFIED,
-        req.body,
-        {},
-        _statuscode.BAD_REQUEST,
-        "Login"
-      );
-    }
 
     const response = {
       token,

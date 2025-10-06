@@ -413,7 +413,8 @@ async function handleEmailChangeIfNeeded(
   ioRoot,
   req: any
 ) {
-  const { oldEmail, email: newEmail } = payload;
+  const {  email: newEmail } = payload;
+  const oldEmail = user.email ;
   if (!oldEmail || !newEmail || oldEmail === newEmail) return;
 
   // 1. notify old address
