@@ -56,6 +56,11 @@ export default function (sequelize: Sequelize): typeof ProjectModel {
         allowNull: true,
         field: "assign_user",
       },
+      language: {
+        type: DataTypes.STRING(10),
+        allowNull: true,
+        field: "language",
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

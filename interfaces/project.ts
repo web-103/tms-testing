@@ -9,7 +9,8 @@ export interface IProject extends BaseModelAttributes {
   tags?: string[];
   createdBy: string;
   isArchive?: boolean;
-  assignUser?: string[]
+  assignUser?: string[];
+  language?: string;
   organizationId: string;
 }
 
