@@ -180,7 +180,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     if (exists) {
       return handleError(
         res,
-        "An Execute Test with this title already exists.",
+        "An automated test with this title already exists.",
         req.body,
         {},
         _statuscode.BAD_REQUEST,
