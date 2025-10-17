@@ -192,7 +192,6 @@ class ImportQueue {
     const requiredFields = [
       "title",
       "teststep",
-      "comment",
       "priority",
       "expected_outcome",
     ];
@@ -233,10 +232,6 @@ class ImportQueue {
       tag = await models.Tags.findOne({
         where: whereCondition,
       });
-
-      if (!tag) {
-        throw new Error(`Tag "${record.tag}" not found`);
-      }
     }
 
     // Check if test case with same title already exists in this test suite
@@ -250,7 +245,7 @@ class ImportQueue {
 
     if (existingTestCase) {
       throw new Error(
-        `Test case with title "${record.title}" already exists in this test suite`
+        `Test case with this title already exists in this module.`
       );
     }
 
