@@ -1,3 +1,4 @@
+import { language } from "googleapis/build/src/apis/language";
 import Joi from "joi";
 
 export const globalValidationSchema = {
@@ -33,6 +34,9 @@ export const globalValidationSchema = {
   isArchive: Joi.boolean().optional().messages({
     "boolean.base": "isArchive must be a boolean",
   }),
+  language: Joi.string().optional().messages({
+    "string.base": "language must be a string",
+  }),
 };
 
 // Create Project schema
@@ -41,6 +45,7 @@ const createProjectSchema = Joi.object({
   description: globalValidationSchema.description,
   startDate: globalValidationSchema.startDate,
   endDate: globalValidationSchema.endDate,
+  language: globalValidationSchema.language,
   isArchive: globalValidationSchema.isArchive,
   assignUser: Joi.array().items(Joi.number()).optional(),
 });
@@ -49,6 +54,7 @@ const createProjectSchema = Joi.object({
 const updateProjectSchema = Joi.object({
   name: globalValidationSchema.name.optional(),
   description: globalValidationSchema.description.optional(),
+  language: globalValidationSchema.language,
   startDate: globalValidationSchema.startDate,
   endDate: globalValidationSchema.endDate,
   tags: globalValidationSchema.tags.optional(),
