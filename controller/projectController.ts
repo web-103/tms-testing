@@ -341,6 +341,7 @@ export const viewProject = async (
         "endDate",
         "organizationId",
         "assignUser",
+        "language",
       ],
       include: [
         {

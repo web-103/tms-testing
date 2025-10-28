@@ -17,6 +17,7 @@ export interface CreateProjectRequest {
   tags?: string[];
   assignUser?: string[];
   isArchive?: boolean;
+  language?: string;
 }
 export interface UpdateProjectRequest {
   // name: string;
