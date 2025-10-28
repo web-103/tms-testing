@@ -172,6 +172,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       where: {
         projectId,
         title: body.test_name,
+        deletedAt: null,
       },
       attributes: ["id"],
     });
@@ -179,7 +180,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     if (exists) {
       return handleError(
         res,
-        "An Execute Test with this title already exists.",
+        "An automated test with this title already exists.",
         req.body,
         {},
         _statuscode.BAD_REQUEST,
@@ -426,7 +427,7 @@ export const getPlaywrightCreationHistory = async (
 
     const sortOrderString: SortOrder | null =
       typeof sortorder === "string" &&
-      (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
+        (sortorder === SortOrder.ASC || sortorder === SortOrder.DESC)
         ? (sortorder as SortOrder)
         : null;
 
@@ -974,8 +975,8 @@ export const getActiveJob = async (req: Request, res: Response) => {
     status: job.finishedOn
       ? "completed"
       : job.processedOn
-      ? "active"
-      : "waiting",
+        ? "active"
+        : "waiting",
   }));
 
   // API response is immediate (job is queued)
