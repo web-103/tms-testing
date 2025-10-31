@@ -1220,19 +1220,33 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     // Construct the dotnet test command
     const testCommand = "dotnet test --filter " + testFilters;
     console.log("▶️ Running:", testCommand);
-
-    // Execute the command
     try {
+      const testPath =
+        process.platform === "win32"
+          ? `${testFolder}\\PlaywrightTests`
+          : `${testFolder}/PlaywrightTests`;
+
+      // ✅ Safe fallback PATH (in case process.env.PATH is missing)
       const safePath = process.env.PATH || "/usr/local/bin:/usr/bin:/bin";
+
+      // ✅ Execute dotnet test with explicit shell & proper PATH
       const result = await execAsync(testCommand, {
-        cwd: `${testFolder}/PlaywrightTests`,
-        shell: "/bin/bash",
+        cwd: testPath,
+        shell: process.platform === "win32" ? undefined : "/bin/bash", // only for Ubuntu
         env: {
           ...process.env,
-          PATH: `${safePath}:/snap/bin`, // ensures dotnet, bash, etc. are found
+          PATH: `${safePath}:/snap/bin`, // ensures dotnet is visible
         },
       });
 
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", result)
+    } catch (error) {
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
+
+    }
+    // Execute the command
+    try {
+      const result = await execAsync(testCommand, { cwd: `${testFolder}\\PlaywrightTests` });
       stdout = result.stdout;
     } catch (error: any) {
       console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
