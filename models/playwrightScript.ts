@@ -38,7 +38,7 @@ export default function (sequelize: Sequelize): typeof PlaywrightScriptModel {
         field: "is_deleted",
       },
       language: {
-        type: DataTypes.ENUM("JavaScript", "Python"),
+        type: DataTypes.ENUM("JavaScript", "Python", "C#"),
         allowNull: true,
         field: "language",
         defaultValue: "Javascript",
