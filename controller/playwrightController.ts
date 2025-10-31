@@ -341,7 +341,7 @@ namespace PlaywrightTests
       const subFolder = path.resolve(folder, `PlaywrightTests`);
       if (fs.existsSync(subFolder)) {
         try {
-          await execAsync("powershell -ExecutionPolicy Bypass -File .\\bin\\Debug\\net8.0\\playwright.ps1 install", { cwd: `${folder}/PlaywrightTests` });
+          await execAsync("powershell -ExecutionPolicy Bypass -File .\\bin\\Debug\\net6.0\\playwright.ps1 install", { cwd: `${folder}/PlaywrightTests` });
           console.log("playwright.ps1 executed successfully.");
         } catch (error) {
           console.error("Error executing playwright.ps1:", error);
@@ -1206,7 +1206,7 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
   } = data;
   let stdout = "";
   let s3Path = "";
-  const reportDir = path.join(testFolder, "PlaywrightTests/bin/Debug/net8.0/Reports");
+  const reportDir = path.join(testFolder, "PlaywrightTests/bin/Debug/net6.0/Reports");
   const zipPath = path.join(testFolder, "PlaywrightTests", "report.zip");
   const summaryPath = path.join(reportDir, "summary.json");
 
