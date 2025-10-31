@@ -1223,7 +1223,16 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
 
     // Execute the command
     try {
-      const result = await execAsync(testCommand, { cwd: `${testFolder}\\PlaywrightTests` });
+      const safePath = process.env.PATH || "/usr/local/bin:/usr/bin:/bin";
+      const result = await execAsync(testCommand, {
+        cwd: `${testFolder}/PlaywrightTests`,
+        shell: "/bin/bash",
+        env: {
+          ...process.env,
+          PATH: `${safePath}:/snap/bin`, // ensures dotnet, bash, etc. are found
+        },
+      });
+
       stdout = result.stdout;
     } catch (error: any) {
       console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
