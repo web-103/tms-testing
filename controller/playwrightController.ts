@@ -203,57 +203,175 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       );
       if (exceeded) return;
     }
+    let specFileName = '';
+    let specFilePath = '';
 
-    const folder = path.resolve(
+    let folder = path.resolve(
       __dirname,
       `../../playwright/${body.projectId}`
     );
+    if (body.language === 'JavaScript') {
+      console.log("Resolved folder:", folder);
+      if (!fs.existsSync(folder)) {
+        fs.mkdirSync(folder, { recursive: true });
+      }
+      const subFolder = path.resolve(folder, `tests`);
+      if (!fs.existsSync(subFolder)) {
+        fs.mkdirSync(subFolder, { recursive: true });
+      }
 
-    console.log("Resolved folder:", folder);
-    if (!fs.existsSync(folder)) {
-      fs.mkdirSync(folder, { recursive: true });
+      const attachmentFolder = path.resolve(subFolder, "attachment");
+      if (!fs.existsSync(attachmentFolder)) {
+        fs.mkdirSync(attachmentFolder, { recursive: true });
+      }
+
+      // Create playwright.config.ts file
+      const sourceConfig = path.resolve(
+        __dirname,
+        `../../playwright/playwright.config.ts`
+      );
+      const targetConfig = path.resolve(folder, `playwright.config.ts`);
+
+      fs.copyFileSync(sourceConfig, targetConfig);
+
+      const sourceConfigSummery = path.resolve(
+        __dirname,
+        `../../playwright/summary-reporter.js`
+      );
+      const targetConfigSummery = path.resolve(folder, `summary-reporter.js`);
+
+      fs.copyFileSync(sourceConfigSummery, targetConfigSummery);
+
+      const randomString = Math.random().toString(36).substring(2, 8);
+      specFileName = `${randomString}.spec.ts`;
+      specFilePath = path.resolve(subFolder, specFileName);
+
+      let specContent = body.content;
+
+      if (specContent.startsWith('"') && specContent.endsWith('"')) {
+        specContent = specContent.slice(1, -1);
+      }
+
+      specContent = specContent.replace(/\\"/g, '"').replace(/\\n/g, "\n");
+
+      fs.writeFileSync(specFilePath, specContent.trim());
+    } else if (body.language === 'C#') {
+      const folder = path.resolve(
+        __dirname,
+        `../../playwright-csharp/${body.projectId}`
+      );
+      console.log("🚀 ~ addPlaywrightData ~ folder:", folder)
+
+      try {
+        if (!fs.existsSync(folder)) {
+          console.log("Creating folder:", folder);
+          fs.mkdirSync(folder, { recursive: true });
+          // console.log("Folder created successfully.");
+
+          console.log("Running: dotnet new nunit");
+          await execAsync("dotnet new nunit -n PlaywrightTests", { cwd: folder });
+          console.log("Completed: dotnet new nunit");
+
+          const packages = [
+            "ExtentReports --version 5.0.4",
+            "Microsoft.NET.Test.Sdk --version 17.8.0",
+            "Microsoft.Playwright --version 1.55.0",
+            "Microsoft.Playwright.NUnit --version 1.55.0",
+            "NUnit --version 3.14.0",
+            "NUnit3TestAdapter --version 4.5.0"
+          ];
+
+          for (const pkg of packages) {
+            console.log(`📦 Installing: ${pkg}`);
+            await execAsync(`dotnet add package ${pkg}`, { cwd: `${folder}/PlaywrightTests` });
+          }
+          console.log("✅ All packages installed successfully.");
+
+
+
+          // ✅ Build the project
+          console.log("🏗 Building the project...");
+          await execAsync("dotnet build", { cwd: `${folder}/PlaywrightTests` });
+          console.log("✅ Build completed.");
+
+          // ✅ Install Playwright browsers
+          console.log("🌐 Installing Playwright browsers...");
+          await execAsync("npx playwright install", { cwd: `${folder}/PlaywrightTests` });
+          console.log("✅ Playwright installation completed.");
+          console.log("🧾 Creating ExtentManager.cs...");
+          const extentManagerPath = path.join(folder, "PlaywrightTests", "ExtentManager.cs");
+
+          const extentManagerContent = `using AventStack.ExtentReports;
+using AventStack.ExtentReports.Reporter;
+using System.IO;
+
+namespace PlaywrightTests
+{
+    public class ExtentManager
+    {
+        private static ExtentReports _extent;
+
+        public static ExtentReports GetExtent()
+        {
+            if (_extent == null)
+            {
+                var reportDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports");
+                Directory.CreateDirectory(reportDir);
+
+                var htmlReporter = new ExtentSparkReporter(Path.Combine(reportDir, "ExtentReport.html"));
+                htmlReporter.Config.Theme = AventStack.ExtentReports.Reporter.Config.Theme.Dark;
+
+                _extent = new ExtentReports();
+                _extent.AttachReporter(htmlReporter);
+            }
+
+            return _extent;
+        }
     }
-    const subFolder = path.resolve(folder, `tests`);
-    if (!fs.existsSync(subFolder)) {
-      fs.mkdirSync(subFolder, { recursive: true });
+}
+`;
+
+          fs.writeFileSync(extentManagerPath, extentManagerContent, "utf-8");
+          console.log("✅ ExtentManager.cs created successfully.");
+          console.log("🎉 Setup finished successfully!");
+        }
+      } catch (error) {
+        console.error("Error during folder creation or commands execution:", error);
+      }
+      const subFolder = path.resolve(folder, `PlaywrightTests`);
+      if (fs.existsSync(subFolder)) {
+        try {
+          await execAsync("powershell -ExecutionPolicy Bypass -File .\\bin\\Debug\\net8.0\\playwright.ps1 install", { cwd: `${folder}/PlaywrightTests` });
+          console.log("playwright.ps1 executed successfully.");
+        } catch (error) {
+          console.error("Error executing playwright.ps1:", error);
+        }
+      }
+      console.log("🚀 ~ addPlaywrightData ~ subFolder:", subFolder)
+
+      const attachmentFolder = path.resolve(subFolder, "attachment");
+      if (!fs.existsSync(attachmentFolder)) {
+        fs.mkdirSync(attachmentFolder, { recursive: true });
+      }
+      console.log("🚀 ~ addPlaywrightData ~ attachmentFolder:", attachmentFolder)
+      const match = body.content.match(/class\s+([A-Za-z0-9_]+)/);
+      console.log("🚀 ~ addPlaywrightData ~ match:", match[1])
+      const randomString = Math.random().toString(36).substring(2, 8);
+      specFileName = `${match[1]}.cs`;
+      specFilePath = path.resolve(subFolder, specFileName);
+      console.log("🚀 ~ addPlaywrightData ~ specFilePath:", specFilePath)
+
+      let specContent = body.content;
+
+      if (specContent.startsWith('"') && specContent.endsWith('"')) {
+        specContent = specContent.slice(1, -1);
+      }
+
+      specContent = specContent.replace(/\\"/g, '"').replace(/\\n/g, "\n");
+
+      fs.writeFileSync(specFilePath, specContent.trim());
+
     }
-
-    const attachmentFolder = path.resolve(subFolder, "attachment");
-    if (!fs.existsSync(attachmentFolder)) {
-      fs.mkdirSync(attachmentFolder, { recursive: true });
-    }
-
-    // Create playwright.config.ts file
-    const sourceConfig = path.resolve(
-      __dirname,
-      `../../playwright/playwright.config.ts`
-    );
-    const targetConfig = path.resolve(folder, `playwright.config.ts`);
-
-    fs.copyFileSync(sourceConfig, targetConfig);
-
-    const sourceConfigSummery = path.resolve(
-      __dirname,
-      `../../playwright/summary-reporter.js`
-    );
-    const targetConfigSummery = path.resolve(folder, `summary-reporter.js`);
-
-    fs.copyFileSync(sourceConfigSummery, targetConfigSummery);
-
-    const randomString = Math.random().toString(36).substring(2, 8);
-    const specFileName = `${randomString}.spec.ts`;
-    const specFilePath = path.resolve(subFolder, specFileName);
-
-    let specContent = body.content;
-
-    if (specContent.startsWith('"') && specContent.endsWith('"')) {
-      specContent = specContent.slice(1, -1);
-    }
-
-    specContent = specContent.replace(/\\"/g, '"').replace(/\\n/g, "\n");
-
-    fs.writeFileSync(specFilePath, specContent.trim());
-
     const created = await models.PlaywrightScript.create({
       projectId: atob(body.projectId),
       createdBy: +req.user.id,
@@ -305,7 +423,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
       const element = testSteps[index];
 
       if (element.action === "setInputFiles" && files[fileIndex]) {
-        const attachmentFolder = path.resolve(folder, "tests", "attachment");
+        const attachmentFolder = path.resolve(folder, "PlaywrightTests", "attachment");
         if (!fs.existsSync(attachmentFolder)) {
           fs.mkdirSync(attachmentFolder, { recursive: true });
         }
@@ -822,8 +940,9 @@ export const runPlaywright = async (req: Request, res: Response) => {
   const email = req.user.email;
   const userId = req.user.id;
   const rootPath = process.cwd();
-  const testFolder = path.join(rootPath, "playwright", id);
-  const testFolderdir = path.join(rootPath, "playwright");
+  let testFolder = path.join(rootPath, "playwright", id);
+  let testFolderdir = path.join(rootPath, "playwright");
+  let language = 'JavaScript';
   let projectId = 0;
 
   try {
@@ -834,10 +953,18 @@ export const runPlaywright = async (req: Request, res: Response) => {
         raw: true,
       });
       projectId = scripts[0]?.projectId || 0;
-      const filePaths = scripts
+      language = scripts[0]?.language || 'JavaScript';
+      console.log("🚀 ~ runPlaywright ~ language:", language)
+      testFolder = path.join(rootPath, language === 'JavaScript' ? "playwright" : "playwright-csharp", id);
+      testFolderdir = path.join(rootPath, language === 'JavaScript' ? "playwright" : "playwright-csharp");
+      const filePaths = language === 'JavaScript' ? scripts
         .map((s) => s.fileName?.trim())
         .filter(Boolean)
-        .map((n) => `tests/${n}`);
+        .map((n) => `tests/${n}`)
+        : scripts
+          .map((s) => s.fileName?.trim())
+          .filter(Boolean)
+          .map((n) => n);
       if (filePaths.length > 0) fileArgs = filePaths.join(" ");
     }
     const socketId = userSocketMap.get(Number(userId));
@@ -850,6 +977,7 @@ export const runPlaywright = async (req: Request, res: Response) => {
         userId,
         email,
         projectId,
+        language
       },
       socketId
     );
@@ -886,13 +1014,15 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
     : [];
 
   const email = req.query.email;
+  let testFolder = "";
+  let testFolderdir = "";
+  let language = 'JavaScript';
   const getUser = await models.Users.findOne({ where: { email: email } });
   if (getUser) {
     let id = "";
     let userId = getUser.id;
     const rootPath = process.cwd();
 
-    const testFolderdir = path.join(rootPath, "playwright");
     try {
       let fileArgs = "";
       if (Array.isArray(historyIds) && historyIds.length > 0) {
@@ -909,13 +1039,21 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
         });
         projectId = scripts[0]?.projectId || 0;
         id = projectId && btoa(String(projectId));
-        const filePaths = scripts
+        language = scripts[0]?.language || 'JavaScript';
+        language = scripts[0]?.language || 'JavaScript';
+        testFolder = path.join(rootPath, language === 'JavaScript' ? "playwright" : "playwright-csharp", id);
+        testFolderdir = path.join(rootPath, language === 'JavaScript' ? "playwright" : "playwright-csharp");
+        const filePaths = language === 'JavaScript' ? scripts
           .map((s) => s.fileName?.trim())
           .filter(Boolean)
-          .map((n) => `tests/${n}`);
+          .map((n) => `tests/${n}`)
+          : scripts
+            .map((s) => s.fileName?.trim())
+            .filter(Boolean)
+            .map((n) => n);
+
         if (filePaths.length > 0) fileArgs = filePaths.join(" ");
       }
-      const testFolder = path.join(rootPath, "playwright", id);
       await addJob(
         {
           testFolderdir,
@@ -925,6 +1063,7 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
           userId,
           email,
           projectId,
+          language
         },
         ""
       );
@@ -1053,4 +1192,84 @@ export const queuerunPlaywright = async (data: any) => {
   }
 
   // reports
+};
+
+export const queuerunPlaywrightCSharp = async (data: any) => {
+  const {
+    testFolderdir,
+    fileArgs,
+    testFolder,
+    historyIds,
+    userId,
+    email,
+    projectId,
+  } = data;
+  let stdout = "";
+  let s3Path = "";
+  const reportDir = path.join(testFolder, "PlaywrightTests/bin/Debug/net8.0/Reports");
+  const zipPath = path.join(testFolder, "PlaywrightTests", "report.zip");
+  const summaryPath = path.join(reportDir, "summary.json");
+
+  try {
+    // Construct the filter string for dotnet test
+    const testFilters = fileArgs
+      .split(" ") // Split fileArgs into individual test file names
+      .map((file) => `FullyQualifiedName~${file.replace(".cs", "")}`) // Convert file names to FullyQualifiedName filters
+      .join("|"); // Join them with the OR operator
+
+    // Construct the dotnet test command
+    const testCommand = "dotnet test --filter " + testFilters;
+    console.log("▶️ Running:", testCommand);
+
+    // Execute the command
+    try {
+      const result = await execAsync(testCommand, { cwd: `${testFolder}\\PlaywrightTests` });
+      stdout = result.stdout;
+    } catch (error: any) {
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
+      // dotnet test failed (exit code 1), but we still want the output
+      stdout = error.stdout || "";
+      console.warn("⚠️ Tests failed, but continuing to parse results...");
+    }
+    const summaryLine = stdout.split("\n").find((line) => line.includes("Failed:") && line.includes("Passed:"));
+    // Parse summary counts
+    const summary = summaryLine
+      ? {
+        failed: parseInt(summaryLine.match(/Failed:\s+(\d+)/)?.[1] || "0"),
+        passed: parseInt(summaryLine.match(/Passed:\s+(\d+)/)?.[1] || "0"),
+        skipped: parseInt(summaryLine.match(/Skipped:\s+(\d+)/)?.[1] || "0"),
+        total: parseInt(summaryLine.match(/Total:\s+(\d+)/)?.[1] || "0"),
+        duration: summaryLine.match(/Duration:\s+([0-9]+)\s*s/)?.[1] || "",
+      }
+      : { failed: 0, passed: 0, skipped: 0, total: 0, duration: "" };
+
+    // Save summary JSON (optional)
+    fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2));
+
+    // Zip the report folder
+    await zipPlaywrightReport(reportDir, zipPath);
+    s3Path = await uploadZip(zipPath);
+    console.log("🚀 ~ queuerunPlaywrightCSharp ~ s3Path:", s3Path)
+
+    // Example DB insert or API call
+    if (fs.existsSync(summaryPath)) {
+      await createPlaywrightScriptTestHistory({
+        playwrightScriptTestIds: historyIds,
+        projectId,
+        totalTestCase: summary.total,
+        passTestCase: summary.passed,
+        failedTestCase: summary.failed,
+        skippedTestCase: summary.skipped,
+        userId,
+        email,
+        s3FilePath: s3Path,
+      });
+    }
+
+    console.log("✅ Summary JSON created:", summary);
+
+    console.log("✅ Test history created successfully!");
+  } catch (error) {
+    console.error("🚀 ~ queuerunPlaywrightCSharp ~ error:", error);
+  }
 };

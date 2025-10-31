@@ -1,10 +1,15 @@
 import { Job } from "bull";
 import { jobQueue } from "./jobQueue";
-import { queuerunPlaywright } from "./../controller/playwrightController";
+import { queuerunPlaywright, queuerunPlaywrightCSharp } from "./../controller/playwrightController";
 
 jobQueue.process("process-task", async (job: Job) => {
+    console.log("🚀 ~ job:", job.data.language)
     console.log(`⚡ Processing job ${job.id}`);
-    await queuerunPlaywright(job.data)
+    if (job.data.language === 'JavaScript') {
+        await queuerunPlaywright(job.data);
+    } else {
+        await queuerunPlaywrightCSharp(job.data);
+    }
     return { status: "done" };
 });
 
