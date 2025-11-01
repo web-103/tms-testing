@@ -1245,15 +1245,7 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
 
     }
     // Execute the command
-    try {
-      const result = await execAsync(testCommand, { cwd: `${testFolder}\\PlaywrightTests` });
-      stdout = result.stdout;
-    } catch (error: any) {
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
-      // dotnet test failed (exit code 1), but we still want the output
-      stdout = error.stdout || "";
-      console.warn("⚠️ Tests failed, but continuing to parse results...");
-    }
+
     const summaryLine = stdout.split("\n").find((line) => line.includes("Failed:") && line.includes("Passed:"));
     // Parse summary counts
     const summary = summaryLine
@@ -1265,6 +1257,7 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
         duration: summaryLine.match(/Duration:\s+([0-9]+)\s*s/)?.[1] || "",
       }
       : { failed: 0, passed: 0, skipped: 0, total: 0, duration: "" };
+    console.log("🚀 ~ queuerunPlaywrightCSharp ~ summary:", summary)
 
     // Save summary JSON (optional)
     fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2));
