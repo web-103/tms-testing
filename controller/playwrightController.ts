@@ -266,7 +266,6 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
         if (!fs.existsSync(folder)) {
           console.log("Creating folder:", folder);
           fs.mkdirSync(folder, { recursive: true });
-          // console.log("Folder created successfully.");
 
           console.log("Running: dotnet new nunit");
           await execAsync("dotnet new nunit -n PlaywrightTests", { cwd: folder });
@@ -287,50 +286,45 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
           }
           console.log("✅ All packages installed successfully.");
 
-
-
-          // ✅ Build the project
           console.log("🏗 Building the project...");
           await execAsync("dotnet build", { cwd: `${folder}/PlaywrightTests` });
           console.log("✅ Build completed.");
 
-          // ✅ Install Playwright browsers
           console.log("🌐 Installing Playwright browsers...");
           await execAsync("npx playwright install", { cwd: `${folder}/PlaywrightTests` });
           console.log("✅ Playwright installation completed.");
+
           console.log("🧾 Creating ExtentManager.cs...");
           const extentManagerPath = path.join(folder, "PlaywrightTests", "ExtentManager.cs");
 
           const extentManagerContent = `using AventStack.ExtentReports;
-using AventStack.ExtentReports.Reporter;
-using System.IO;
-
-namespace PlaywrightTests
-{
-    public class ExtentManager
-    {
-        private static ExtentReports _extent;
-
-        public static ExtentReports GetExtent()
-        {
-            if (_extent == null)
-            {
-                var reportDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports");
-                Directory.CreateDirectory(reportDir);
-
-                var htmlReporter = new ExtentSparkReporter(Path.Combine(reportDir, "ExtentReport.html"));
-                htmlReporter.Config.Theme = AventStack.ExtentReports.Reporter.Config.Theme.Dark;
-
-                _extent = new ExtentReports();
-                _extent.AttachReporter(htmlReporter);
-            }
-
-            return _extent;
-        }
-    }
-}
-`;
-
+      using AventStack.ExtentReports.Reporter;
+      using System.IO;
+      
+      namespace PlaywrightTests
+      {
+          public class ExtentManager
+          {
+              private static ExtentReports _extent;
+      
+              public static ExtentReports GetExtent()
+              {
+                  if (_extent == null)
+                  {
+                      var reportDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports");
+                      Directory.CreateDirectory(reportDir);
+      
+                      var htmlReporter = new ExtentSparkReporter(Path.Combine(reportDir, "ExtentReport.html"));
+                      htmlReporter.Config.Theme = AventStack.ExtentReports.Reporter.Config.Theme.Dark;
+      
+                      _extent = new ExtentReports();
+                      _extent.AttachReporter(htmlReporter);
+                  }
+      
+                  return _extent;
+              }
+          }
+      }`;
           fs.writeFileSync(extentManagerPath, extentManagerContent, "utf-8");
           console.log("✅ ExtentManager.cs created successfully.");
           console.log("🎉 Setup finished successfully!");
@@ -341,7 +335,7 @@ namespace PlaywrightTests
       const subFolder = path.resolve(folder, `PlaywrightTests`);
       if (fs.existsSync(subFolder)) {
         try {
-          await execAsync("powershell -ExecutionPolicy Bypass -File .\\bin\\Debug\\net6.0\\playwright.ps1 install", { cwd: `${folder}/PlaywrightTests` });
+          await execAsync("powershell -ExecutionPolicy Bypass -File .\\bin\\Debug\\net8.0\\playwright.ps1 install", { cwd: `${folder}/PlaywrightTests` });
           console.log("playwright.ps1 executed successfully.");
         } catch (error) {
           console.error("Error executing playwright.ps1:", error);
@@ -1206,7 +1200,7 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
   } = data;
   let stdout = "";
   let s3Path = "";
-  const reportDir = path.join(testFolder, "PlaywrightTests/bin/Debug/net6.0/Reports");
+  const reportDir = path.join(testFolder, "PlaywrightTests/bin/Debug/net8.0/Reports");
   const zipPath = path.join(testFolder, "PlaywrightTests", "report.zip");
   const summaryPath = path.join(reportDir, "summary.json");
 
@@ -1238,10 +1232,11 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
           PATH: `${safePath}:/snap/bin`, // ensures dotnet is visible
         },
       });
-
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", result)
-    } catch (error) {
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
+      stdout = result.stdout;
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", stdout)
+    } catch (error: any) {
+      stdout = error.stdout;
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error.stdout)
 
     }
     // Execute the command
