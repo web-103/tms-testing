@@ -266,7 +266,6 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
         if (!fs.existsSync(folder)) {
           console.log("Creating folder:", folder);
           fs.mkdirSync(folder, { recursive: true });
-          // console.log("Folder created successfully.");
 
           console.log("Running: dotnet new nunit");
           await execAsync("dotnet new nunit -n PlaywrightTests", { cwd: folder });
@@ -287,50 +286,45 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
           }
           console.log("✅ All packages installed successfully.");
 
-
-
-          // ✅ Build the project
           console.log("🏗 Building the project...");
           await execAsync("dotnet build", { cwd: `${folder}/PlaywrightTests` });
           console.log("✅ Build completed.");
 
-          // ✅ Install Playwright browsers
           console.log("🌐 Installing Playwright browsers...");
           await execAsync("npx playwright install", { cwd: `${folder}/PlaywrightTests` });
           console.log("✅ Playwright installation completed.");
+
           console.log("🧾 Creating ExtentManager.cs...");
           const extentManagerPath = path.join(folder, "PlaywrightTests", "ExtentManager.cs");
 
           const extentManagerContent = `using AventStack.ExtentReports;
-using AventStack.ExtentReports.Reporter;
-using System.IO;
-
-namespace PlaywrightTests
-{
-    public class ExtentManager
-    {
-        private static ExtentReports _extent;
-
-        public static ExtentReports GetExtent()
-        {
-            if (_extent == null)
-            {
-                var reportDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports");
-                Directory.CreateDirectory(reportDir);
-
-                var htmlReporter = new ExtentSparkReporter(Path.Combine(reportDir, "ExtentReport.html"));
-                htmlReporter.Config.Theme = AventStack.ExtentReports.Reporter.Config.Theme.Dark;
-
-                _extent = new ExtentReports();
-                _extent.AttachReporter(htmlReporter);
-            }
-
-            return _extent;
-        }
-    }
-}
-`;
-
+      using AventStack.ExtentReports.Reporter;
+      using System.IO;
+      
+      namespace PlaywrightTests
+      {
+          public class ExtentManager
+          {
+              private static ExtentReports _extent;
+      
+              public static ExtentReports GetExtent()
+              {
+                  if (_extent == null)
+                  {
+                      var reportDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports");
+                      Directory.CreateDirectory(reportDir);
+      
+                      var htmlReporter = new ExtentSparkReporter(Path.Combine(reportDir, "ExtentReport.html"));
+                      htmlReporter.Config.Theme = AventStack.ExtentReports.Reporter.Config.Theme.Dark;
+      
+                      _extent = new ExtentReports();
+                      _extent.AttachReporter(htmlReporter);
+                  }
+      
+                  return _extent;
+              }
+          }
+      }`;
           fs.writeFileSync(extentManagerPath, extentManagerContent, "utf-8");
           console.log("✅ ExtentManager.cs created successfully.");
           console.log("🎉 Setup finished successfully!");
@@ -1238,10 +1232,11 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
           PATH: `${safePath}:/snap/bin`, // ensures dotnet is visible
         },
       });
-
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", result)
-    } catch (error) {
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
+      stdout = result.stdout;
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", stdout)
+    } catch (error: any) {
+      stdout = error.stdout;
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error.stdout)
 
     }
     // Execute the command
@@ -1281,7 +1276,15 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
         s3FilePath: s3Path,
       });
     }
+    const newUser = await models.Users.findOne({
+      where: { email, deletedAt: null },
+    });
 
+    await sendUIAutomationTestResult(
+      newUser,
+      `✅ UI Automation Test Report – ${new Date().toLocaleDateString()}`,
+      zipPath
+    );
     console.log("✅ Summary JSON created:", summary);
 
     console.log("✅ Test history created successfully!");
