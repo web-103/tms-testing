@@ -1118,7 +1118,7 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
   } = data;
   let stdout = "";
   let s3Path = "";
-  const reportDir = path.join(testFolderdir, "PlaywrightBaseProject/PlaywrightTests/bin/Debug/net8.0/Reports");
+  const reportDir = path.join(testFolderdir, "PlaywrightBaseProject/PlaywrightTests/bin/Debug/net6.0/Reports");
   const projectIdS = btoa(projectId);
   const zipPath = path.join(testFolderdir, "Projects", projectIdS, "Tests", "report.zip");
   const summaryPath = path.join(reportDir, "summary.json");
