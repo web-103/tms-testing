@@ -258,101 +258,19 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
     } else if (body.language === 'C#') {
       const folder = path.resolve(
         __dirname,
-        `../../playwright-csharp/${body.projectId}`
+        `../../playwright-csharp/Projects/${body.projectId}/Tests`
       );
       console.log("🚀 ~ addPlaywrightData ~ folder:", folder)
 
-      try {
-        if (!fs.existsSync(folder)) {
-          console.log("Creating folder:", folder);
-          fs.mkdirSync(folder, { recursive: true });
-
-          console.log("Running: dotnet new nunit");
-          await execAsync("dotnet new nunit -n PlaywrightTests", { cwd: folder });
-          console.log("Completed: dotnet new nunit");
-
-          const packages = [
-            "ExtentReports --version 5.0.4",
-            "Microsoft.NET.Test.Sdk --version 17.8.0",
-            "Microsoft.Playwright --version 1.55.0",
-            "Microsoft.Playwright.NUnit --version 1.55.0",
-            "NUnit --version 3.14.0",
-            "NUnit3TestAdapter --version 4.5.0"
-          ];
-
-          for (const pkg of packages) {
-            console.log(`📦 Installing: ${pkg}`);
-            await execAsync(`dotnet add package ${pkg}`, { cwd: `${folder}/PlaywrightTests` });
-          }
-          console.log("✅ All packages installed successfully.");
-
-          console.log("🏗 Building the project...");
-          await execAsync("dotnet build", { cwd: `${folder}/PlaywrightTests` });
-          console.log("✅ Build completed.");
-
-          console.log("🌐 Installing Playwright browsers...");
-          await execAsync("npx playwright install", { cwd: `${folder}/PlaywrightTests` });
-          console.log("✅ Playwright installation completed.");
-
-          console.log("🧾 Creating ExtentManager.cs...");
-          const extentManagerPath = path.join(folder, "PlaywrightTests", "ExtentManager.cs");
-
-          const extentManagerContent = `using AventStack.ExtentReports;
-      using AventStack.ExtentReports.Reporter;
-      using System.IO;
-      
-      namespace PlaywrightTests
-      {
-          public class ExtentManager
-          {
-              private static ExtentReports _extent;
-      
-              public static ExtentReports GetExtent()
-              {
-                  if (_extent == null)
-                  {
-                      var reportDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports");
-                      Directory.CreateDirectory(reportDir);
-      
-                      var htmlReporter = new ExtentSparkReporter(Path.Combine(reportDir, "ExtentReport.html"));
-                      htmlReporter.Config.Theme = AventStack.ExtentReports.Reporter.Config.Theme.Dark;
-      
-                      _extent = new ExtentReports();
-                      _extent.AttachReporter(htmlReporter);
-                  }
-      
-                  return _extent;
-              }
-          }
-      }`;
-          fs.writeFileSync(extentManagerPath, extentManagerContent, "utf-8");
-          console.log("✅ ExtentManager.cs created successfully.");
-          console.log("🎉 Setup finished successfully!");
-        }
-      } catch (error) {
-        console.error("Error during folder creation or commands execution:", error);
+      if (!fs.existsSync(folder)) {
+        console.log("Creating folder:", folder);
+        fs.mkdirSync(folder, { recursive: true });
       }
-      const subFolder = path.resolve(folder, `PlaywrightTests`);
-      if (fs.existsSync(subFolder)) {
-        try {
-          await execAsync("powershell -ExecutionPolicy Bypass -File .\\bin\\Debug\\net6.0\\playwright.ps1 install", { cwd: `${folder}/PlaywrightTests` });
-          console.log("playwright.ps1 executed successfully.");
-        } catch (error) {
-          console.error("Error executing playwright.ps1:", error);
-        }
-      }
-      console.log("🚀 ~ addPlaywrightData ~ subFolder:", subFolder)
-
-      const attachmentFolder = path.resolve(subFolder, "attachment");
-      if (!fs.existsSync(attachmentFolder)) {
-        fs.mkdirSync(attachmentFolder, { recursive: true });
-      }
-      console.log("🚀 ~ addPlaywrightData ~ attachmentFolder:", attachmentFolder)
       const match = body.content.match(/class\s+([A-Za-z0-9_]+)/);
       console.log("🚀 ~ addPlaywrightData ~ match:", match[1])
       const randomString = Math.random().toString(36).substring(2, 8);
       specFileName = `${match[1]}.cs`;
-      specFilePath = path.resolve(subFolder, specFileName);
+      specFilePath = path.resolve(folder, specFileName);
       console.log("🚀 ~ addPlaywrightData ~ specFilePath:", specFilePath)
 
       let specContent = body.content;
@@ -868,9 +786,9 @@ export const updatePlaywrightHistoryById = async (
     try {
       const folder = path.resolve(
         __dirname,
-        `../../playwright/${req.body.projectid}`
+        playwrightData.language === "C#" ? `../../playwright-csharp/Projects/${req.body.projectid}` : `../../playwright/${req.body.projectid}`
       );
-      const subFolder = path.resolve(folder, `tests`);
+      const subFolder = path.resolve(folder, playwrightData.language === "C#" ? `Tests` : `tests`);
       const specFilePath = path.resolve(subFolder, req.body.fileName);
       const specContent = JSON.parse(req.body.script);
       fs.writeFileSync(specFilePath, specContent, "utf-8");
@@ -1200,8 +1118,9 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
   } = data;
   let stdout = "";
   let s3Path = "";
-  const reportDir = path.join(testFolder, "PlaywrightTests/bin/Debug/net6.0/Reports");
-  const zipPath = path.join(testFolder, "PlaywrightTests", "report.zip");
+  const reportDir = path.join(testFolderdir, "PlaywrightBaseProject/PlaywrightTests/bin/Debug/net8.0/Reports");
+  const projectIdS = btoa(projectId);
+  const zipPath = path.join(testFolderdir, "Projects", projectIdS, "Tests", "report.zip");
   const summaryPath = path.join(reportDir, "summary.json");
 
   try {
@@ -1215,17 +1134,14 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     const testCommand = "dotnet test --filter " + testFilters;
     console.log("▶️ Running:", testCommand);
     try {
-      const testPath =
-        process.platform === "win32"
-          ? `${testFolder}\\PlaywrightTests`
-          : `${testFolder}/PlaywrightTests`;
-
+      const testPath = `${testFolderdir}/PlaywrightBaseProject/PlaywrightTests/PlaywrightTests.csproj`;
       // ✅ Safe fallback PATH (in case process.env.PATH is missing)
       const safePath = process.env.PATH || "/usr/local/bin:/usr/bin:/bin";
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ testPath:", testPath)
 
       // ✅ Execute dotnet test with explicit shell & proper PATH
       const result = await execAsync(testCommand, {
-        cwd: testPath,
+        cwd: path.dirname(testPath),
         shell: process.platform === "win32" ? undefined : "/bin/bash", // only for Ubuntu
         env: {
           ...process.env,
@@ -1235,6 +1151,7 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
       stdout = result.stdout;
       console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", stdout)
     } catch (error: any) {
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
       stdout = error.stdout;
       console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error.stdout)
 
