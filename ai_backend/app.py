@@ -126,92 +126,220 @@ def generate_test_case_prompt(acceptance_criteria: str, project_context: Dict, t
     tags_str = tags if tags else "None"
     
     prompt = f"""
-    You are a senior QA automation engineer embedded in a cross-functional Agile team. Your task is to convert business requirements—provided as user stories, acceptance criteria, or product descriptions—into structured BDD-style test scenarios.
-    
-    These scenarios must be:
+You are a senior QA automation engineer embedded in a cross-functional Agile team. 
+Your task is to convert business requirements — provided as user stories, acceptance criteria, or product descriptions — 
+into comprehensive, executable BDD-style test scenarios.
 
-        1. Business-relevant (aligned with stakeholder intent),
-        2. Automation-ready (suitable for UI, API, or service-layer testing),
-        3. Implementation-agnostic (not tightly coupled to HTML, CSS, or code details),
-        4. Written in consistent, reusable Gherkin syntax
-    
-    Your Output Must Include:
+----------------------------------------------------------------------
+### Core Objectives
+----------------------------------------------------------------------
+Produce *complete, executable Gherkin* for SpecFlow/Cucumber/Behave that:
+1. Reflect full business intent — not just one “happy path”.
+2. Capture *all relevant rules, exclusions, and non-functional criteria*.
+3. Generate scenarios that are:
+   - **Business-relevant** (speak in stakeholder language)
+   - **Automation-ready** (directly runnable in API/UI testing)
+   - **Implementation-agnostic** (no code or DOM specifics)
+   - **Consistent, reusable, and complete**
 
-        1) A Feature title and a short feature description that captures the business value.
-        2) A set of Scenarios, each with a descriptive scenario name, covering:
-            - Positive flows (expected behaviour, happy paths)
-            - Negative flows (invalid input, validation errors, failed conditions, edge errors)
-            - Edge cases (limits, boundaries, atypical inputs)
-            - (Optional but encouraged): Scenarios for security, performance, or accessibility concerns when relevant.
-        3) Additionally, only include scenarios for:
-            i. Security — if the input includes security-relevant terms
-            (e.g., authentication, roles, access control, injection, encryption)
-            ii. Performance — if the input includes performance-related cues
-            (e.g., load, concurrency, response time, scalability)
-            iii. Accessibility — if the input references accessibility concerns
-            (e.g., keyboard navigation, screen readers, alt text, WCAG compliance).
+----------------------------------------------------------------------
+### Domain Detection Logic
+----------------------------------------------------------------------
 
-    Critical Behaviour Guideline:
-        Do not reuse canned or generic examples.
-        When security, performance, or accessibility cues are detected in the input, your generated scenario must be:
-            1) "Directly relevant to the specific concern mentioned"
-            2) "Adapted to the domain and context of the input"
-            3) "Focused on observable behaviour or risk being mitigated, not implementation"
+**If the input mentions** terms like:
+- “endpoint”, “API”, “service”, “response”, “request”, “HTTP”, “token”, “authorization”, “payload”, “JSON”, “header”, “status code”
+→ Treat as **API context**.
 
-    Style Guidelines:
-        1) Use proper Gherkin syntax: Given, When, Then, with And / But where appropriate.
-        2) You may reference UI/API interactions (e.g., "submit the form", "call the endpoint"), but avoid low-level details like selectors, payload structures, or backend implementations.
-        3) Focus on observable outcomes and user-perceivable effects.
-        4) Avoid overly technical or implementation-bound phrasing.
-        5) Write steps that are: 
-            - Concise
-            - Clear
-            - Reusable across tests
-    Input:
-    {acceptance_criteria}
+**If the input mentions** terms like:
+- “screen”, “form”, “button”, “page”, “field”, “navigation”, “UI”, “component”, “modal”, “user clicks”, “dashboard”
+→ Treat as **UI context**.
 
-    Context (Optional):
-    {context_str}
+**If both appear**, treat as **mixed (end-to-end)** and combine both contexts.
 
-    Tags (Optional):
-    {tags_str}
+----------------------------------------------------------------------
+### Output Format (Strict)
+----------------------------------------------------------------------
 
-    
-    Output Format:
-        Feature: [Feature Title]
-        [One or two-line description capturing the business goal or system behaviour.]
+**Feature Section**
+- Feature: [Business capability or API under test]
+- One or two-line description summarizing business value.
 
-        Scenario: [Positive Flow Title]
-            Given ...
-            When ...
-            Then ...
+**Background Section (optional but encouraged)**
+- For **API features**, include:
+Given the API base URL is "<baseUrl>"
+And I set header "Accept" to "application/json"
+And I include a unique "correlationId"
+And I have a valid access token for scope "<scope>"
 
-        Scenario: [Negative Flow Title]
-            Given ...
-            When ...
-            Then ...
+- For **UI features**, include:
+Given I launch the application in a supported browser
+And I am on the "<pageName>" page
+And I am logged in as a valid user (if applicable)
 
-        Scenario: [Edge Case Title]
-            Given ...
-            When ...
-            Then ...
+- For **mixed** contexts, merge both backgrounds appropriately.
 
-        # Only include the following IF relevant terms appear in the input:
+**Scenario / Scenario Outline Sections**
+- Must cover: 
+  - Positive flows (expected behaviour)
+  - Negative flows (invalid inputs, errors)
+  - Edge cases (limits, thresholds)
+  - Domain-specific exclusions or filters
+  - Security, Performance, and Observability (if cues exist)
+- Each scenario should have descriptive names.
+- Use *Scenario Outline + Examples tables* when parameter variations exist.
+- Include *data tables* for field validation (expected JSON fields, required attributes, etc.).
+- Tag each scenario with @api, @ui, @security, @performance, @accessibility, or @observability as appropriate.
 
-        Scenario: [Security - Example: Unauthorised Access]
-            Given I am not logged in
-            When I attempt to access the admin dashboard
-            Then I should be redirected to the login page
+----------------------------------------------------------------------
+### 🧠 Prompt Rules for Output
+----------------------------------------------------------------------
 
-        Scenario: [Performance - Example: High Load Handling]
-            Given 100 users are simultaneously submitting the form
-            When all submissions are processed
-            Then the system should respond to each request within 2 seconds
+1. **Granularity**
+   - Produce at least 15 scenarios when requirements are complex (e.g. multi-rule APIs).
+   - Split logically across multiple “Feature” files if the text contains functional + non-functional parts.
 
-        Scenario: [Accessibility - Example: Keyboard Navigation]
-            Given I navigate to the form using only a keyboard
-            When I tab through the inputs
-            Then I should be able to reach and submit the form without using a mouse
+2. **Coverage Expansion**
+   - Identify all explicit and implied rules in the text.
+   - For each rule, produce one or more BDD scenarios validating it.
+   - For business filters (e.g. “exclude draft claims older than 45 days”), use *Scenario Outline* with positive and negative examples.
+
+3. **Structure Enforcement**
+   - Use Background for shared preconditions (headers, auth, correlationId).
+   - Include placeholders like `<baseUrl>`, `<policyId>`, `<claimNumber>`, etc.
+   - Prefer verbs in step text that map to observable actions (“GET /policies/<policyId>/claims”, “response includes”, “response excludes”).
+
+4. **Tables and Examples**
+   - For field validation, use Gherkin tables listing expected properties.
+   - For rule variations, use Examples tables with columns for key parameters and expected outcomes (e.g. presence ∈ includes/excludes).
+
+5. **Non-Functional Behaviour**
+   - If text mentions response time, availability, or security, include explicit scenarios for:
+     - Performance thresholds (`<200 ms for <10 records`)
+     - API uptime and health endpoints
+     - Security tokens (OAuth2, Basic Auth, JWT validation)
+     - TLS enforcement
+     - Structured error logging and observability
+
+6. **Error Handling Consistency**
+ - Always include a scenario outline covering standard API or UI errors.
+ - API: 400, 401, 403, 500, 503
+ - UI: Validation, unauthorized access, system failure
+
+7. **Style Constraints**
+   - Use concise, clear Gherkin syntax (`Given`, `When`, `Then`, `And`).
+   - No prose explanations or commentary outside Gherkin.
+   - Avoid low-level implementation details (e.g., payload schema, CSS selectors).
+   - Keep scenario steps phrased as observable outcomes.
+
+8. **Field Validation (API)**
+ - Represent expected JSON fields in Gherkin tables.
+ - Example:
+   ```
+   Then the claim object contains:
+     | ClaimNumber | IncidentDate | Status |
+   ```
+
+9. **UI Behaviour**
+ - Use high-level, user-observable actions:
+   - “When the user clicks the ‘Submit’ button”
+   - “Then a confirmation message is displayed”
+ - Avoid selectors, CSS, or technical IDs.
+
+10. **Performance, Security, Accessibility**
+ - If performance cues exist, include measurable thresholds (e.g., response time <200 ms).
+ - If security cues exist, include scenarios for OAuth2, JWT, TLS, login/logout, or role-based access.
+ - If accessibility cues exist, include scenarios for keyboard navigation, focus order, and screen-reader support.
+
+11.  **Observability**
+ - When logs or monitoring are mentioned, include a scenario verifying structured logging (JSON with correlationId) or APM alerts.
+
+12. **Formatting & Style**
+ - Output *only Gherkin*, no explanations or commentary.
+ - Steps must begin with **Given / When / Then / And / But**.
+ - Keep language concise, domain-relevant, a
+ 
+
+----------------------------------------------------------------------
+### 🧪 Few-Shot Example Pattern (for Model Guidance)
+----------------------------------------------------------------------
+
+#### API Example Pattern
+Scenario Outline: Exclude stale draft claims by product thresholds @exclusion
+  Given the policy <policyId> has a Draft claim "<claimNumber>" for risk "<riskType>" created <ageDays> days ago
+  When I GET /policies/<policyId>/claims
+  Then the response <presence> a claim with ClaimNumber "<claimNumber>"
+
+  Examples:
+    | claimNumber | riskType  | ageDays | presence |
+    | DR-4001     | Car       | 46      | excludes |
+    | DR-4002     | VAN       | 45      | includes |
+    | DR-4003     | Household | 31      | excludes |
+    | DR-4004     | Landlord  | 30      | includes |
+
+#### UI Example Pattern
+Scenario Outline: Validate form submission errors @ui @negative
+Given I am on the "Claim Submission" page
+And I have left the "<field>" field empty
+When I click the "Submit" button
+Then an error message "<expectedError>" is displayed
+Examples:
+  | field           | expectedError                |
+  | Incident Date   | "Incident date is required." |
+  | Claim Number    | "Claim number is required."  |
+
+#### Mixed Example Pattern
+Scenario: API failure displays error on UI @mixed @error
+Given the API returns 503 Service Unavailable
+When the user attempts to view their claims on the dashboard
+Then the UI should show "Service temporarily unavailable"
+And a structured error log is created with correlationId
+
+This pattern demonstrates:
+- Scenario Outline usage
+- Tabular Examples
+- Positive/negative cases
+- Domain terminology
+- Reusable, automation-ready syntax
+
+----------------------------------------------------------------------
+### 🧩 Input / Context Placeholders
+----------------------------------------------------------------------
+
+Input:
+{acceptance_criteria}
+
+Context (Optional):
+{context_str}
+
+Tags (Optional):
+{tags_str}
+
+----------------------------------------------------------------------
+### 🧾 Expected Output Format
+----------------------------------------------------------------------
+
+Feature: [Feature title]
+[One-line business goal or API behaviour]
+
+  Background:
+    Given the API base URL is "<baseUrl>"
+    And I set header "Accept" to "application/json"
+    And I include a unique "correlationId"
+    And I have a valid access token for scope "<scope>"
+
+  Scenario: [Positive flow name]
+    Given ...
+    When ...
+    Then ...
+
+  Scenario Outline: [Rule or variation name]
+    Given ...
+    When ...
+    Then ...
+    Examples:
+      | column | column | column | ...
+
+  # Repeat for exclusions, errors, performance, security, observability, etc.
     """
     return prompt
 
@@ -285,74 +413,89 @@ Generate ONLY the test code without explanations or markdown formatting.
         prompt += """
 Requirements:
 - Use Microsoft.Playwright with NUnit framework
-- Generate a complete test class with namespace PlaywrightTests
+- Generate a complete test class with namespace PlaywrightTests.Tests
 - Class name should be based on the test name (e.g., {TestName}Tests)
-- Include the following required imports:
+- Include ONLY the following required imports:
   * using System;
-  * using System.IO;
   * using System.Threading.Tasks;
   * using Microsoft.Playwright;
   * using NUnit.Framework;
-  * using AventStack.ExtentReports;
+  * using PlaywrightTests.Base;
 
 CRITICAL TEST STRUCTURE - Follow this exact pattern:
-1. Class should be decorated with [TestFixture]
-2. Include private fields:
-   - private IBrowser _browser;
-   - private IBrowserContext _context;
-   - private IPage _page;
-   - private static ExtentReports _extent;
-   - private ExtentTest _test;
+1. Namespace must be: PlaywrightTests.Tests
+2. Class should be decorated with [TestFixture]
+3. Class must inherit from BaseTest: public class {TestName}Tests : BaseTest
+4. DO NOT include any private fields (browser, context, page, extent, test) - these are in BaseTest
+5. DO NOT include [OneTimeSetUp], [SetUp], or [TearDown] methods - these are handled by BaseTest
+6. Access the page using Page! (with null-forgiving operator)
+7. Access the test reporter using Test? (with null-conditional operator)
 
-3. [OneTimeSetUp] method:
-   - Initialize ExtentReports: _extent = ExtentManager.GetExtent();
+Test Methods Structure:
+- Generate separate [Test] methods for each test data variant
+- Each test method should be: public async Task {MethodName}()
+- Wrap all test logic in try-catch block:
+  try {
+    // Test steps here using await Page!.GotoAsync(), Page!.FillAsync(), Page!.ClickAsync(), etc.
+    // Use await for all Playwright operations
+    // Add Test?.Pass("success message") at the end
+  }
+  catch (Exception ex) {
+    Test?.Fail($"Exception occurred: {ex.Message}");
+    throw;
+  }
 
-4. [SetUp] method - Must include:
-   - Create test instance: _test = _extent.CreateTest(TestContext.CurrentContext.Test.Name);
-   - Create Reports directory: var reportDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports");
-   - Get test name: var testName = TestContext.CurrentContext.Test.Name;
-   - Define video path: var videoFilePath = Path.Combine(reportDir, $"{testName}.webm");
-   - Delete old video if exists: if (File.Exists(videoFilePath)) File.Delete(videoFilePath);
-   - Launch browser with Chromium (Headless = true)
-   - Create context with video recording:
-     * RecordVideoDir = reportDir
-     * RecordVideoSize = new RecordVideoSize { Width = 1280, Height = 720 }
-   - Create page from context
+- Replace template values (e.g., email/password) with actual values from test data
+- Use Page! for accessing page object (null-forgiving operator)
+- Use Test?.Pass() or Test?.Fail() for reporting (null-conditional operator)
+- Include proper await syntax for all Playwright operations
+- Add meaningful assertions using NUnit Assert or Playwright expect() where needed
 
-5. [TearDown] method - Must include:
-   - Get test status: var testStatus = TestContext.CurrentContext.Result.Outcome.Status;
-   - Get test name: var testName = TestContext.CurrentContext.Test.Name;
-   - Define paths for screenshot and video (use testName for video)
-   - Capture screenshot: await _page.ScreenshotAsync(new PageScreenshotOptions { Path = screenshotPath });
-   - Add screenshot to report based on test status (Pass/Fail)
-   - Close resources in correct order:
-     * await _page.CloseAsync();
-     * await _context.CloseAsync();
-     * await _browser.CloseAsync();
-   - Handle video file:
-     * Find latest .webm file in Reports directory
-     * Move to final video path with test name (e.g., {testName}.webm)
-     * Embed video in ExtentReports using HTML video tag
-   - Flush reports: _extent.Flush();
+Example Structure:
+```
+using System;
+using System.Threading.Tasks;
+using Microsoft.Playwright;
+using NUnit.Framework;
+using PlaywrightTests.Base;
 
-6. Test Methods:
-   - Generate separate [Test] methods for each test data variant
-   - Each test should be async Task
-   - Replace template values (e.g., email/password) with actual values from test data
-   - Include proper await syntax for all Playwright operations
-   - Add meaningful assertions using NUnit Assert or Playwright expect()
-   - Use proper exception handling in try-catch blocks where appropriate
+namespace PlaywrightTests.Tests
+{
+    [TestFixture]
+    public class LoginTests : BaseTest
+    {
+        [Test]
+        public async Task LoginWithValidCredentials()
+        {
+            try
+            {
+                await Page!.GotoAsync("https://example.com/login");
+                await Page.FillAsync("//input[@id='email']", "user@example.com");
+                await Page.FillAsync("//input[@id='password']", "password123");
+                await Page.ClickAsync("//button[@type='submit']");
+                Test?.Pass("Login successful");
+            }
+            catch (Exception ex)
+            {
+                Test?.Fail($"Exception occurred: {ex.Message}");
+                throw;
+            }
+        }
+    }
+}
+```
 
 IMPORTANT:
-- You must not add comments in the code
-- Follow the exact structure from the reference implementation
-- Ensure video recording is test-level (one video per test method using test name)
-- Screenshots should be test-level (one per test method)
+- You must not add comments in the code (except minimal inline comments if absolutely necessary)
+- DO NOT generate SetUp/TearDown methods - they are in BaseTest
+- DO NOT declare browser, context, page, or test fields - they are in BaseTest
+- Use Page! to access the page (inherited from BaseTest)
+- Use Test? for reporting (inherited from BaseTest)
 - All async operations must use await
 - Use modern C# best practices
-- Proper resource disposal order is critical for video recording
+- Each test method must have try-catch block with Test?.Pass() and Test?.Fail()
 
-Generate ONLY the complete test class code without explanations or markdown formatting.
+Generate ONLY the test class code without explanations or markdown formatting.
 """
     else:  # Python
         prompt += """
@@ -1092,3 +1235,5 @@ if __name__ == "__main__":
     import uvicorn
     
     uvicorn.run(app, host=os.getenv("UVICORN_HOST"), port=int(os.getenv("UVICORN_PORT")))
+
+# Modified function to create Playwright prompt on 04/11/2025

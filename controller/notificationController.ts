@@ -159,6 +159,67 @@ export const updateNotification = async (
   }
 };
 
+export const deleteNotification = async (
+  req: Request<{ id: string }, {}, { isRead?: boolean }>,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const updateData = req.body;
+
+    const existingNotification = await models.Notification.findOne({
+      where: { id, deletedAt: null },
+    });
+
+    if (!existingNotification) {
+      return handleError(
+        res,
+        "Notification not found",
+        updateData,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Notification"
+      );
+    }
+
+    const [affectedCount, [updatedNotification]] =
+      await models.Notification.update({ deletedAt: new Date() }, {
+        where: { id },
+        returning: true,
+      });
+
+    if (affectedCount === 0 || !updatedNotification) {
+      return handleError(
+        res,
+        "Failed to update notification",
+        updateData,
+        {},
+        _statuscode.NOT_FOUND,
+        "Update Notification"
+      );
+    }
+
+    return handleSuccess(
+      res,
+      "Notification updated successfully",
+      {},
+      {},
+      _statuscode.SUCCESS,
+      "Update Notification"
+    );
+  } catch (error) {
+    console.error("Error in updateNotification:", error);
+    return handleError(
+      res,
+      _getError(error),
+      req.body,
+      {},
+      _statuscode.SERVER_ERROR,
+      "Update Notification"
+    );
+  }
+};
+
 export const getUnreadNotificationCount = async (
   req: Request,
   res: Response

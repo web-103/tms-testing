@@ -99,7 +99,8 @@ jobQueue.on("completed", async (job: Job, result) => {
     const exists = await models.Users.findOne({
       where: { id: job.data.userId, deletedAt: null },
     });
-    ioNs.to(exists.socketId).emit("jobCompleted", {
+    const sId = job.data.socketId === exists.socketId ? job.data.socketId : exists.socketId;
+    ioNs.to(sId).emit("jobCompleted", {
       data: {
         eventType: "jobCompleted",
         jobId: job.data.historyIds,
