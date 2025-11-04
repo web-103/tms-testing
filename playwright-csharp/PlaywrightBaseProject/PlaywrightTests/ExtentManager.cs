@@ -2,6 +2,7 @@
 using AventStack.ExtentReports;
 using AventStack.ExtentReports.Reporter;
 
+
 namespace PlaywrightTests
 {
     public static class ExtentManager

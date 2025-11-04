@@ -6,6 +6,7 @@ using NUnit.Framework;
 using AventStack.ExtentReports;
 using AventStack.ExtentReports.Reporter;
 
+
 namespace PlaywrightTests.Base
 {
     [SetUpFixture]
