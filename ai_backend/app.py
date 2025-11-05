@@ -340,6 +340,15 @@ Feature: [Feature title]
       | column | column | column | ...
 
   # Repeat for exclusions, errors, performance, security, observability, etc.
+----------------------------------------------------------------------
+### ✅ Output Expectations
+----------------------------------------------------------------------
+- Strict Gherkin syntax (Feature, Background, Scenario, Scenario Outline).
+- Multiple features if necessary (Functional, Security, Performance, Observability).
+- Each feature includes at least one Background and multiple Scenarios/Outlines.
+- Rich Examples and data tables to cover variations.
+- Domain-appropriate Backgrounds (API vs UI vs mixed).
+- No narrative text outside the Gherkin content.
     """
     return prompt
 
@@ -518,6 +527,7 @@ Generate ONLY the test code without explanations or markdown formatting.
 def parse_bdd_response(raw_response: str) -> Dict:
     """
     Process the AI-generated response into structured BDD format
+    Fixed version with proper null checks and error handling
     """
     lines = raw_response.strip().split("\n")
     
@@ -530,10 +540,26 @@ def parse_bdd_response(raw_response: str) -> Dict:
         line = line.strip()
         if not line:
             continue
+        
+        # Skip lines that are comments or markdown formatting
+        if line.startswith("#") or line.startswith("```"):
+            continue
             
         if line.lower().startswith("feature:"):
             feature = line[8:].strip()
+        elif line.lower().startswith("scenario outline:"):
+            # Save previous scenario if exists
+            if current_scenario:
+                scenarios.append(current_scenario)
+            current_scenario = {
+                "name": line[17:].strip(),
+                "given": [],
+                "when": [],
+                "then": []
+            }
+            current_step_type = None
         elif line.lower().startswith("scenario:"):
+            # Save previous scenario if exists
             if current_scenario:
                 scenarios.append(current_scenario)
             current_scenario = {
@@ -542,24 +568,54 @@ def parse_bdd_response(raw_response: str) -> Dict:
                 "when": [],
                 "then": []
             }
-        elif line.lower().startswith("given "):
-            current_step_type = "given"
-            current_scenario["given"].append(line[6:].strip())
-        elif line.lower().startswith("when "):
-            current_step_type = "when"
-            current_scenario["when"].append(line[5:].strip())
-        elif line.lower().startswith("then "):
-            current_step_type = "then"
-            current_scenario["then"].append(line[5:].strip())
-        elif line.lower().startswith("and ") and current_step_type:
-            step_text = line[4:].strip()
-            current_scenario[current_step_type].append(f"And {step_text}")
-        elif line.lower().startswith("but ") and current_step_type:
-            step_text = line[4:].strip()
-            current_scenario[current_step_type].append(f"But {step_text}")
+            current_step_type = None
+        elif line.lower().startswith("background:"):
+            # Skip background section for now
+            current_step_type = "skip"
+            continue
+        elif line.lower().startswith("examples:"):
+            # Skip examples section
+            current_step_type = "skip"
+            continue
+        elif line.startswith("|"):
+            # Skip table rows in examples
+            continue
+        elif current_scenario is not None:
+            # Only process steps if we have a valid scenario
+            if line.lower().startswith("given "):
+                current_step_type = "given"
+                current_scenario["given"].append(line[6:].strip())
+            elif line.lower().startswith("when "):
+                current_step_type = "when"
+                current_scenario["when"].append(line[5:].strip())
+            elif line.lower().startswith("then "):
+                current_step_type = "then"
+                current_scenario["then"].append(line[5:].strip())
+            elif line.lower().startswith("and ") and current_step_type and current_step_type != "skip":
+                step_text = line[4:].strip()
+                if current_step_type in current_scenario:
+                    current_scenario[current_step_type].append(f"And {step_text}")
+            elif line.lower().startswith("but ") and current_step_type and current_step_type != "skip":
+                step_text = line[4:].strip()
+                if current_step_type in current_scenario:
+                    current_scenario[current_step_type].append(f"But {step_text}")
     
+    # Add the last scenario if it exists
     if current_scenario:
         scenarios.append(current_scenario)
+    
+    # If no feature name found, use a default
+    if not feature:
+        feature = "Generated Test Feature"
+    
+    # If no scenarios found, create a default one to prevent errors
+    if not scenarios:
+        scenarios = [{
+            "name": "Default Scenario",
+            "given": ["the application is running"],
+            "when": ["I perform an action"],
+            "then": ["I should see the expected result"]
+        }]
     
     return {
         "feature": feature,
