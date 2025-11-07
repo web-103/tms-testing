@@ -134,7 +134,7 @@ into comprehensive, executable BDD-style test scenarios.
 ### Core Objectives
 ----------------------------------------------------------------------
 Produce *complete, executable Gherkin* for SpecFlow/Cucumber/Behave that:
-1. Reflect full business intent — not just one “happy path”.
+1. Reflect full business intent — not just one "happy path".
 2. Capture *all relevant rules, exclusions, and non-functional criteria*.
 3. Generate scenarios that are:
    - **Business-relevant** (speak in stakeholder language)
@@ -147,11 +147,11 @@ Produce *complete, executable Gherkin* for SpecFlow/Cucumber/Behave that:
 ----------------------------------------------------------------------
 
 **If the input mentions** terms like:
-- “endpoint”, “API”, “service”, “response”, “request”, “HTTP”, “token”, “authorization”, “payload”, “JSON”, “header”, “status code”
+- "endpoint", "API", "service", "response", "request", "HTTP", "token", "authorization", "payload", "JSON", "header", "status code"
 → Treat as **API context**.
 
 **If the input mentions** terms like:
-- “screen”, “form”, “button”, “page”, “field”, “navigation”, “UI”, “component”, “modal”, “user clicks”, “dashboard”
+- "screen", "form", "button", "page", "field", "navigation", "UI", "component", "modal", "user clicks", "dashboard"
 → Treat as **UI context**.
 
 **If both appear**, treat as **mixed (end-to-end)** and combine both contexts.
@@ -166,19 +166,28 @@ Produce *complete, executable Gherkin* for SpecFlow/Cucumber/Behave that:
 
 **Background Section (optional but encouraged)**
 - For **API features**, include:
-Given the API base URL is "<baseUrl>"
-And I set header "Accept" to "application/json"
-And I include a unique "correlationId"
-And I have a valid access token for scope "<scope>"
+  Given the API base URL is "<baseUrl>"
+  And I set header "Accept" to "application/json"
+  And I include a unique "correlationId"
+  And I have a valid access token for scope "<scope>"
 
 - For **UI features**, include:
-Given I launch the application in a supported browser
-And I am on the "<pageName>" page
-And I am logged in as a valid user (if applicable)
+  Given I launch the application in a supported browser
+  And I am on the "<pageName>" page
+  And I am logged in as a valid user (if applicable)
 
 - For **mixed** contexts, merge both backgrounds appropriately.
 
 **Scenario / Scenario Outline Sections**
+- CRITICAL: Tags MUST appear on a separate line ABOVE the Scenario/Scenario Outline line
+- Format must be:
+  @tag1 @tag2 @tag3
+  Scenario: [scenario name]
+  
+  
+  @tag1 @tag2 @tag3
+  Scenario Outline: [scenario name]
+
 - Must cover: 
   - Positive flows (expected behaviour)
   - Negative flows (invalid inputs, errors)
@@ -196,17 +205,17 @@ And I am logged in as a valid user (if applicable)
 
 1. **Granularity**
    - Produce at least 15 scenarios when requirements are complex (e.g. multi-rule APIs).
-   - Split logically across multiple “Feature” files if the text contains functional + non-functional parts.
+   - Split logically across multiple "Feature" files if the text contains functional + non-functional parts.
 
 2. **Coverage Expansion**
    - Identify all explicit and implied rules in the text.
    - For each rule, produce one or more BDD scenarios validating it.
-   - For business filters (e.g. “exclude draft claims older than 45 days”), use *Scenario Outline* with positive and negative examples.
+   - For business filters (e.g. "exclude draft claims older than 45 days"), use *Scenario Outline* with positive and negative examples.
 
 3. **Structure Enforcement**
    - Use Background for shared preconditions (headers, auth, correlationId).
    - Include placeholders like `<baseUrl>`, `<policyId>`, `<claimNumber>`, etc.
-   - Prefer verbs in step text that map to observable actions (“GET /policies/<policyId>/claims”, “response includes”, “response excludes”).
+   - Prefer verbs in step text that map to observable actions ("GET /policies/<policyId>/claims", "response includes", "response excludes").
 
 4. **Tables and Examples**
    - For field validation, use Gherkin tables listing expected properties.
@@ -221,9 +230,9 @@ And I am logged in as a valid user (if applicable)
      - Structured error logging and observability
 
 6. **Error Handling Consistency**
- - Always include a scenario outline covering standard API or UI errors.
- - API: 400, 401, 403, 500, 503
- - UI: Validation, unauthorized access, system failure
+   - Always include a scenario outline covering standard API or UI errors.
+   - API: 400, 401, 403, 500, 503
+   - UI: Validation, unauthorized access, system failure
 
 7. **Style Constraints**
    - Use concise, clear Gherkin syntax (`Given`, `When`, `Then`, `And`).
@@ -232,69 +241,76 @@ And I am logged in as a valid user (if applicable)
    - Keep scenario steps phrased as observable outcomes.
 
 8. **Field Validation (API)**
- - Represent expected JSON fields in Gherkin tables.
- - Example:
-   ```
-   Then the claim object contains:
-     | ClaimNumber | IncidentDate | Status |
-   ```
+   - Represent expected JSON fields in Gherkin tables.
+   - Example:
+     Then the claim object contains:
+       | ClaimNumber | IncidentDate | Status |
 
 9. **UI Behaviour**
- - Use high-level, user-observable actions:
-   - “When the user clicks the ‘Submit’ button”
-   - “Then a confirmation message is displayed”
- - Avoid selectors, CSS, or technical IDs.
+   - Use high-level, user-observable actions:
+     - "When the user clicks the 'Submit' button"
+     - "Then a confirmation message is displayed"
+   - Avoid selectors, CSS, or technical IDs.
 
 10. **Performance, Security, Accessibility**
- - If performance cues exist, include measurable thresholds (e.g., response time <200 ms).
- - If security cues exist, include scenarios for OAuth2, JWT, TLS, login/logout, or role-based access.
- - If accessibility cues exist, include scenarios for keyboard navigation, focus order, and screen-reader support.
+    - If performance cues exist, include measurable thresholds (e.g., response time <200 ms).
+    - If security cues exist, include scenarios for OAuth2, JWT, TLS, login/logout, or role-based access.
+    - If accessibility cues exist, include scenarios for keyboard navigation, focus order, and screen-reader support.
 
-11.  **Observability**
- - When logs or monitoring are mentioned, include a scenario verifying structured logging (JSON with correlationId) or APM alerts.
+11. **Observability**
+    - When logs or monitoring are mentioned, include a scenario verifying structured logging (JSON with correlationId) or APM alerts.
 
 12. **Formatting & Style**
- - Output *only Gherkin*, no explanations or commentary.
- - Steps must begin with **Given / When / Then / And / But**.
- - Keep language concise, domain-relevant, a
- 
+    - Output *only Gherkin*, no explanations or commentary.
+    - Steps must begin with **Given / When / Then / And / But**.
+    - Keep language concise, domain-relevant.
+    - CRITICAL: Tags MUST be on a separate line above Scenario/Scenario Outline
 
 ----------------------------------------------------------------------
 ### 🧪 Few-Shot Example Pattern (for Model Guidance)
 ----------------------------------------------------------------------
 
 #### API Example Pattern
-Scenario Outline: Exclude stale draft claims by product thresholds @exclusion
-  Given the policy <policyId> has a Draft claim "<claimNumber>" for risk "<riskType>" created <ageDays> days ago
-  When I GET /policies/<policyId>/claims
-  Then the response <presence> a claim with ClaimNumber "<claimNumber>"
+@ui @negative
+Scenario Outline: Login fails with invalid credentials
+  Given I enter "<username>" as the username
+  And I enter "<password>" as the password
+  When I click the "Login" button
+  Then an error message "<errorMessage>" is displayed
 
   Examples:
-    | claimNumber | riskType  | ageDays | presence |
-    | DR-4001     | Car       | 46      | excludes |
-    | DR-4002     | VAN       | 45      | includes |
-    | DR-4003     | Household | 31      | excludes |
-    | DR-4004     | Landlord  | 30      | includes |
+    | username      | password       | errorMessage                         |
+    | invalidUser   | validPassword  | "Invalid username or password."      |
+    | validUsername | wrongPassword  | "Invalid username or password."      |
+    |               | validPassword  | "Username is required."              |
+    | validUsername |                | "Password is required."              |
+    |               |                | "Username and password are required."|
 
 #### UI Example Pattern
-Scenario Outline: Validate form submission errors @ui @negative
-Given I am on the "Claim Submission" page
-And I have left the "<field>" field empty
-When I click the "Submit" button
-Then an error message "<expectedError>" is displayed
-Examples:
-  | field           | expectedError                |
-  | Incident Date   | "Incident date is required." |
-  | Claim Number    | "Claim number is required."  |
+@ui @positive
+Scenario: Successful login with valid credentials
+  Given I enter a valid username "<validUsername>"
+  And I enter a valid password "<validPassword>"
+  When I click the "Login" button
+  Then I am redirected to the "Dashboard" page
+  And a welcome message is displayed
 
 #### Mixed Example Pattern
-Scenario: API failure displays error on UI @mixed @error
-Given the API returns 503 Service Unavailable
-When the user attempts to view their claims on the dashboard
-Then the UI should show "Service temporarily unavailable"
-And a structured error log is created with correlationId
+@ui @error @observability
+Scenario: System displays generic error for unexpected login failures
+  Given an unexpected system error occurs during login
+  When I attempt to log in
+  Then a generic error message "An unexpected error occurred. Please try again later." is displayed
+  And a structured error log is created with a unique correlationId
+
+@ui @performance
+Scenario: Login and dashboard pages load within 2 seconds under normal conditions
+  Given I am on the "Login" page
+  When I enter valid credentials and log in
+  Then the "Dashboard" page loads in less than 2 seconds
 
 This pattern demonstrates:
+- Tags on separate lines above Scenario/Scenario Outline
 - Scenario Outline usage
 - Tabular Examples
 - Positive/negative cases
@@ -327,11 +343,13 @@ Feature: [Feature title]
     And I include a unique "correlationId"
     And I have a valid access token for scope "<scope>"
 
+  @ui @positive
   Scenario: [Positive flow name]
     Given ...
     When ...
     Then ...
 
+  @ui @negative
   Scenario Outline: [Rule or variation name]
     Given ...
     When ...
@@ -349,6 +367,7 @@ Feature: [Feature title]
 - Rich Examples and data tables to cover variations.
 - Domain-appropriate Backgrounds (API vs UI vs mixed).
 - No narrative text outside the Gherkin content.
+- Tags MUST appear on a separate line above Scenario/Scenario Outline declarations.
     """
     return prompt
 
@@ -1044,7 +1063,7 @@ async def generate_test_case(request: TestCaseGenerationRequest):
             acceptance_criteria = None
         
         prompt = generate_test_case_prompt(acceptance_criteria, request.project_context, request.tags)
-        
+        print(prompt)
         try:
             response = client.chat.completions.create(
                 model=LLM_MODEL,
@@ -1084,11 +1103,19 @@ async def generate_test_case(request: TestCaseGenerationRequest):
         bdd_preview = format_bdd_for_preview(structured_bdd)
         
         return {
-            "bdd": structured_bdd,
-            "preview": bdd_preview,
+            "bdd": structured_bdd,  # This was the parsed structure with array of scenarios
+            "preview": raw_response, #bdd_preview, --old one
             "code": code,
-            "raw_response": raw_response
+            # "raw_response": raw_response
         }
+        # return {
+        #     "bdd": {
+        #         "feature": structured_bdd.get("feature", ""),
+        #         "scenarios": raw_response  # Now contains the raw Gherkin text
+        #     },
+        #     "preview": raw_response,
+        #     "code": code,
+        #         }
     except HTTPException:
         raise
     except Exception as e:
