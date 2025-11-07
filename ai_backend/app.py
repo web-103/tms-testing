@@ -184,6 +184,7 @@ Produce *complete, executable Gherkin* for SpecFlow/Cucumber/Behave that:
   @tag1 @tag2 @tag3
   Scenario: [scenario name]
   
+  OR
   
   @tag1 @tag2 @tag3
   Scenario Outline: [scenario name]
@@ -368,7 +369,28 @@ Feature: [Feature title]
 - Domain-appropriate Backgrounds (API vs UI vs mixed).
 - No narrative text outside the Gherkin content.
 - Tags MUST appear on a separate line above Scenario/Scenario Outline declarations.
-    """
+----------------------------------------------------------------------
+### 🚫 CRITICAL FORMATTING RULE (MUST FOLLOW)
+----------------------------------------------------------------------
+
+DO NOT wrap the output in markdown code fences.
+DO NOT include ```gherkin, ```json, ``` or any triple backticks at all.
+DO NOT explain the scenarios.
+DO NOT add prose, commentary, or reasoning.
+
+Output **plain text Gherkin only**, exactly in this structure:
+
+Feature:
+  Background:
+    Given...
+  @tag1 @tag2
+  Scenario:
+    Given...
+    When...
+    Then...
+
+If multiple Features are needed, list them one after another in the same plain-text output.
+"""
     return prompt
 
 def create_playwright_prompt(test_name: str, test_steps: List[Dict], multiple_test: List[Dict], language: str, page_url: str = None, additional_context: str = None) -> str:
