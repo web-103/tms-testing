@@ -360,16 +360,6 @@ Feature: [Feature title]
 
   # Repeat for exclusions, errors, performance, security, observability, etc.
 ----------------------------------------------------------------------
-### ✅ Output Expectations
-----------------------------------------------------------------------
-- Strict Gherkin syntax (Feature, Background, Scenario, Scenario Outline).
-- Multiple features if necessary (Functional, Security, Performance, Observability).
-- Each feature includes at least one Background and multiple Scenarios/Outlines.
-- Rich Examples and data tables to cover variations.
-- Domain-appropriate Backgrounds (API vs UI vs mixed).
-- No narrative text outside the Gherkin content.
-- Tags MUST appear on a separate line above Scenario/Scenario Outline declarations.
-----------------------------------------------------------------------
 ### 🚫 CRITICAL FORMATTING RULE (MUST FOLLOW)
 ----------------------------------------------------------------------
 
@@ -1091,10 +1081,13 @@ async def generate_test_case(request: TestCaseGenerationRequest):
                 model=LLM_MODEL,
                 messages=[
                     {"role": "system", "content": "You are a senior QA automation engineer embedded in a cross-functional Agile team. Your task is to convert business requirements—provided as user stories, acceptance criteria, or product descriptions—into structured BDD-style test scenarios."},
-                    {"role": "user", "content": prompt}
+                    {
+                        "role": "user",
+                        "content": prompt + "\n\nGenerate at least 20 scenarios."
+                    }
                 ],
-                temperature=0.5,
-                max_tokens=2000
+                temperature=0.3,
+                max_tokens=8000
             )
         except Exception as ai_error:
             logger.error(f"AI API Error: {str(ai_error)}")
@@ -1102,7 +1095,6 @@ async def generate_test_case(request: TestCaseGenerationRequest):
                 status_code=503, 
                 detail="Something went wrong while contacting the AI engine. Please try again in a few moments."
             )
-        
         raw_response = response.choices[0].message.content
         
         structured_bdd = parse_bdd_response(raw_response)
