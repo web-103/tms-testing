@@ -918,18 +918,22 @@ export const runPlaywright = async (req: Request, res: Response) => {
 
 export const runPlaywrightCICD = async (req: Request, res: Response) => {
   let projectId;
+  console.log(req.query, "req.query====>");
+
   if (req.query.projectId) {
     projectId = atob(req.query.projectId as string);
   }
   const historyIds = (req.query.id as string)
     ? (req.query.id as string).split(",").map((id) => id.trim())
     : [];
+  console.log("🚀 ~ runPlaywrightCICD ~ historyIds:", historyIds)
 
   const email = req.query.email;
   let testFolder = "";
   let testFolderdir = "";
   let language = 'JavaScript';
   const getUser = await models.Users.findOne({ where: { email: email } });
+  console.log("🚀 ~ runPlaywrightCICD ~ getUser:", getUser)
   if (getUser) {
     let id = "";
     let userId = getUser.id;
@@ -937,6 +941,7 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
 
     try {
       let fileArgs = "";
+      console.log(historyIds, "historyIds==>");
       if (Array.isArray(historyIds) && historyIds.length > 0) {
         let obj = {};
         if (projectId) {
@@ -944,6 +949,7 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
         } else {
           obj = { id: historyIds };
         }
+        console.log(obj, "obj===>");
 
         const scripts = await models.PlaywrightScript.findAll({
           where: obj,
@@ -966,6 +972,17 @@ export const runPlaywrightCICD = async (req: Request, res: Response) => {
 
         if (filePaths.length > 0) fileArgs = filePaths.join(" ");
       }
+      console.log({
+        testFolderdir,
+        fileArgs,
+        testFolder,
+        historyIds,
+        userId,
+        email,
+        projectId,
+        language
+      }, "adasdasdad");
+
       await addJob(
         {
           testFolderdir,
