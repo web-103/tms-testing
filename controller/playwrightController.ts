@@ -1136,6 +1136,20 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
   let stdout = "";
   let s3Path = "";
   const reportDir = path.join(testFolderdir, "PlaywrightBaseProject/PlaywrightTests/bin/Debug/net6.0/Reports");
+  if (fs.existsSync(reportDir)) {
+    fs.readdirSync(reportDir).forEach((file) => {
+      const curPath = path.join(reportDir, file);
+      if (fs.lstatSync(curPath).isDirectory()) {
+        fs.rmSync(curPath, { recursive: true, force: true }); // Delete folder recursively
+      } else {
+        fs.unlinkSync(curPath); // Delete file
+      }
+    });
+    console.log(`🧹 Cleared report directory: ${reportDir}`);
+  } else {
+    fs.mkdirSync(reportDir, { recursive: true });
+    console.log(`📂 Created report directory: ${reportDir}`);
+  }
   const projectIdS = btoa(projectId);
   const zipPath = path.join(testFolderdir, "Projects", projectIdS, "Tests", "report.zip");
   const summaryPath = path.join(reportDir, "summary.json");
@@ -1145,11 +1159,11 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     const testFilters = fileArgs
       .split(" ") // Split fileArgs into individual test file names
       .map((file) => `FullyQualifiedName~${file.replace(".cs", "")}`) // Convert file names to FullyQualifiedName filters
-      .join("|"); // Join them with the OR operator
+      .join("|"); // Join them with the OR operator (no spaces!)
 
-    // Construct the dotnet test command
-    const testCommand = "dotnet test --filter " + testFilters;
+    const testCommand = `dotnet test --filter "${testFilters}"`; // Wrap filter in quotes
     console.log("▶️ Running:", testCommand);
+
     try {
       const testPath = `${testFolderdir}/PlaywrightBaseProject/PlaywrightTests/PlaywrightTests.csproj`;
       // ✅ Safe fallback PATH (in case process.env.PATH is missing)
