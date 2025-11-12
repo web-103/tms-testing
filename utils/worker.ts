@@ -39,3 +39,9 @@ jobQueue.on("failed", (job, err) => {
 jobQueue.on("progress", (job, progress) => {
     console.log(`🔄 Job ${job.id} progress: ${progress}%`);
 });
+jobQueue.on("stalled", (job) => {
+    console.warn(`⏸️ Job ${job.id} stalled, will be reprocessed`);
+});
+jobQueue.on("drained", () => {
+    console.log("📭 Queue drained: all waiting jobs have been processed");
+});
