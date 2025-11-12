@@ -10,10 +10,17 @@ const redisOptions = {
 
 export const jobQueue = new Queue("job-queue", {
     redis: redisOptions,
+    settings: {
+        lockDuration: Number(process.env.BULL_LOCK_DURATION_MS) || 15 * 60 * 1000,
+        stalledInterval: Number(process.env.BULL_STALLED_CHECK_MS) || 30 * 1000,
+        maxStalledCount: Number(process.env.BULL_MAX_STALLED) || 3,
+        lockRenewTime: Number(process.env.BULL_LOCK_RENEW_MS) || 5000,
+    },
 });
 
 // Add jobs
 export const addJob = async (data: any, socketId?: string) => {
+    console.log("🚀 ~ addJob ~ data:", data)
 
     await jobQueue.add("process-task", { ...data, socketId }, {
         attempts: 3, // retry 3 times if failed
