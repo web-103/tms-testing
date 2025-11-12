@@ -60,70 +60,71 @@ namespace PlaywrightTests.Base
         }
 
         [TearDown]
-        public async Task TearDown()
+public async Task TearDown()
+{
+    var testStatus = TestContext.CurrentContext.Result.Outcome.Status;
+    var testName = TestContext.CurrentContext.Test.Name;
+
+    var screenshotPath = Path.Combine(ReportDir, $"{testName}.png");
+    string? videoPath = null;
+
+    // Screenshot
+    try
+    {
+        if (Page != null)
+            await Page.ScreenshotAsync(new PageScreenshotOptions { Path = screenshotPath });
+
+        if (testStatus == NUnit.Framework.Interfaces.TestStatus.Passed)
+            Test?.Pass("Test Passed").AddScreenCaptureFromPath(screenshotPath);
+        else
+            Test?.Fail($"Test Failed: {TestContext.CurrentContext.Result.Message}")
+                 .AddScreenCaptureFromPath(screenshotPath);
+    }
+    catch (Exception ex)
+    {
+        Test?.Fail($"Screenshot error: {ex.Message}");  // Use Fail for logging error
+    }
+
+    // Video path before cleanup
+    try
+    {
+        if (Page?.Video != null)
         {
-            var testStatus = TestContext.CurrentContext.Result.Outcome.Status;
-            var testName = TestContext.CurrentContext.Test.Name;
-
-            var screenshotPath = Path.Combine(ReportDir, $"{testName}.png");
-            string? videoPath = null;
-
-            // Screenshot
-            try
-            {
-                if (Page != null)
-                    await Page.ScreenshotAsync(new PageScreenshotOptions { Path = screenshotPath });
-
-                if (testStatus == NUnit.Framework.Interfaces.TestStatus.Passed)
-                    Test?.Pass("Test Passed").AddScreenCaptureFromPath(screenshotPath);
-                else
-                    Test?.Fail($"Test Failed: {TestContext.CurrentContext.Result.Message}")
-                         .AddScreenCaptureFromPath(screenshotPath);
-            }
-            catch (Exception ex)
-            {
-                Test?.Error($"Screenshot error: {ex.Message}");
-            }
-
-            // Video path before cleanup
-            try
-            {
-                if (Page?.Video != null)
-                {
-                    videoPath = await Page.Video.PathAsync();
-                }
-            }
-            catch (Exception ex)
-            {
-                Test?.Error($"Video path error: {ex.Message}");
-            }
-
-            // Cleanup
-            if (Page != null) await Page.CloseAsync();
-            if (Context != null) await Context.CloseAsync();
-            if (Browser != null) await Browser.CloseAsync();
-            Playwright?.Dispose();
-
-            // Move video after cleanup
-            try
-            {
-                if (!string.IsNullOrEmpty(videoPath) && File.Exists(videoPath))
-                {
-                    var finalVideoPath = Path.Combine(ReportDir, $"{testName}.webm");
-                    if (File.Exists(finalVideoPath)) File.Delete(finalVideoPath);
-                    File.Move(videoPath, finalVideoPath);
-
-                    var videoHtml = $"<video width='640' height='360' controls>" +
-                                    $"<source src='{Path.GetFileName(finalVideoPath)}' type='video/webm'></video>";
-                    Test?.Info("Test Video:").Info(videoHtml);
-                }
-            }
-            catch (Exception ex)
-            {
-                Test?.Error($"Video handling error: {ex.Message}");
-            }
-
-            _extent?.Flush();
+            videoPath = await Page.Video.PathAsync();
         }
+    }
+    catch (Exception ex)
+    {
+        Test?.Fail($"Video path error: {ex.Message}");  // Use Fail for video errors
+    }
+
+    // Cleanup
+    if (Page != null) await Page.CloseAsync();
+    if (Context != null) await Context.CloseAsync();
+    if (Browser != null) await Browser.CloseAsync();
+    Playwright?.Dispose();
+
+    // Move video after cleanup
+    try
+    {
+        if (!string.IsNullOrEmpty(videoPath) && File.Exists(videoPath))
+        {
+            var finalVideoPath = Path.Combine(ReportDir, $"{testName}.webm");
+            if (File.Exists(finalVideoPath)) File.Delete(finalVideoPath);
+            File.Move(videoPath, finalVideoPath);
+
+            var videoHtml = $"<video width='640' height='360' controls>" +
+                            $"<source src='{Path.GetFileName(finalVideoPath)}' type='video/webm'></video>";
+            Test?.Info("Test Video:").Info(videoHtml);
+        }
+    }
+    catch (Exception ex)
+    {
+        Test?.Fail($"Video handling error: {ex.Message}");  // Use Fail for video handling errors
+    }
+
+    _extent?.Flush();
+}
+
     }
 }
