@@ -1,5 +1,4 @@
-import Queue, { Job } from "bull";
-import Redis from "ioredis";
+import Queue from "bull";
 
 // Shared Redis connection
 const redisOptions = {
@@ -11,10 +10,10 @@ const redisOptions = {
 export const jobQueue = new Queue("job-queue", {
     redis: redisOptions,
     settings: {
-        lockDuration: Number(process.env.BULL_LOCK_DURATION_MS) || 15 * 60 * 1000,
-        stalledInterval: Number(process.env.BULL_STALLED_CHECK_MS) || 30 * 1000,
-        maxStalledCount: Number(process.env.BULL_MAX_STALLED) || 3,
-        lockRenewTime: Number(process.env.BULL_LOCK_RENEW_MS) || 5000,
+        lockDuration: 15 * 60 * 1000,
+        stalledInterval: 30 * 1000,
+        maxStalledCount: 3,
+        lockRenewTime: 5000,
     },
 });
 
