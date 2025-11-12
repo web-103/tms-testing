@@ -2,10 +2,11 @@ import { Job } from "bull";
 import { jobQueue } from "./jobQueue";
 import { queuerunPlaywright, queuerunPlaywrightCSharp } from "./../controller/playwrightController";
 
-jobQueue.process("process-task", async (job: Job) => {
+// Sequential processing: concurrency defaults to 1
+jobQueue.process("process-task", 1, async (job: Job) => { // 1 ensures sequential
     console.log(`⚡ Processing job ${job.id}...`);
 
-    // report progress every 10s
+    // Report progress every 10s
     const progressInterval = setInterval(() => {
         job.progress(50); // Bull v3 syntax
     }, 10000);
@@ -16,25 +17,25 @@ jobQueue.process("process-task", async (job: Job) => {
         } else {
             await queuerunPlaywrightCSharp(job.data);
         }
+
         console.log(`✅ Job ${job.id} completed`);
         return { status: "done" };
-    } catch (err) {
+    } catch (err: any) {
         console.error(`❌ Job ${job.id} failed:`, err);
-        throw err; // so Bull retries if configured
+        throw err; // ensures Bull retries if configured
     } finally {
         clearInterval(progressInterval);
     }
 });
 
-
-
-// Example functions (your custom logic)
-
+// Event listeners for logging
 jobQueue.on("completed", (job) => {
-    console.log(`✅ Job ${job.id} completed`);
+    console.log(`🎉 Job ${job.id} fully completed`);
 });
 
 jobQueue.on("failed", (job, err) => {
-    console.error(`❌ Job ${job.id} failed: ${err.message}`);
+    console.error(`⚠️ Job ${job.id} failed: ${err.message}`);
 });
-
+jobQueue.on("progress", (job, progress) => {
+    console.log(`🔄 Job ${job.id} progress: ${progress}%`);
+});
