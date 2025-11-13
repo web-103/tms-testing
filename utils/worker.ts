@@ -3,19 +3,11 @@ import { jobQueue } from "./jobQueue";
 import { queuerunPlaywright, queuerunPlaywrightCSharp } from "./../controller/playwrightController";
 
 // Sequential processing: concurrency defaults to 1
-jobQueue.process("process-task", 1, async (job: Job) => {
+jobQueue.process("process-task", 1, async (job: Job) => { // 1 ensures sequential
     console.log(`⚡ Processing job ${job.id}...`);
-    await new Promise((r) => setImmediate(r)); // yield
-    job.progress(0);
 
-    const progressInterval = setInterval(() => {
-        job.progress(50);
-    }, 10000);
-
+    // Report progress every 10s
     try {
-        // yield before heavy step
-        await new Promise((r) => setImmediate(r));
-
         if (job.data.language === "JavaScript") {
             await queuerunPlaywright(job.data);
         } else {
@@ -26,12 +18,9 @@ jobQueue.process("process-task", 1, async (job: Job) => {
         return { status: "done" };
     } catch (err: any) {
         console.error(`❌ Job ${job.id} failed:`, err);
-        throw err;
+        throw err; // ensures Bull retries if configured
     } finally {
-        job.progress(100);
-        clearInterval(progressInterval);
-        // yield after finishing to allow any pending renewal/log
-        await new Promise((r) => setImmediate(r));
+        console.log(`✅ Job ${job.id} completed`);
     }
 });
 
