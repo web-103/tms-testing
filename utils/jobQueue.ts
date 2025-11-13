@@ -10,8 +10,8 @@ const redisOptions = {
 export const jobQueue = new Queue("job-queue", {
     redis: redisOptions,
     settings: {
-        lockDuration: 15 * 60 * 1000,
-        stalledInterval: 30 * 1000,
+        lockDuration: 30 * 60 * 1000,
+        stalledInterval: 120 * 1000,
         maxStalledCount: 3,
         lockRenewTime: 5000,
     },
