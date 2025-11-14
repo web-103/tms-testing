@@ -7,24 +7,29 @@ const redisOptions = {
     password: process.env.REDIS_PASSWORD || undefined,
 };
 
-export const jobQueue = new Queue("job-queue", {
+export const jobQueue = new Queue("job-queue-local", {
     redis: redisOptions,
     settings: {
-        lockDuration: 30 * 60 * 1000,
-        stalledInterval: 120 * 1000,
-        maxStalledCount: 3,
+        lockDuration: 30 * 1000,      // 30s lock (choose 30–120s)
+        stalledInterval: 10 * 1000,   // check every 10s
+        maxStalledCount: 20,
         lockRenewTime: 5000,
     },
+
 });
 
 // Add jobs
 export const addJob = async (data: any, socketId?: string) => {
-    console.log("🚀 ~ addJob ~ data:", data)
+    console.log(socketId, "🚀 ~ addJob ~ data:", data)
 
-    await jobQueue.add("process-task", { ...data, socketId }, {
-        attempts: 3, // retry 3 times if failed
-        backoff: 5000, // wait 5s before retry
-        removeOnComplete: true,
-        removeOnFail: false,
-    });
+    await jobQueue.add(
+        "process-task",
+        { ...data, socketId },
+        {
+            attempts: 1,
+            backoff: 5000,
+            removeOnComplete: true,
+            removeOnFail: false,
+        }
+    );
 };
