@@ -17,7 +17,11 @@ jobQueue.process("process-task", 1, async (job: Job) => { // 1 ensures sequentia
         if (job.data.language === "JavaScript") {
             await queuerunPlaywright(job.data);
         } else {
-            await queuerunPlaywrightCSharp(job.data);
+            try {
+                await queuerunPlaywrightCSharp(job.data);
+            } catch (err) {
+                console.error(`C# job ${job.id} encountered an error but will be marked completed:`, err);
+            }
         }
 
         console.log(`✅ Job ${job.id} completed`);
