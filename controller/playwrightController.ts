@@ -1207,10 +1207,21 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     // Save summary JSON (optional)
     fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2));
 
-    // Zip the report folder
-    await zipPlaywrightReport(reportDir, zipPath);
-    s3Path = await uploadZip(zipPath);
-    console.log("🚀 ~ queuerunPlaywrightCSharp ~ s3Path:", s3Path)
+    // Zip the report folder (ensure output directory exists)
+    const zipOutDir = path.dirname(zipPath);
+    if (!fs.existsSync(zipOutDir)) {
+      fs.mkdirSync(zipOutDir, { recursive: true });
+    }
+    try {
+      await zipPlaywrightReport(reportDir, zipPath);
+    } catch (error) {
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
+    }
+    try {
+      s3Path = await uploadZip(zipPath);
+    } catch (error) {
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
+    }
 
     // Example DB insert or API call
     if (fs.existsSync(summaryPath)) {
