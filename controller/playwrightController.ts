@@ -1133,6 +1133,10 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     email,
     projectId,
   } = data;
+  if (!testFolderdir || !projectId) {
+    try { console.error("Missing required fields for C# run", { testFolderdir, projectId }); } catch (e) { }
+    return;
+  }
   let stdout = "";
   let s3Path = "";
   const reportDir = path.join(testFolderdir, "PlaywrightBaseProject/PlaywrightTests/bin/Debug/net6.0/Reports");
@@ -1166,11 +1170,9 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
 
     try {
       const testPath = `${testFolderdir}/PlaywrightBaseProject/PlaywrightTests/PlaywrightTests.csproj`;
-      // ✅ Safe fallback PATH (in case process.env.PATH is missing)
       const safePath = process.env.PATH || "/usr/local/bin:/usr/bin:/bin";
       console.log("🚀 ~ queuerunPlaywrightCSharp ~ testPath:", testPath)
 
-      // ✅ Execute dotnet test with explicit shell & proper PATH
       const result = await execAsync(testCommand, {
         cwd: path.dirname(testPath),
         shell: process.platform === "win32" ? undefined : "/bin/bash", // only for Ubuntu
@@ -1179,12 +1181,12 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
           PATH: `${safePath}:/snap/bin`, // ensures dotnet is visible
         },
       });
-      stdout = result.stdout;
+      stdout = result.stdout || "";
       console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", stdout)
     } catch (error: any) {
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
-      stdout = error.stdout;
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error.stdout)
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error?.message || error)
+      stdout = (error && error.stdout) || "";
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error?.stdout)
 
     }
     // Execute the command
@@ -1236,7 +1238,9 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     console.log("✅ Summary JSON created:", summary);
 
     console.log("✅ Test history created successfully!");
+    return;
   } catch (error) {
     console.error("🚀 ~ queuerunPlaywrightCSharp ~ error:", error);
+    return;
   }
 };
