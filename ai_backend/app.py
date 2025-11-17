@@ -360,27 +360,16 @@ Feature: [Feature title]
 
   # Repeat for exclusions, errors, performance, security, observability, etc.
 ----------------------------------------------------------------------
-### 🚫 CRITICAL FORMATTING RULE (MUST FOLLOW)
+### ✅ Output Expectations
 ----------------------------------------------------------------------
-
-DO NOT wrap the output in markdown code fences.
-DO NOT include ```gherkin, ```json, ``` or any triple backticks at all.
-DO NOT explain the scenarios.
-DO NOT add prose, commentary, or reasoning.
-
-Output **plain text Gherkin only**, exactly in this structure:
-
-Feature:
-  Background:
-    Given...
-  @tag1 @tag2
-  Scenario:
-    Given...
-    When...
-    Then...
-
-If multiple Features are needed, list them one after another in the same plain-text output.
-"""
+- Strict Gherkin syntax (Feature, Background, Scenario, Scenario Outline).
+- Multiple features if necessary (Functional, Security, Performance, Observability).
+- Each feature includes at least one Background and multiple Scenarios/Outlines.
+- Rich Examples and data tables to cover variations.
+- Domain-appropriate Backgrounds (API vs UI vs mixed).
+- No narrative text outside the Gherkin content.
+- Tags MUST appear on a separate line above Scenario/Scenario Outline declarations.
+    """
     return prompt
 
 def create_playwright_prompt(test_name: str, test_steps: List[Dict], multiple_test: List[Dict], language: str, page_url: str = None, additional_context: str = None) -> str:
@@ -452,47 +441,58 @@ Generate ONLY the test code without explanations or markdown formatting.
     elif language.lower() == "csharp" or language.lower() == "c#":
         prompt += """
 Requirements:
-- Use Microsoft.Playwright with NUnit framework
+- Use Microsoft.Playwright (Version 1.56.0) with NUnit (Version 3.13.3)
 - Generate a complete test class with namespace PlaywrightTests.Tests
 - Class name should be based on the test name (e.g., {TestName}Tests)
-- Include ONLY the following required imports:
+- Include ONLY the following imports:
   * using System;
   * using System.Threading.Tasks;
   * using Microsoft.Playwright;
   * using NUnit.Framework;
   * using PlaywrightTests.Base;
 
-CRITICAL TEST STRUCTURE - Follow this exact pattern:
+CRITICAL TEST STRUCTURE (follow exactly):
 1. Namespace must be: PlaywrightTests.Tests
-2. Class should be decorated with [TestFixture]
-3. Class must inherit from BaseTest: public class {TestName}Tests : BaseTest
-4. DO NOT include any private fields (browser, context, page, extent, test) - these are in BaseTest
-5. DO NOT include [OneTimeSetUp], [SetUp], or [TearDown] methods - these are handled by BaseTest
-6. Access the page using Page! (with null-forgiving operator)
-7. Access the test reporter using Test? (with null-conditional operator)
+2. Class must have [TestFixture]
+3. Class must inherit from BaseTest:
+      public class {TestName}Tests : BaseTest
+4. DO NOT create any fields for browser, context, page, or test (these exist in BaseTest)
+5. DO NOT generate SetUp / OneTimeSetUp / TearDown methods (BaseTest already handles them)
+6. Always access page as Page! (null-forgiving)
+7. Always access reporter as Test? (null-conditional)
 
-Test Methods Structure:
-- Generate separate [Test] methods for each test data variant
-- Each test method should be: public async Task {MethodName}()
-- Wrap all test logic in try-catch block:
-  try {
-    // Test steps here using await Page!.GotoAsync(), Page!.FillAsync(), Page!.ClickAsync(), etc.
-    // Use await for all Playwright operations
-    // Add Test?.Pass("success message") at the end
-  }
-  catch (Exception ex) {
-    Test?.Fail($"Exception occurred: {ex.Message}");
-    throw;
-  }
+Test Methods:
+- Create separate [Test] methods for each test scenario or dataset
+- Signature for each:
+      public async Task {MethodName}()
+- All test logic must be wrapped in a try-catch:
+      try {
+          // steps
+          Test?.Pass("message");
+      }
+      catch (Exception ex) {
+          Test?.Fail($"Exception occurred: {ex.Message}");
+          throw;
+      }
+- Replace template values with actual test data
+- All Playwright calls must use await
+- Add real assertions using:
+      Assert.That(...)
+      await Assertions.Expect(...).ToHaveTextAsync(...)
+  (Use ONLY this Playwright assertion style for compatibility with v1.56.0)
 
-- Replace template values (e.g., email/password) with actual values from test data
-- Use Page! for accessing page object (null-forgiving operator)
-- Use Test?.Pass() or Test?.Fail() for reporting (null-conditional operator)
-- Include proper await syntax for all Playwright operations
-- Add meaningful assertions using NUnit Assert or Playwright expect() where needed
+Playwright Assertion Rules (IMPORTANT):
+- Use NUnit assertion:
+      Assert.That(value, Is.EqualTo("expected"));
+- Use Playwright 1.56 assertion:
+      await Assertions.Expect(locator).ToHaveTextAsync("expected");
+- Example combined validation:
+      Assert.That(linkText, Is.EqualTo("Dashboard"));
+      await Assertions.Expect(dashboardLink).ToHaveTextAsync("Dashboard");
+      Assert.That(dashboardText.Trim(), Is.EqualTo("Dashboard"), 
+          "Dashboard link text should match expected value.");
 
-Example Structure:
-```
+Example structure to follow:
 using System;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
@@ -510,9 +510,9 @@ namespace PlaywrightTests.Tests
             try
             {
                 await Page!.GotoAsync("https://example.com/login");
-                await Page.FillAsync("//input[@id='email']", "user@example.com");
-                await Page.FillAsync("//input[@id='password']", "password123");
-                await Page.ClickAsync("//button[@type='submit']");
+                await Page!.FillAsync("//input[@id='email']", "user@example.com");
+                await Page!.FillAsync("//input[@id='password']", "password123");
+                await Page!.ClickAsync("//button[@type='submit']");
                 Test?.Pass("Login successful");
             }
             catch (Exception ex)
@@ -523,17 +523,14 @@ namespace PlaywrightTests.Tests
         }
     }
 }
-```
 
-IMPORTANT:
-- You must not add comments in the code (except minimal inline comments if absolutely necessary)
-- DO NOT generate SetUp/TearDown methods - they are in BaseTest
-- DO NOT declare browser, context, page, or test fields - they are in BaseTest
-- Use Page! to access the page (inherited from BaseTest)
-- Use Test? for reporting (inherited from BaseTest)
-- All async operations must use await
-- Use modern C# best practices
-- Each test method must have try-catch block with Test?.Pass() and Test?.Fail()
+IMPORTANT OUTPUT RULES:
+- Generate ONLY the test class (no explanations, no markdown formatting)
+- No comments unless absolutely required
+- No SetUp/TearDown overrides
+- No browser/context/page/test declarations
+- Must use Page! and Test?
+- Must use NUnit Assert.That and Playwright Assertions.Expect for all validations
 
 Generate ONLY the test class code without explanations or markdown formatting.
 """
@@ -1081,13 +1078,10 @@ async def generate_test_case(request: TestCaseGenerationRequest):
                 model=LLM_MODEL,
                 messages=[
                     {"role": "system", "content": "You are a senior QA automation engineer embedded in a cross-functional Agile team. Your task is to convert business requirements—provided as user stories, acceptance criteria, or product descriptions—into structured BDD-style test scenarios."},
-                    {
-                        "role": "user",
-                        "content": prompt + "\n\nGenerate at least 20 scenarios."
-                    }
+                    {"role": "user", "content": prompt}
                 ],
-                temperature=0.3,
-                max_tokens=8000
+                temperature=0.5,
+                max_tokens=2000
             )
         except Exception as ai_error:
             logger.error(f"AI API Error: {str(ai_error)}")
@@ -1095,6 +1089,7 @@ async def generate_test_case(request: TestCaseGenerationRequest):
                 status_code=503, 
                 detail="Something went wrong while contacting the AI engine. Please try again in a few moments."
             )
+        
         raw_response = response.choices[0].message.content
         
         structured_bdd = parse_bdd_response(raw_response)
