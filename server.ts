@@ -1,5 +1,6 @@
-// Imports
+import { Sentry } from "./config/sentry";
 import express from "express";
+const app = express();
 import cors from "cors";
 import bodyParser from "body-parser";
 import i18n from "i18n";
@@ -15,9 +16,9 @@ import { initSocket } from "./services/socketHandler";
 import { jobQueue } from "./utils/jobQueue";
 import "./utils/worker";
 import { Job } from "bull";
-import { SOCKET_NAMESPACE } from "./utils/constant";
+import { ENVIRONMENTS, SOCKET_NAMESPACE } from "./utils/constant";
 import models from "./models/index";
-const app = express(); // Create an instance of the Express application
+
 app.use(cors());
 
 app.use(
@@ -54,7 +55,6 @@ app.use(
 
 const server = http.createServer(app);
 
-
 const io = require("socket.io")(server, {
   pingInterval: 3000, // how often to ping/pong.
   pingTimeout: 20000, // time after which the connection is considered timed-out.
@@ -78,9 +78,7 @@ initSocket(io);
 const ioNs = io.of(SOCKET_NAMESPACE);
 redisClient.on("connect", () => console.log("✅ Redis connected"));
 
-
 jobQueue.on("active", async (job: Job) => {
-
   if (job.data.socketId) {
     const exists = await models.Users.findOne({
       where: { id: job.data.userId, deletedAt: null },
@@ -99,7 +97,10 @@ jobQueue.on("completed", async (job: Job, result) => {
     const exists = await models.Users.findOne({
       where: { id: job.data.userId, deletedAt: null },
     });
-    const sId = job.data.socketId === exists.socketId ? job.data.socketId : exists.socketId;
+    const sId =
+      job.data.socketId === exists.socketId
+        ? job.data.socketId
+        : exists.socketId;
     ioNs.to(sId).emit("jobCompleted", {
       data: {
         eventType: "jobCompleted",
@@ -182,6 +183,23 @@ app.get(
   }
 );
 
+const isDev = process.env.ENVIRONMENT === ENVIRONMENTS.DEVELOPMENT;
+
+if (isDev) {
+  app.get("/sentry-test", (req, res) => {
+    Sentry.captureMessage("TMS: Manual Sentry test message", {
+      level: "error",
+    });
+    res.json({ message: "TMS: Manual test message sent to Sentry!" });
+  });
+
+  app.use(Sentry.expressErrorHandler());
+
+  app.use((err, req, res, next) => {
+    res.status(500).send(res.sentry + "\n");
+  });
+}
+
 // Set the server port from environment variables or use default port
 app.set("port", process.env.PORT || 5001);
 
@@ -192,5 +210,3 @@ server.listen(app.get("port"), () => {
     )}...`
   ); // Log the server's running status
 });
-
-

@@ -424,3 +424,8 @@ export const SIGN_IN_TYPE = {
 };
 
 export const GITHUBAPIURL = "https://api.github.com";
+
+export const ENVIRONMENTS = {
+  DEVELOPMENT: "development",
+  PRODUCTION: "production",
+};
