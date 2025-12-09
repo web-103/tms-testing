@@ -256,22 +256,87 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
 
       fs.writeFileSync(specFilePath, specContent.trim());
     } else if (body.language === 'C#') {
-      const folder = path.resolve(
+      const projectRoot = path.resolve(
         __dirname,
-        `../../playwright-csharp/Projects/${body.projectId}/Tests`
+        `../../playwright-csharp/Projects/${body.projectId}`
       );
-      console.log("🚀 ~ addPlaywrightData ~ folder:", folder)
+      const dotnetProjectDir = path.resolve(projectRoot, "PlaywrightTests");
+      const testsFolder = path.resolve(dotnetProjectDir, "Tests");
 
-      if (!fs.existsSync(folder)) {
-        console.log("Creating folder:", folder);
-        fs.mkdirSync(folder, { recursive: true });
+      console.log("🚀 ~ addPlaywrightData (C#) ~ projectRoot:", projectRoot);
+
+      // If the per-project PlaywrightTests project does not exist, initialize it
+      if (!fs.existsSync(dotnetProjectDir)) {
+        console.log("Creating C# Playwright project at:", dotnetProjectDir);
+
+        if (!fs.existsSync(projectRoot)) {
+          fs.mkdirSync(projectRoot, { recursive: true });
+        }
+
+        try {
+          // dotnet new nunit -n PlaywrightTests
+          await execAsync("dotnet new nunit -n PlaywrightTests", {
+            cwd: projectRoot,
+          });
+          // Remove default UnitTest1.cs created by dotnet new
+          try {
+            const defaultTestFile = path.resolve(dotnetProjectDir, "UnitTest1.cs");
+            if (fs.existsSync(defaultTestFile)) {
+              fs.unlinkSync(defaultTestFile);
+            }
+          } catch (e) { }
+
+          // Copy template files into the new PlaywrightTests project
+          const templateRoot = process.cwd();
+
+          const filesToCopy = [
+            "PlaywrightTests.csproj",
+            "ExtentManager.cs",
+            "BaseTest.cs",
+          ];
+
+          for (const fileName of filesToCopy) {
+            const source = path.resolve(templateRoot, fileName);
+            const target = path.resolve(dotnetProjectDir, fileName);
+            if (fs.existsSync(source)) {
+              fs.copyFileSync(source, target);
+            }
+          }
+
+          // Ensure Tests folder exists
+          if (!fs.existsSync(testsFolder)) {
+            fs.mkdirSync(testsFolder, { recursive: true });
+          }
+
+          // dotnet restore
+          await execAsync("dotnet restore", { cwd: dotnetProjectDir });
+
+          // dotnet build
+          await execAsync("dotnet build", { cwd: dotnetProjectDir });
+
+          // playwright install (for .NET)
+          try {
+            await execAsync("playwright install", { cwd: dotnetProjectDir });
+          } catch (e) {
+            console.log("⚠️ playwright install (C#) failed or is unavailable:", e);
+          }
+        } catch (e) {
+          console.log("❌ Error initializing C# Playwright project:", e);
+        }
+      } else {
+        // Ensure Tests folder exists when project already initialized
+        if (!fs.existsSync(testsFolder)) {
+          fs.mkdirSync(testsFolder, { recursive: true });
+        }
       }
+
+      const folder = testsFolder;
       const match = body.content.match(/class\s+([A-Za-z0-9_]+)/);
-      console.log("🚀 ~ addPlaywrightData ~ match:", match[1])
+      console.log("🚀 ~ addPlaywrightData ~ match:", match[1]);
       const randomString = Math.random().toString(36).substring(2, 8);
       specFileName = `${match[1]}.cs`;
       specFilePath = path.resolve(folder, specFileName);
-      console.log("🚀 ~ addPlaywrightData ~ specFilePath:", specFilePath)
+      console.log("🚀 ~ addPlaywrightData ~ specFilePath:", specFilePath);
 
       let specContent = body.content;
 
@@ -1134,17 +1199,32 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     projectId,
   } = data;
   if (!testFolderdir || !projectId) {
-    try { console.error("Missing required fields for C# run", { testFolderdir, projectId }); } catch (e) { }
+    try {
+      console.error("Missing required fields for C# run", {
+        testFolderdir,
+        projectId,
+      });
+    } catch (e) { }
     return;
   }
   let stdout = "";
   let s3Path = "";
-  const reportDir = path.join(testFolderdir, "PlaywrightBaseProject/PlaywrightTests/bin/Debug/net6.0/Reports");
+  const projectIdS = btoa(String(projectId));
+  const dotnetProjectDir = path.join(
+    testFolderdir,
+    "Projects",
+    projectIdS,
+    "PlaywrightTests"
+  );
+  const reportDir = path.join(
+    dotnetProjectDir,
+    "bin/Debug/net6.0/Reports"
+  );
   if (fs.existsSync(reportDir)) {
     fs.readdirSync(reportDir).forEach((file) => {
       const curPath = path.join(reportDir, file);
       if (fs.lstatSync(curPath).isDirectory()) {
-        fs.rmSync(curPath, { recursive: true, force: true }); // Delete folder recursively
+        fs.rmSync(curPath, { recursive: true, force: true });
       } else {
         fs.unlinkSync(curPath); // Delete file
       }
@@ -1154,8 +1234,13 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     fs.mkdirSync(reportDir, { recursive: true });
     console.log(`📂 Created report directory: ${reportDir}`);
   }
-  const projectIdS = btoa(projectId);
-  const zipPath = path.join(testFolderdir, "Projects", projectIdS, "Tests", "report.zip");
+  const zipPath = path.join(
+    testFolderdir,
+    "Projects",
+    projectIdS,
+    "Tests",
+    "report.zip"
+  );
   const summaryPath = path.join(reportDir, "summary.json");
 
   try {
@@ -1169,9 +1254,9 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     console.log("▶️ Running:", testCommand);
 
     try {
-      const testPath = `${testFolderdir}/PlaywrightBaseProject/PlaywrightTests/PlaywrightTests.csproj`;
+      const testPath = path.join(dotnetProjectDir, "PlaywrightTests.csproj");
       const safePath = process.env.PATH || "/usr/local/bin:/usr/bin:/bin";
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ testPath:", testPath)
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ testPath:", testPath);
 
       const result = await execAsync(testCommand, {
         cwd: path.dirname(testPath),
@@ -1179,19 +1264,24 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
         env: {
           ...process.env,
           PATH: `${safePath}:/snap/bin`, // ensures dotnet is visible
+          PROJECT_ID: String(projectId),
         },
       });
       stdout = result.stdout || "";
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", stdout)
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ result:", stdout);
     } catch (error: any) {
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error?.message || error)
+      console.log(
+        "🚀 ~ queuerunPlaywrightCSharp ~ error:",
+        error?.message || error
+      );
       stdout = (error && error.stdout) || "";
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error?.stdout)
-
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error?.stdout);
     }
     // Execute the command
 
-    const summaryLine = stdout.split("\n").find((line) => line.includes("Failed:") && line.includes("Passed:"));
+    const summaryLine = stdout
+      .split("\n")
+      .find((line) => line.includes("Failed:") && line.includes("Passed:"));
     // Parse summary counts
     const summary = summaryLine
       ? {
@@ -1202,7 +1292,7 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
         duration: summaryLine.match(/Duration:\s+([0-9]+)\s*s/)?.[1] || "",
       }
       : { failed: 0, passed: 0, skipped: 0, total: 0, duration: "" };
-    console.log("🚀 ~ queuerunPlaywrightCSharp ~ summary:", summary)
+    console.log("🚀 ~ queuerunPlaywrightCSharp ~ summary:", summary);
 
     // Save summary JSON (optional)
     fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2));
@@ -1215,12 +1305,12 @@ export const queuerunPlaywrightCSharp = async (data: any) => {
     try {
       await zipPlaywrightReport(reportDir, zipPath);
     } catch (error) {
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error);
     }
     try {
       s3Path = await uploadZip(zipPath);
     } catch (error) {
-      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error)
+      console.log("🚀 ~ queuerunPlaywrightCSharp ~ error:", error);
     }
 
     // Example DB insert or API call
