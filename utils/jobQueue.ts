@@ -10,17 +10,16 @@ const redisOptions = {
 export const jobQueue = new Queue("job-queue-local", {
     redis: redisOptions,
     settings: {
-        lockDuration: 30 * 1000,      // 30s lock (choose 30–120s)
-        stalledInterval: 10 * 1000,   // check every 10s
+        lockDuration: 30 * 1000, // 30s lock (choose 30–120s)
+        stalledInterval: 10 * 1000, // check every 10s
         maxStalledCount: 20,
         lockRenewTime: 5000,
     },
-
 });
 
 // Add jobs
 export const addJob = async (data: any, socketId?: string) => {
-    console.log(socketId, "🚀 ~ addJob ~ data:", data)
+    console.log(socketId, "🚀 ~ addJob ~ data:", data);
 
     await jobQueue.add(
         "process-task",

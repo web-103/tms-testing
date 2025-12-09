@@ -3,16 +3,8 @@ import { jobQueue } from "./jobQueue";
 import { queuerunPlaywright, queuerunPlaywrightCSharp } from "./../controller/playwrightController";
 
 // Sequential processing: concurrency defaults to 1
-jobQueue.process("process-task", 1, async (job: Job) => { // 1 ensures sequential
-    console.log(`⚡ Processing job ${job.id}...`);
 
-    // Report progress every 10s
-    const heartbeat = setInterval(() => {
-        try {
-            job.progress(Math.floor(Date.now() / 1000));
-        } catch (e) { }
-    }, 10000);
-
+const processSingleJob = async (job: Job) => {
     try {
         if (job.data.language === "JavaScript") {
             await queuerunPlaywright(job.data);
@@ -20,24 +12,28 @@ jobQueue.process("process-task", 1, async (job: Job) => { // 1 ensures sequentia
             try {
                 await queuerunPlaywrightCSharp(job.data);
             } catch (err) {
-                console.error(`C# job ${job.id} encountered an error but will be marked completed:`, err);
+                console.error(
+                    `C# job ${job.id} encountered an error but will be marked completed:`,
+                    err
+                );
             }
         }
-
         console.log(`✅ Job ${job.id} completed`);
         return { status: "done" };
     } catch (err: any) {
         console.error(`❌ Job ${job.id} failed:`, err);
         throw err; // ensures Bull retries if configured
-    } finally {
-        clearInterval(heartbeat);
     }
+};
+
+jobQueue.process("process-task", 10, async (job: Job) => {
+    return processSingleJob(job);
 });
 
-// Event listeners for logging
-jobQueue.on("stalled", (job) => {
-    console.warn(`⏸️ Job ${job.id} stalled, will be reprocessed`);
+jobQueue.on("completed", (job) => {
+    console.log(`✅ Job ${job.id} completed`);
 });
-jobQueue.on("drained", () => {
-    console.log("📭 Queue drained: all waiting jobs have been processed");
+
+jobQueue.on("failed", (job, err) => {
+    console.error(`❌ Job ${job.id} failed: ${err.message}`);
 });
