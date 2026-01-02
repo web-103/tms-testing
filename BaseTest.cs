@@ -5,6 +5,7 @@ using Microsoft.Playwright;
 using NUnit.Framework;
 using AventStack.ExtentReports;
 using AventStack.ExtentReports.Reporter;
+using PlaywrightTests;   // ✅ ADD THIS
 
 
 namespace PlaywrightTests.Base
