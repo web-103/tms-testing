@@ -150,7 +150,7 @@ app.use("/api/v1/", apiRouter);
 app.get(
   "/healthCheck",
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    res.status(200).end();
+    res.status(200).end("Service is healthy");
   }
 );
 
