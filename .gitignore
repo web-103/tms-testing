@@ -4,3 +4,5 @@ dist/*
 package-lock.json
 ai_backend/.env
 ai_backend/venv
+microservices/node_modules
+microservices/dist
