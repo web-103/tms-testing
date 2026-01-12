@@ -10,7 +10,7 @@ declare module "socket.io" {
 }
 
 async function initSocket(ioInstance: IOServer): Promise<IOServer> {
-  const ioData = ioInstance.of(`/${process.env.SOCKET_URL}/socket.io`);
+  const ioData = process.env.SOCKET_URL ? ioInstance.of(`/${process.env.SOCKET_URL}/socket.io`) : ioInstance.of(`/socket.io`);
   authorizeSocket(ioData);
 
   ioData.on("connection", async (socket: Socket) => {

@@ -72,7 +72,7 @@ const io = require("socket.io")(server, {
 app.locals.io = io;
 
 initSocket(io);
-const ioNs = io.of(SOCKET_NAMESPACE);
+const ioNs = process.env.SOCKET_URL ? io.of(SOCKET_NAMESPACE) : io;
 redisClient.on("connect", () => console.log("✅ Redis connected"));
 
 jobQueue.on("active", async (job: Job) => {
@@ -150,7 +150,7 @@ app.use("/api/v1/", apiRouter);
 app.get(
   "/healthCheck",
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    res.status(200).end("Service is healthy");
+    res.status(200).end("OK");
   }
 );
 
