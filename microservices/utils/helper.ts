@@ -17,6 +17,26 @@ export const _statuscode: Record<string, number> = {
   PLAN_EXPIRED: 402,
 };
 
+export const _getError = (error: any): string => {
+  let message: string = error;
+  if (error instanceof Error || error instanceof TypeError) {
+    message = error.message;
+  } else if (
+    ["SequelizeDatabaseError", "SequelizeUniqueConstraintError"].includes(
+      error.name
+    )
+  ) {
+    message = error.original.sqlMessage;
+  } else if (error.name === "SequelizeCustomError") {
+    message = error.errors[0].message;
+  } else if (error.name === "SequelizeValidationError") {
+    message = error.errors[0].message;
+  } else if (error.ret_msg) {
+    message = error.ret_msg;
+  }
+  return message;
+};
+
 export enum SortOrder {
   ASC = "ASC",
   DESC = "DESC",

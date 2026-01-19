@@ -1,7 +1,7 @@
 "use strict";
 
 import { Sequelize, Model } from "sequelize";
-import * as dbConfig from "../config/db.config"; 
+import * as dbConfig from "../config/db.config";
 
 import PlanModel from "./plan";
 import UserModel from "./users";
@@ -12,6 +12,8 @@ import PlaywrightScriptTestModel from "./playwrightScriptTest";
 import PlaywrightScriptTestHistoryModel from "./playwrightScriptTestsHistory";
 import ProjectModel from "./project";
 import jiraIntegration from "./jiraIntegration";
+import DefectmangementModel from "./defectManagement";
+import NotificationModel from "./notification";
 
 const sequelize = new Sequelize(
   dbConfig.database,
@@ -60,6 +62,8 @@ const DB: any = {
   Projects: ProjectModel(sequelize),
   PlaywrightScriptTestHistory: PlaywrightScriptTestHistoryModel(sequelize),
   PlaywrightScriptTest: PlaywrightScriptTestModel(sequelize),
+  DefectManagement: DefectmangementModel(sequelize),
+  Notification: NotificationModel(sequelize),
   sequelize,
   Sequelize, //  library
 };
@@ -82,6 +86,31 @@ DB.Plan.hasMany(DB.UserPlans, {
 DB.Users.hasMany(DB.UserPlans, {
   foreignKey: "userId",
   as: "userPlans",
+});
+
+DB.TestCase.hasMany(DB.DefectManagement, {
+  foreignKey: "testCaseId",
+  as: "defectManagement",
+});
+
+DB.DefectManagement.belongsTo(DB.TestCase, {
+  foreignKey: "testCaseId",
+  as: "testCase",
+});
+
+DB.DefectManagement.belongsTo(DB.Users, {
+  foreignKey: "assignee_id",
+  as: "assignee",
+});
+
+DB.DefectManagement.belongsTo(DB.Projects, {
+  foreignKey: "project_id",
+  as: "project",
+});
+
+DB.DefectManagement.belongsTo(DB.Users, {
+  foreignKey: "reported_by",
+  as: "reporter",
 });
 
 export default DB;

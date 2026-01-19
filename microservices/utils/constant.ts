@@ -248,6 +248,17 @@ export const USERTYPES = {
   ADMIN: "admin",
 };
 
+export const _statuscode = {
+  SUCCESS: 200,
+  CREATED: 201,
+  ERROR: 500,
+  BAD_REQUEST: 400,
+  NOT_FOUND: 404,
+  VALIDATON_ERROR: 422,
+  UNAUTHORISED: 401,
+  FORBIDDEN: 403,
+};
+
 export const MIDDLEWARE = {
   TOKEN_REQUIRED: "Authorization token is required",
   TOKEN_EXPIRED: "Token has expired",
@@ -295,3 +306,26 @@ export const AWS_CONFIG = {
 };
 
 export const SOCKET_NAMESPACE = `/${process.env.SOCKET_URL}/socket.io`;
+export const NOTIFICATION_TYPE = {
+  DEFECT: "defect",
+};
+
+export const PROJECT = {
+  PROJECT_ALREADY_EXISTS: "Project already exists.",
+  PROJECT_CREATION_SUCCESS: "Project created successfully.",
+  PROJECT_CREATION_FAILED: "Failed to create project.",
+  PROJECT_FETCH_SUCCESS: "Projects fetched successfully.",
+  PROJECT_FETCH_FAILED: "Failed to fetch projects.",
+  PROJECT_FETCH_BY_ID_SUCCESS: "Project fetched successfully.",
+  PROJECT_FETCH_BY_ID_FAILED: "Failed to fetch project.",
+  PROJECT_UPDATE_SUCCESS: "Project updated successfully.",
+  PROJECT_UPDATE_FAILED: "Failed to update project.",
+  PROJECT_DELETE_SUCCESS: "Project deleted successfully.",
+  PROJECT_DELETE_FAILED: "Failed to delete project.",
+  PROJECT_NOT_FOUND: "Project not found.",
+  PROJECT_LINKED_WITH_MODULES:
+    "Project has Contains data therefor cannot be delete.",
+  PROJECT_UNAUTHORIZED_ACCESS: "You are not authorized to access this project",
+};
+
+export const FONT_FAMILY = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;

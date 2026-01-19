@@ -1,5 +1,6 @@
 import * as path from "path";
 import fs from "fs";
+import * as ejs from "ejs";
 
 interface EmailResponse {
   status: number;
@@ -80,6 +81,84 @@ export const sendUIAutomationTestResult = async (
     });
   } catch (err) {
     const errorMessage = (err as Error).message || "Unexpected error occurred";
+    console.error("Error during email sending:", err);
+    return {
+      status: 0,
+      message: errorMessage,
+    };
+  }
+};
+export const formatEmail = async (
+  emailContent: string,
+  data: Record<string, any>
+): Promise<string> => {
+  const rex = /{{(.*?)}}/g;
+  let key;
+  if ("object" in data) {
+    data = data.object;
+  }
+  let tempEmailContent = emailContent;
+
+  while ((key = rex.exec(emailContent))) {
+    let tempVar = "";
+    if (Array.isArray(data[key[1]])) {
+      tempVar = data[key[1]]
+        .map((each: any) => JSON.stringify(each))
+        .join("<br>");
+    } else {
+      tempVar = data[key[1].trim()];
+    }
+    tempEmailContent = tempEmailContent.replace(
+      key[0],
+      data[key[1].trim()] ? tempVar : ""
+    );
+  }
+
+  return tempEmailContent;
+};
+export const sendEmail = async (
+  mailContent: string,
+  userData: any,
+  subject: string,
+  attachments: { filename: string; path: string }[] = []
+): Promise<EmailResponse> => {
+  try {
+    let content = await formatEmail(mailContent, userData);
+
+    const htmlContent = await ejs.renderFile(
+      path.resolve(__dirname, "../views/emails/general_email.ejs"),
+      { content: content }
+    );
+
+    return new Promise((resolve, reject) => {
+      (global as any).transporter.sendMail(
+        {
+          to: userData.email,
+          from: process.env.EMAIL_FROM_ADDRESS,
+          subject: subject,
+          html: htmlContent,
+          attachments: attachments,
+        },
+        (error, info) => {
+          if (error) {
+            console.error("Email sending error:", error);
+            resolve({
+              status: 0,
+              message: error.message ?? "Failed to  email",
+            });
+          } else {
+            resolve({
+              status: 1,
+              message: info.messageId,
+            });
+            console.log(`Email sent to: ${userData.email}`);
+          }
+        }
+      );
+    });
+  } catch (err) {
+    const errorMessage = (err as Error).message || "Unexpected error occurred";
+
     console.error("Error during email sending:", err);
     return {
       status: 0,

@@ -15,6 +15,7 @@ async function initSocket(ioInstance: IOServer): Promise<IOServer> {
 
   ioData.on("connection", async (socket: Socket) => {
     const userId = Number(socket?.userId);
+    console.log("🚀 ~ initSocket ~ userId:", userId)
 
     if (userId) {
       userSocketMap.set(userId, socket.id);
