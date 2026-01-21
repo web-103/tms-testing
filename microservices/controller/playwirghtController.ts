@@ -315,7 +315,7 @@ export const addPlaywrightData = async (req: Request, res: Response) => {
           try {
             await execAsync("dotnet playwright install", { cwd: dotnetProjectDir });
           } catch (e) {
-            console.log("⚠️ playwright install (C#) failed or is unavailable:", e);
+            console.log("playwright install (C#) failed or is unavailable:", e);
           }
         } catch (e) {
           console.log("❌ Error initializing C# Playwright project:", e);
